@@ -28,7 +28,7 @@ import { BookSource } from '../../data/entities/BookSource';
 import { RssArticle } from '../../data/entities/RssArticle';
 import { RssSource } from '../../data/entities/RssSource';
 import { HttpFetcher, HttpRequestParams, HttpResult, HttpTransport } from '../../help/http/HttpFetcher';
-import { getAbsoluteURL } from '../../service/source/engine/Utils';
+import { getAbsoluteURL } from '../../utils/NetworkUtils';
 import { AnalyzeRule } from '../analyzeRule/AnalyzeRule';
 import { RuleData } from '../analyzeRule/RuleData';
 import { AnalyzeUrl, UrlRequest } from '../analyzeRule/AnalyzeUrl';

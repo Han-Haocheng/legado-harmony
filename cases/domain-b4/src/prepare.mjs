@@ -56,7 +56,7 @@ assertProductPins({
     ],
     [
         "entry/src/main/ets/domain/usecase/AddBookUseCase.ets",
-        "6831ee40ed16a42bddb6dd2365b18c8bff410b43e58b5a31e2628ab5c5d0a393"
+        "d28fa72c60af617f1ef03ef55f9900eeab7988b1a2603b6f912ff5e5731b4e06"
     ],
     [
         "entry/src/main/ets/ui/book/readRecord/ReadRecordModels.ets",
@@ -87,8 +87,24 @@ assertProductPins({
         "a667366a33d6e0f7f8eb6d8e5b49e2b6fa15dd138f68944bcfead98bf5e6ca54"
     ],
     [
-        "entry/src/main/ets/service/source/BookSourceUtils.ets",
-        "645a53365ca38c9ece47fc80444f3025a632ef8df8090c5db5f40a91948ff334"
+        "entry/src/main/ets/utils/NetworkUtils.ets",
+        "84f28964c618c22aed21c2ba04fca4cd69f11b71f226fbbcd43497c4bce0d5ba"
+    ],
+    [
+        "entry/src/main/ets/utils/StringExtensions.ets",
+        "cb9e2e59d5ae29aeb47287503773897b0b02e904a51bb866b3a70c749d9b55d4"
+    ],
+    [
+        "entry/src/main/ets/utils/Charsets.ets",
+        "ee5aa622b47b5334dfb61e0b981701ec2e2d3816e31873ebe28e42eabbff287a"
+    ],
+    [
+        "entry/src/main/ets/utils/kt/KtText.ets",
+        "05b469193656e4b65046a24143160b7877b553aec605ef3f220f99c7e7d815e3"
+    ],
+    [
+        "entry/src/main/ets/utils/AppLog.ets",
+        "0b6d9853306690e82390bf74da99458f3519d6bf93b9a5a8dfa090e0a174a382"
     ],
     [
         "entry/src/main/ets/ui/book/readRecord/ReadRecordOverviewScreen.ets",
@@ -149,9 +165,15 @@ const PRODUCT_FILES = [
   'entry/src/main/ets/data/entities/BookContentProcess.ets',
   'entry/src/main/ets/domain/model/BookshelfAutoGroup.ets',
   'entry/src/main/ets/utils/MD5Utils.ets',
-  'entry/src/main/ets/service/source/BookSourceUtils.ets',
+  'entry/src/main/ets/utils/NetworkUtils.ets',
+  'entry/src/main/ets/utils/StringExtensions.ets',
+  'entry/src/main/ets/utils/Charsets.ets',
+  'entry/src/main/ets/utils/kt/KtText.ets',
+  'entry/src/main/ets/utils/AppLog.ets',
 ];
 const STUB_KIT = 'entry/src/main/ets/stubs/KitArkTs.ts';
+const STUB_NETWORK = 'entry/src/main/ets/stubs/NetworkKit.ts';
+const STUB_PERF = 'entry/src/main/ets/stubs/PerfKit.ts';
 const TYPE_ONLY = new Set([
   'BookContentProcessGateway',
   'BookshelfAutoGroupGateway',
@@ -171,6 +193,8 @@ function toRunnable(rel, text, interfaceNames) {
     return pre + q + next + q;
   });
   out = out.replace(/(from\s+|import\s*)(['"])@kit\.ArkTS\2/g, (m, pre, q) => pre + q + relSpec(rel, STUB_KIT) + q);
+  out = out.replace(/(from\s+|import\s*)(['"])@kit\.NetworkKit\2/g, (m, pre, q) => pre + q + relSpec(rel, STUB_NETWORK) + q);
+  out = out.replace(/(from\s+|import\s*)(['"])@kit\.PerformanceAnalysisKit\2/g, (m, pre, q) => pre + q + relSpec(rel, STUB_PERF) + q);
   out = out.replace(/import\s*\{([^}]+)\}\s*from\s*(['"][^'"]+['"]);?/g, (m, bindings, fromPart) => {
     const names = bindings.split(',').map((s) => s.trim()).filter(Boolean);
     if (names.length === 0) return m;
@@ -207,6 +231,19 @@ stubs.set(STUB_KIT, [
   'export const util = {',
   "  generateRandomUUID(_entropyCache: boolean = false): string { return '00000000-0000-4000-8000-000000000001'; }",
   '};',
+].join('\n'));
+stubs.set(STUB_NETWORK, [
+  '// case 替身：@kit.NetworkKit connection 空壳（AddBookUseCase 只经 NetworkUtils.getBaseUrl，不读联网状态）',
+  'export const connection = {',
+  '  NetBearType: { BEARER_CELLULAR: 0, BEARER_WIFI: 1, BEARER_BLUETOOTH: 2, BEARER_ETHERNET: 3, BEARER_VPN: 4 },',
+  '  getDefaultNetSync() { return { netId: 0 }; },',
+  '  getNetCapabilitiesSync() { return { bearerTypes: [] }; },',
+  '  getConnectionPropertiesSync() { return { linkAddresses: [] }; },',
+  '};',
+].join('\n'));
+stubs.set(STUB_PERF, [
+  '// case 替身：@kit.PerformanceAnalysisKit hilog 空壳（AppLog 只在错误路径打日志）',
+  'export const hilog = { debug: () => void 0, info: () => void 0, warn: () => void 0, error: () => void 0 };',
 ].join('\n'));
 stubs.set('entry/src/main/ets/data/entities/Book.ts', [
   '// case 替身：上游 data/entities/Book（本 case 只验 AddBook 编排与 GetReadRecordOverview 统计，不验实体其它方法）',
@@ -299,7 +336,7 @@ process.stdout.write(JSON.stringify({
   closure,
   closureFiles: copied.length,
   closureBytes: copied.reduce((n, c) => n + c.bytes, 0),
-  productPins: 14,
+  productPins: 18,
   tree,
   treeFiles: written.length + stubs.size,
   guards: { oldUiRemoved: true, canonicalExists: true, screenImportsCanonical: true },

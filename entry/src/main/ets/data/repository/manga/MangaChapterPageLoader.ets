@@ -18,7 +18,7 @@
 import { Book } from '../../entities/Book';
 import { BookChapter } from '../../entities/BookChapter';
 import { AppModule } from '../../../di/AppModule';
-import { getAbsoluteURL } from '../../../service/source/engine/Utils';
+import { getAbsoluteURL } from '../../../utils/NetworkUtils';
 
 /** 上游 AppPattern.imgPattern，逐字搬（注意：只匹配双引号 src，单引号是上游既有局限） */
 const IMG_PATTERN: RegExp = new RegExp('<img[^>]*src="([^"]*(?:"[^>]+\\})?)"[^>]*>', 'g');

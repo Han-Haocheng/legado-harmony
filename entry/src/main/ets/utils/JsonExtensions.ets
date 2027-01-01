@@ -32,6 +32,11 @@ export class Configuration {
     this.options = options;
   }
 
+  /** 供 ConfigurationBuilder.build() 直接拼装（ArkTS 私有构造器仅类内可见 → 类内静态工厂）。 */
+  static ofOptions(options: Set<string>): Configuration {
+    return new Configuration(options);
+  }
+
   static builder(): ConfigurationBuilder {
     return new ConfigurationBuilder();
   }
@@ -50,7 +55,7 @@ export class ConfigurationBuilder {
   }
 
   build(): Configuration {
-    return new Configuration(this.optionSet);
+    return Configuration.ofOptions(this.optionSet);
   }
 }
 

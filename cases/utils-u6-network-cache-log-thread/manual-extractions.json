@@ -1,0 +1,223 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "android.annotation.SuppressLint",
+    "android.content.Context",
+    "android.content.res.Resources",
+    "android.graphics.Bitmap",
+    "android.graphics.BitmapFactory",
+    "android.graphics.Canvas",
+    "android.graphics.PixelFormat",
+    "android.graphics.drawable.BitmapDrawable",
+    "android.graphics.drawable.Drawable",
+    "android.net.ConnectivityManager",
+    "android.net.Network",
+    "android.net.NetworkCapabilities",
+    "android.net.NetworkInfo",
+    "android.os.Build",
+    "android.os.Handler",
+    "android.os.Looper",
+    "android.os.Process",
+    "android.os.SystemClock",
+    "android.util.Log",
+    "android.webkit.WebSettings",
+    "io.legado.app.BuildConfig",
+    "io.legado.app.constant.AppConst",
+    "io.legado.app.constant.AppLog",
+    "io.legado.app.domain.gateway.OtherSettingsGateway",
+    "io.legado.app.help.globalExecutor",
+    "io.legado.app.utils.FileUtils",
+    "io.legado.app.utils.isAbsUrl",
+    "io.legado.app.utils.isDataUrl",
+    "kotlinx.coroutines",
+    "okhttp3.internal.publicsuffix.PublicSuffixDatabase",
+    "org.json.JSONArray",
+    "org.json.JSONObject",
+    "org.koin.core.context.GlobalContext",
+    "splitties.init.appCtx",
+    "splitties.systemservices.connectivityManager",
+    "android.annotation.SuppressLint"
+  ],
+  "stubs": [
+    {
+      "symbol": "android.util.Log",
+      "path": "stubs/android/util/Log.java",
+      "stub": "stubs/android/util/Log.java"
+    },
+    {
+      "symbol": "android.os.Build",
+      "path": "stubs/android/os/Build.java",
+      "stub": "stubs/android/os/Build.java"
+    },
+    {
+      "symbol": "android.os.SystemClock",
+      "path": "stubs/android/os/SystemClock.java",
+      "stub": "stubs/android/os/SystemClock.java"
+    },
+    {
+      "symbol": "android.os.Looper",
+      "path": "stubs/android/os/Looper.java",
+      "stub": "stubs/android/os/Looper.java"
+    },
+    {
+      "symbol": "android.os.Handler",
+      "path": "stubs/android/os/Handler.java",
+      "stub": "stubs/android/os/Handler.java"
+    },
+    {
+      "symbol": "android.os.Process",
+      "path": "stubs/android/os/Process.java",
+      "stub": "stubs/android/os/Process.java"
+    },
+    {
+      "symbol": "android.net.ConnectivityManager",
+      "path": "stubs/android/net/ConnectivityManager.java",
+      "stub": "stubs/android/net/ConnectivityManager.java"
+    },
+    {
+      "symbol": "android.net.Network",
+      "path": "stubs/android/net/Network.java",
+      "stub": "stubs/android/net/Network.java"
+    },
+    {
+      "symbol": "android.net.NetworkInfo",
+      "path": "stubs/android/net/NetworkInfo.java",
+      "stub": "stubs/android/net/NetworkInfo.java"
+    },
+    {
+      "symbol": "android.net.NetworkCapabilities",
+      "path": "stubs/android/net/NetworkCapabilities.java",
+      "stub": "stubs/android/net/NetworkCapabilities.java"
+    },
+    {
+      "symbol": "android.content.Context",
+      "path": "stubs/android/content/Context.java",
+      "stub": "stubs/android/content/Context.java"
+    },
+    {
+      "symbol": "android.webkit.WebSettings",
+      "path": "stubs/android/webkit/WebSettings.java",
+      "stub": "stubs/android/webkit/WebSettings.java"
+    },
+    {
+      "symbol": "android.content.res.Resources",
+      "path": "stubs/android/content/res/Resources.java",
+      "stub": "stubs/android/content/res/Resources.java"
+    },
+    {
+      "symbol": "android.graphics.Bitmap",
+      "path": "stubs/android/graphics/Bitmap.java",
+      "stub": "stubs/android/graphics/Bitmap.java"
+    },
+    {
+      "symbol": "android.graphics.BitmapFactory",
+      "path": "stubs/android/graphics/BitmapFactory.java",
+      "stub": "stubs/android/graphics/BitmapFactory.java"
+    },
+    {
+      "symbol": "android.graphics.Canvas",
+      "path": "stubs/android/graphics/Canvas.java",
+      "stub": "stubs/android/graphics/Canvas.java"
+    },
+    {
+      "symbol": "android.graphics.PixelFormat",
+      "path": "stubs/android/graphics/PixelFormat.java",
+      "stub": "stubs/android/graphics/PixelFormat.java"
+    },
+    {
+      "symbol": "android.graphics.drawable.Drawable",
+      "path": "stubs/android/graphics/drawable/Drawable.java",
+      "stub": "stubs/android/graphics/drawable/Drawable.java"
+    },
+    {
+      "symbol": "android.graphics.drawable.BitmapDrawable",
+      "path": "stubs/android/graphics/drawable/BitmapDrawable.java",
+      "stub": "stubs/android/graphics/drawable/BitmapDrawable.java"
+    },
+    {
+      "symbol": "kotlinx.coroutines",
+      "path": "stubs/kotlinx/coroutines/Coroutines.kt",
+      "stub": "stubs/kotlinx/coroutines/Coroutines.kt"
+    },
+    {
+      "symbol": "splitties.init.appCtx",
+      "path": "stubs/splitties/Init.kt",
+      "stub": "stubs/splitties/Init.kt"
+    },
+    {
+      "symbol": "splitties.systemservices.connectivityManager",
+      "path": "stubs/splitties/SystemServices.kt",
+      "stub": "stubs/splitties/SystemServices.kt"
+    },
+    {
+      "symbol": "io.legado.app.BuildConfig",
+      "path": "stubs/io/legado/app/BuildConfig.kt",
+      "stub": "stubs/io/legado/app/BuildConfig.kt"
+    },
+    {
+      "symbol": "io.legado.app.constant.AppLog",
+      "path": "stubs/io/legado/app/constant/AppLog.kt",
+      "stub": "stubs/io/legado/app/constant/AppLog.kt"
+    },
+    {
+      "symbol": "io.legado.app.constant.AppConst",
+      "path": "stubs/io/legado/app/constant/AppConst.kt",
+      "stub": "stubs/io/legado/app/constant/AppConst.kt"
+    },
+    {
+      "symbol": "io.legado.app.domain.gateway.OtherSettingsGateway",
+      "path": "stubs/io/legado/app/domain/gateway/OtherSettings.kt",
+      "stub": "stubs/io/legado/app/domain/gateway/OtherSettings.kt"
+    },
+    {
+      "symbol": "org.koin.core.context.GlobalContext",
+      "path": "stubs/org/koin/core/context/GlobalContext.kt",
+      "stub": "stubs/org/koin/core/context/GlobalContext.kt"
+    },
+    {
+      "symbol": "io.legado.app.help.globalExecutor",
+      "path": "stubs/io/legado/app/help/GlobalExecutor.kt",
+      "stub": "stubs/io/legado/app/help/GlobalExecutor.kt"
+    },
+    {
+      "symbol": "io.legado.app.utils.FileUtils",
+      "path": "stubs/io/legado/app/utils/FileUtils.kt",
+      "stub": "stubs/io/legado/app/utils/FileUtils.kt"
+    },
+    {
+      "symbol": "io.legado.app.utils.isAbsUrl",
+      "path": "stubs/io/legado/app/utils/StringExtensionsStub.kt",
+      "stub": "stubs/io/legado/app/utils/StringExtensionsStub.kt"
+    },
+    {
+      "symbol": "okhttp3.internal.publicsuffix.PublicSuffixDatabase",
+      "path": "stubs/okhttp3/internal/publicsuffix/PublicSuffixDatabase.java",
+      "stub": "stubs/okhttp3/internal/publicsuffix/PublicSuffixDatabase.java"
+    },
+    {
+      "symbol": "org.json.JsonStub",
+      "path": "stubs/org/json/JsonStub.java",
+      "stub": "stubs/org/json/JsonStub.java"
+    },
+    {
+      "symbol": "org.json.JSONException",
+      "path": "stubs/org/json/JSONException.java",
+      "stub": "stubs/org/json/JSONException.java"
+    },
+    {
+      "symbol": "org.json.JSONObject",
+      "path": "stubs/org/json/JSONObject.java",
+      "stub": "stubs/org/json/JSONObject.java"
+    },
+    {
+      "symbol": "org.json.JSONArray",
+      "path": "stubs/org/json/JSONArray.java",
+      "stub": "stubs/org/json/JSONArray.java"
+    },
+    {
+      "symbol": "android.annotation.SuppressLint",
+      "path": "stubs/android/annotation/SuppressLint.java",
+      "stub": "stubs/android/annotation/SuppressLint.java"
+    }
+  ]
+}

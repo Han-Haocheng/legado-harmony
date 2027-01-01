@@ -26,7 +26,7 @@ import { SearchRule } from '../../../data/entities/rule/SearchRule';
 import { TocRule } from '../../../data/entities/rule/TocRule';
 import { AnalyzeRule, SourceRule, UnsupportedRuleModeException } from '../../../model/analyzeRule/AnalyzeRule';
 import { RuleData } from '../../../model/analyzeRule/RuleData';
-import { getAbsoluteURL } from '../engine/Utils';
+import { getAbsoluteURL } from '../../../utils/NetworkUtils';
 import { isTrue } from '../../../utils/StringExtensions';
 import { AnalyzeUrl, UrlRequest } from '../../../model/analyzeRule/AnalyzeUrl';
 import { HttpFetcher, HttpRequestParams, HttpResult, HttpTransport } from '../../../help/http/HttpFetcher';

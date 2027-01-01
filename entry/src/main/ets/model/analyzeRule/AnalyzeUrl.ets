@@ -35,7 +35,7 @@ import { BookSource } from '../../data/entities/BookSource';
 import { BookChapter } from '../../data/entities/BookChapter';
 import { UnsupportedRuleModeException } from './AnalyzeRule';
 import { RuleData } from './RuleData';
-import { getAbsoluteURL } from '../../service/source/engine/Utils';
+import { getAbsoluteURL } from '../../utils/NetworkUtils';
 import { CookieManager } from '../../help/http/CookieManager';
 import { HttpHelper } from '../../help/http/HttpHelper';
 import { OkHttpClient } from '../../help/http/OkHttpClient';

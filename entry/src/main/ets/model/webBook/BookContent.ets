@@ -22,7 +22,8 @@ import { AnalyzeUrl } from '../analyzeRule/AnalyzeUrl';
 import { Debug } from '../Debug';
 import { formatKeepImg } from '../../utils/HtmlFormatter';
 import { isAudio, isOnLineTxt, isType } from '../../help/book/BookExtensions';
-import { getAbsoluteURL, unescapeHtml4 } from '../../service/source/engine/Utils';
+import { unescapeHtml4 } from '../../service/source/engine/Utils';
+import { getAbsoluteURL } from '../../utils/NetworkUtils';
 
 /** 上游 Pair<String, List<String>>：正文 + 后续页地址 */
 class ContentData {

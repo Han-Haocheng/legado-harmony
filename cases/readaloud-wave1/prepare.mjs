@@ -20,7 +20,7 @@ assertProductPins({
     ['entry/src/main/ets/service/audio/BaseReadAloudService.ets',
      '2303c8e911129759bbf4bf41b3910b1e4482bcaada88c5af128c213700cd320e'],
     ['entry/src/main/ets/di/AppModule.ets',
-     'dac446d7fa07c6a2fd2befdc488d303d59066fb88a449d645801849cf76a3c3c'],
+     'bdd9aa838c30fe8112e443dbf0031aaee099ceaa1d09f95830df566284230f1b'],
     ['entry/src/main/ets/view/ReaderView.ets',
      '7d503cb669570b97f5c2110257b5d36632e926e2f6959732408761ad92b8a1f6'],
   ],
