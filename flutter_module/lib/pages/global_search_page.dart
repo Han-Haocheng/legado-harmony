@@ -1,6 +1,6 @@
-// global_search_page.dart —— 全局搜索屏（#527；消费 search.book.run + search.progress 事件 +
-// search.history.list/save/delete + search.scope.groups/sources + rssSource.list +
-// rss.article.listByOrigin + shelf.listBooks，registry 129）。
+// global_search_page.dart —— 全局搜索屏（#527；消费 search.book.run + search.book.addShelf +
+// search.progress 事件 + search.history.list/save/delete + search.scope.groups/sources +
+// rssSource.list + rss.article.listByOrigin + shelf.listBooks，registry 138）。
 //
 // 真源（只读）：
 //   entry/src/main/ets/ui/main/search/GlobalSearchScreen.ets（书籍/发现/订阅三域合并页）
@@ -15,6 +15,7 @@
 //   search.book.run(keyword, page?, scope?:string[]) → 快返 {runId}；
 //     search.progress 逐源 {runId,keyword,page,sourceUrl,sourceName,processedSources,totalSources,done:true,error,books}
 //     + 整 run 终帧 {runId,keyword,page,totalSources,processedSources,succeededSources,failedSources,error}（帧级 done=true）
+//   search.book.addShelf(book) → {bookUrl,added,status}（book=SearchBook 10 字段投影；status=added/exists）
 //   search.history.list/save/delete(word) → {items:[{word,usage,lastUseTime}],total,nextCursor}
 //   search.scope.groups → {items:[{name}],total,nextCursor}
 //   search.scope.sources → {items:[{sourceUrl,name,group,enabled,customOrder,hasLoginUrl}],total,nextCursor}
@@ -35,7 +36,9 @@
 //      search.book.run + search.progress 逐源进度（n/total）与结果：多源合并（name+author / 同 bookUrl）、
 //      搜索优先级排序（精确 > 分类 > 包含 > 其它，前三档按源数降序）、按主源分组 sections（可折叠）、
 //      失败源折叠面板、加载更多（page+1，上限 10 页）、停止（作废 runId 后续事件，契约无取消）、
-//      空态/重新搜索/范围提示、书架态（已在书架/书城有同名书）。
+//      空态/重新搜索/范围提示、书架态（加书架/已在书架/书城有同名书）；结果行尾三段态按钮与详情弹框
+//      「加入书架」→ search.book.addShelf，回包 added/status 决定成功/已在书架 SnackBar（失败带 arktsCode），
+//      写后本地置书架态 + 回读 shelf.listBooks 刷新。
 //   6. 订阅域：rssSource.list 全量分页 → 逐源 rss.article.listByOrigin 全量分页 → title/description 包含匹配，
 //      显示命中 X / Y 篇 + 列表；点击弹文章详情（标题/源/链接 + 复制链接）。
 //   7. 空态/加载/失败：boot LoadingView/ErrorView（retry）、书架错误行、范围空提示、订阅错误、RPC 错误透传。
@@ -44,15 +47,15 @@
 //   9. 读数行 globalSearchReadout：phase/domain/committed/history/scope/进度/结果/rss/最近动作。
 //
 // 缺口与取舍（如实登记、不伪造）：
-//   - search.book.addShelf 未在 registry 129 落地 → 结果行只显示书架态，不摆可点「加书架」动作，
-//     不以 shelf.addBook（仅 name/author/bookUrl 浅表写入、缺 origin 等全实体字段）代办。
+//   - search.book.addShelf 回包只有 {bookUrl,added,status}、不带已在书架时的既有书名 → 「已在书架」提示
+//     用当前结果行的书名（ArkTS BookShelfAddResult.existingName 在桥面未投影）。
 //   - search.book.run 无取消契约 → 「停止」只作废本地 runId 的后续事件（同 ArkTS token 语义），不中止后端。
 //   - 清空历史无批量契约 → 逐条 search.history.delete（先分页取全量词）。
 //   - shelf.listBooks 只投影 9 字段：书籍域只能按 name/author 匹配（ArkTS 五字段含 originName/kind/customTag），
 //     结果行不显示 originName。
 //   - rss.article.listByOrigin 不返回 content/type：订阅域只按 title/description 匹配（ArkTS 含 content），
 //     结果行不显示图片/视频类型标记。
-//   - 发现域「打开书籍详情」：/book 只读书架书（shelf.getBook）→ 非书架书只在页内弹详情（含缺加书架说明），
+//   - 发现域「打开书籍详情」：/book 只读书架书（shelf.getBook）→ 非书架书只在页内弹详情（页内可「加入书架」），
 //     在架书可跳 /book。
 //   - 订阅结果打开：网页查看 web/view 未迁 Flutter → 弹框展示链接 + 复制链接。
 //   - 书籍域非正文类型（听书/漫画/视频）阅读器未迁 Flutter → 提示走 ArkTS 侧，不跳空路由。
@@ -304,7 +307,6 @@ class GlobalSearchPage extends StatefulWidget {
   static const Key keyClearHistoryCancel = Key('globalSearchClearHistoryCancel');
   static const Key keyClearHistoryConfirm = Key('globalSearchClearHistoryConfirm');
   static const Key keyDiscoverStart = Key('globalSearchDiscoverStart');
-  static const Key keyDiscoverNotice = Key('globalSearchDiscoverNotice');
   static const Key keyProgress = Key('globalSearchProgress');
   static const Key keyRunError = Key('globalSearchRunError');
   static const Key keyResubmit = Key('globalSearchResubmit');
@@ -318,6 +320,7 @@ class GlobalSearchPage extends StatefulWidget {
   static const Key keyRssHitCopy = Key('globalSearchRssHitCopy');
   static const Key keyDiscoverBookDialog = Key('globalSearchDiscoverBookDialog');
   static const Key keyDiscoverBookOpenShelf = Key('globalSearchDiscoverBookOpenShelf');
+  static const Key keyDiscoverBookAddShelf = Key('globalSearchDiscoverBookAddShelf');
 
   @override
   State<GlobalSearchPage> createState() => _GlobalSearchPageState();
@@ -380,6 +383,8 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
   List<_SourceSection> _sections = <_SourceSection>[];
   final Set<String> _collapsedSections = <String>{};
   bool _failExpanded = false;
+  // 加书架（search.book.addShelf）进行中的 bookUrl（防连点；回包到达后移除）
+  final Set<String> _shelfBusyUrls = <String>{};
 
   // 订阅域
   bool _rssSearching = false;
@@ -551,6 +556,7 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
         _allBooks = rows.map(_ShelfBook.fromMap).toList();
         _bookLoadError = '';
         _booksLoading = false;
+        _rebuildResults();
       });
     } on BusException catch (error) {
       if (!mounted) {
@@ -1450,6 +1456,101 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
     await _startDiscoverSearch(_committed, _currentPage + 1, reset: false);
   }
 
+  /// 加书架成功后本地置书架态（search.book.addShelf 回包确认落架，不等慢回读）：
+  /// 按 bookUrl 补一条合成 _ShelfBook，_rebuildResults 即刻把该书行置「已在书架」、
+  /// 同名同作者行置「书城有同名书」（同 ArkTS reloadBookshelf + publish 的落点）。
+  void _markShelfBook(_SearchBook book, String ackUrl) {
+    final String url = ackUrl.isNotEmpty ? ackUrl : book.bookUrl;
+    if (url.isEmpty) {
+      return;
+    }
+    if (_allBooks.any((_ShelfBook shelfBook) => shelfBook.bookUrl == url)) {
+      return;
+    }
+    _allBooks.add(_ShelfBook(
+      bookUrl: url,
+      name: book.name,
+      author: book.author,
+      latestChapterTitle: book.lastChapter,
+      type: 0,
+      group: 0,
+    ));
+  }
+
+  /// 加入书架（search.book.addShelf）：入参 book 为 SearchBook 10 字段投影（与 search.progress.books 同形），
+  /// 回包 {bookUrl,added,status}（status=added/exists；已在书架不报错）。写后本地置态 + shelf.listBooks 回读校准。
+  Future<void> _addToShelf(_SearchItem item) async {
+    final _SearchBook book = item.book;
+    final String bookUrl = book.bookUrl;
+    if (bookUrl.trim().isEmpty) {
+      _showMessage('书籍地址为空，无法加入书架');
+      return;
+    }
+    if (_shelfBusyUrls.contains(bookUrl)) {
+      return;
+    }
+    setState(() {
+      _shelfBusyUrls.add(bookUrl);
+    });
+    try {
+      final Map<String, Object?> ack = await BusHub.instance.client.searchBookAddShelf(
+        book: <String, Object?>{
+          'bookUrl': book.bookUrl,
+          'origin': book.origin,
+          'originName': book.originName,
+          'name': book.name,
+          'author': book.author,
+          'kind': book.kind,
+          'intro': book.intro,
+          'coverUrl': book.coverUrl,
+          'wordCount': book.wordCount,
+          'lastChapter': book.lastChapter,
+        },
+      );
+      final bool added = ack['added'] == true;
+      final String status = _asString(ack['status']);
+      final String ackUrl = _asString(ack['bookUrl']);
+      final String name = book.name.trim().isNotEmpty
+          ? book.name.trim()
+          : (ackUrl.isNotEmpty ? ackUrl : bookUrl);
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _markShelfBook(book, ackUrl);
+        _rebuildResults();
+        _lastAction = '加书架《$name》→ ${added ? '已加入书架' : '已在书架'}（status=$status added=$added）';
+      });
+      await _loadBooks();
+      if (!mounted) {
+        return;
+      }
+      _showMessage(added ? '《$name》已加入书架' : '《$name》已在书架');
+    } on BusException catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _lastAction = '加书架失败：${error.arktsCode} · ${error.message}';
+      });
+      _showMessage('加入书架失败：${error.arktsCode} · ${error.message}');
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _lastAction = '加书架失败：$error';
+      });
+      _showMessage('加入书架失败：$error');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _shelfBusyUrls.remove(bookUrl);
+        });
+      }
+    }
+  }
+
   // ------------------------------------------------------------ 书籍域（shelf.listBooks 本地过滤）
 
   int _localRank(String name, String key) {
@@ -1512,8 +1613,8 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
 
   Future<void> _openDiscoverBookDetail(_SearchItem item) async {
     final _SearchBook book = item.book;
-    final bool inShelf = book.bookUrl.isNotEmpty &&
-        _allBooks.any((_ShelfBook shelfBook) => shelfBook.bookUrl == book.bookUrl);
+    final bool inShelf = item.shelfState == _kShelfInShelf;
+    final bool sameNameAuthor = item.shelfState == _kShelfSameNameAuthor;
     final ThemeData theme = Theme.of(context);
     await showDialog<void>(
       context: context,
@@ -1538,16 +1639,25 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
               Text('命中源：${item.originNames.join('、')}', style: theme.textTheme.bodySmall),
               if (book.bookUrl.isNotEmpty)
                 Text('地址：${book.bookUrl}', style: theme.textTheme.bodySmall),
-              const SizedBox(height: 8),
-              Text(
-                '加入书架：契约 search.book.addShelf 未落地，本页不提供写入（不以 shelf.addBook 代办）。',
-                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-              ),
             ],
           ),
         ),
         actions: <Widget>[
-          if (inShelf)
+          if (!inShelf && !sameNameAuthor)
+            FilledButton.tonal(
+              key: GlobalSearchPage.keyDiscoverBookAddShelf,
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                unawaited(_addToShelf(item));
+              },
+              child: const Text('加入书架'),
+            )
+          else if (sameNameAuthor)
+            const TextButton(
+              onPressed: null,
+              child: Text('书城有同名书'),
+            )
+          else if (inShelf)
             TextButton(
               key: GlobalSearchPage.keyDiscoverBookOpenShelf,
               onPressed: () {
@@ -2125,9 +2235,7 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
         ],
       );
     }
-    final List<Widget> children = <Widget>[
-      _buildDiscoverNotice(theme),
-    ];
+    final List<Widget> children = <Widget>[];
     if (_isSearching) {
       children.add(_buildProgressRow(theme));
     }
@@ -2205,22 +2313,6 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
       children.add(_buildDiscoverFooter(theme));
     }
     return ListView(children: children);
-  }
-
-  Widget _buildDiscoverNotice(ThemeData theme) {
-    return Container(
-      key: GlobalSearchPage.keyDiscoverNotice,
-      margin: const EdgeInsets.fromLTRB(12, 4, 12, 4),
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Text(
-        '契约缺口：search.book.addShelf 未在 registry 129 注册 → 暂无「加书架」动作（不以 shelf.addBook 浅表写入代办）；结果行只显示书架态。',
-        style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-      ),
-    );
   }
 
   Widget _buildProgressRow(ThemeData theme) {
@@ -2311,16 +2403,22 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
     if (book.wordCount.trim().isNotEmpty) {
       parts.add(book.wordCount.trim());
     }
-    String shelfLabel = '未入书架';
+    String shelfLabel = '加书架';
     if (item.shelfState == _kShelfInShelf) {
       shelfLabel = '已在书架';
     } else if (item.shelfState == _kShelfSameNameAuthor) {
       shelfLabel = '书城有同名书';
     }
+    final bool shelfEnabled = item.shelfState == 0 && !_shelfBusyUrls.contains(book.bookUrl);
     return Card(
       key: Key('globalSearchResult-${book.bookUrl}'),
       margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       child: ListTile(
+        trailing: TextButton(
+          key: Key('globalSearchAddShelf-${book.bookUrl}'),
+          onPressed: shelfEnabled ? () => unawaited(_addToShelf(item)) : null,
+          child: Text(shelfLabel),
+        ),
         title: Row(
           children: <Widget>[
             Expanded(
@@ -2348,14 +2446,6 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
               Text(book.kind.trim(), maxLines: 1, overflow: TextOverflow.ellipsis),
             if (book.lastChapter.trim().isNotEmpty)
               Text('最新：${book.lastChapter.trim()}', maxLines: 1, overflow: TextOverflow.ellipsis),
-            Text(
-              shelfLabel,
-              style: theme.textTheme.labelSmall?.copyWith(
-                color: item.shelfState == _kShelfInShelf
-                    ? theme.colorScheme.primary
-                    : theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
           ],
         ),
         onTap: () => unawaited(_openDiscoverBookDetail(item)),
