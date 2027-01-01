@@ -13,6 +13,7 @@ import { asBusMap, buildErrEnvelope, buildOkEnvelope, BUS_BAD_ENVELOPE_CODE, BUS
   paramInt, paramString } from './BusSpec';
 import { CapabilityBus } from './CapabilityBus';
 import { BusSubscriptions } from './BusSubscriptions';
+import { BusStateEvents } from './BusStateEvents';
 
 const DOMAIN: number = 0x0000;
 const TAG: string = 'LegadoBus';
@@ -30,6 +31,8 @@ export class BusChannels {
       return;
     }
     CapabilityBus.installDefaultRegistry();
+    // 长会话状态 topic（readaloud.state，批 4c）在挂通道时接上会话真源；幂等。
+    BusStateEvents.ensureAttached();
     const messenger = engine.getDartExecutor().getBinaryMessenger();
     const methodChannel: MethodChannel = new MethodChannel(messenger, BusChannels.CHANNEL_NAME);
     methodChannel.setMethodCallHandler({

@@ -100,6 +100,7 @@ import { Logger } from '../../utils/AppLog';
 import { asBusMap, BusErrorFn, BusHandler, BusMap, BusMethodSpec, BusOkFn, arktsCodeOf, errorMessageOf,
   paramBool, paramInt, paramString } from '../BusSpec';
 import { pagePayload, pageQueryOf, pageSlice, PageQuery } from '../BusPage';
+import { bindCastRole } from '../CastRoleBinding';
 
 function engineKindOf(kind: TtsEngineKind): string {
   if (kind === TtsEngineKind.Http) {
@@ -671,7 +672,7 @@ async function runReadAloudVoiceSave(params: BusMap): Promise<BusMap> {
   return voiceRow(saved);
 }
 
-/** cast.role.bind（ReadAloudViewModel.ets:416-447 bindCastVoice：按 bookUrl 的角色行把 voiceId 改掉；不存在返回 bound=false） */
+/** cast.role.bind（ReadAloudViewModel.ets:416-447 bindCastVoice：按 bookUrl 的角色行把 voiceId 改掉；不存在返回 bound=false）；写库走共享 canonical bridge/CastRoleBinding.ets（readaloud.control 的 bindCastVoice 同源） */
 async function runCastRoleBind(params: BusMap): Promise<BusMap> {
   const bookUrl: string = paramString(params, 'bookUrl') ?? '';
   if (bookUrl === '') {
@@ -685,23 +686,9 @@ async function runCastRoleBind(params: BusMap): Promise<BusMap> {
   if (voiceId === null) {
     throw new Error('cast.role.bind 需要 voiceId');
   }
-  const rows: CastCharacter[] = await AppModule.castCharacters.getByBook(bookUrl);
-  let target: CastCharacter | null = null;
-  for (let i = 0; i < rows.length; i++) {
-    if (rows[i].id === roleId) {
-      target = rows[i];
-      break;
-    }
-  }
+  const bound: boolean = await bindCastRole(bookUrl, roleId, voiceId);
   const payload: BusMap = new Map<string, Object | null>();
-  if (target === null) {
-    payload.set('bound', false);
-    return payload;
-  }
-  target.voiceId = voiceId;
-  target.updatedAt = Date.now();
-  await AppModule.castCharacters.update(target);
-  payload.set('bound', true);
+  payload.set('bound', bound);
   return payload;
 }
 

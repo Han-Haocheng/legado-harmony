@@ -14,6 +14,21 @@
  * | `backup.export` | 无（冻结为全量备份，不开 bookmarks/rules/config 三开关） | `object(cancelled,uri,fileName,bytes,writtenFiles,skippedEmptyFiles,unsupportedFiles)` | `BackupService.build(bookmarks.flowAll, replaceRules.getAll, settings.loadReadConfig)` → `BackupService.exportZipBackup`（`service/BackupService.ets:159-172`；同 `ui/main/routes/BackupRouteScreen.ets:47-53` 导出源数据）；`BackupExporter.collect` 自行读全量（`help/storage/Backup.ets:250-266`）；`bytes` 由落盘 URI 的 `fileIo.stat` 如实取（`BackupExportResult` 不含字节数）。上游 `help/storage/Backup.kt:152-367`（backup 全量读，pin 2e2c63c） |
  * | `backup.import` | 无（ArkTS 侧统一 picker 选 .json/.zip，按扩展名分派） | `object(cancelled,format,files,skipped,unsupportedFiles,counts,version,exportedAt)` | 统一 picker `BackupService.pickBackupFile`（`['备份文件 (.json, .zip)|.json,.zip']`）→ `.json`：`BackupService.importFromFile(context, uri)` + `BackupService.parse(text)`（旧版单文件备份，`service/BackupService.ets:173-195/:132-142`）；`.zip`：`BackupService.readAndroidZip(context, uri)`（`service/BackupService.ets:206-250`，RestorePlan+RestoreDataParser 既有解析）；`counts.readConfig` 为 0/1、版式对象不外传。不复制第二套解析。上游 `help/storage/Restore.kt:127-416` / `Restore.restore`（pin 2e2c63c）；doc 依据 `BackupRouteScreen.ets:71/:130/:135` |
  *
+ * ===== 批 4c 恢复执行面 1 点（issue #571）=====
+ * | 方法 | 入参 | 出参 | canonical / 上游依据（文件:行） |
+ * |---|---|---|---|
+ * | `backup.restore` | `payload:object`（RestorePayload 形状：books/bookmarks/markings/groups/bookSources/rssSources/replaceRules/txtTocRules/readConfig + presentFiles:string[]） | `object(files,skipped,unsupported,books,bookmarks,markings,groups,bookSources,rssSources,replaceRules,txtTocRules,readConfigApplied,bookSourceResult)`（RestoreResult 投影） | `Restore.apply(payload)`（help/storage/Restore.ets:992-1003，事务内按 buildRestorePlan 顺序落库）+ `RestoreDataParser` 既有解析归一（books/bookmarks/bookMarkings/groups/bookSources/rssSources/replaceRules/txtTocRules/readConfig）；上游 `help/storage/Restore.kt:131-416`（pin 2e2c63c）；doc 依据 `BackupRouteScreen.ets:83-98` |
+ *
+ * 批 4c 口径：
+ *   - `payload` 非 Map 由 handler 走 `BUS_BAD_REQUEST`；`payload.presentFiles` 必填（字符串数组，来自真实读盘/解析的 present 判定；
+ *     缺键/非数组/非字符串元素 fail-closed 抛错 → err 信封）；`presentFiles` 决定哪些类别执行（canonical buildRestorePlan 语义，
+ *     缺省「没有」的类别不会整表替换）。
+ *   - 其余字段缺键按空数组（不写该类别）；给了非数组 / readConfig 非对象或对象数组 → fail-closed 抛错；
+ *     行归一不复制第二套：全部交 `RestoreDataParser`（文本入口，canonical 的缺字段兜底/丢弃规则原样生效）。
+ *   - 落库在 `Restore.apply` 的 AppDatabase.withTransaction 内（任一步抛错整体回滚并原样透出 → err 信封）；
+ *     本方法不调 UI 刷新（MainNavigator.publishReadTheme/requestShelfRefresh/requestSourcesRefresh 属 ArkTS 屏侧动作，
+ *     Flutter 侧按 readConfigApplied 自行重读状态）。
+ *
  * 批 4b 口径：
  *   - `backup.export` 冻结为全量备份：不暴露 doc 原计划的 `bookmarks/rules/config` 三开关（`BackupRouteScreen` 本身也只做全量导出；BackupExporter 恒按全量写包，空类别记 `skippedEmptyFiles`、未支持类别记 `unsupportedFiles`）。
  *   - 两方法保存/选择框取消统一返回 `cancelled:true` + 空路径/零计数（不伪造成功）；写盘失败/坏文件/不支持的扩展名走 err 信封（fail-closed）。
@@ -29,7 +44,8 @@ import { ReadBookConfig } from '../../help/config/ReadBookConfig';
 import { BackupExportResult } from '../../help/storage/Backup';
 import { AndroidBackupData, BackupData, BackupService } from '../../service/BackupService';
 import { UnsupportedCategory } from '../../service/backup/BackupSupport';
-import { arktsCodeOf, BusErrorFn, BusHandler, BusMap, BusMethodSpec, BusOkFn,
+import { Restore, RestoreDataParser, RestorePayload, RestoreResult } from '../../help/storage/Restore';
+import { arktsCodeOf, asBusMap, asPlainValue, BusErrorFn, BusHandler, BusMap, BusMethodSpec, BusOkFn,
   errorMessageOf } from '../BusSpec';
 import { pagePayload, pageQueryOf, pageSlice, PageQuery } from '../BusPage';
 
@@ -234,11 +250,166 @@ class BackupImportHandler implements BusHandler {
   }
 }
 
+// ===== 批 4c：backup.restore（canonical Restore 执行面）=====
+
+/** payload 里的数组字段 → 纯数据 JSON 文本（canonical RestoreDataParser 吃文本）；缺键/null 返回 null */
+function restoreArrayText(payload: BusMap, key: string): string | null {
+  const value: Object | null | undefined = payload.get(key);
+  if (value === undefined || value === null) {
+    return null;
+  }
+  if (!(value instanceof Array)) {
+    throw new Error('backup.restore payload.' + key + ' 需要数组');
+  }
+  const plain: Object | null = asPlainValue(value);
+  if (plain === null) {
+    throw new Error('backup.restore payload.' + key + ' 无法序列化');
+  }
+  return JSON.stringify(plain);
+}
+
+/** presentFiles：必填字符串数组（canonical 要求来自真实读盘/解析的 present 判定；缺键 fail-closed） */
+function restorePresentFilesOf(payload: BusMap): Set<string> {
+  const value: Object | null | undefined = payload.get('presentFiles');
+  if (value === undefined || value === null) {
+    throw new Error('backup.restore payload 需要 presentFiles（字符串数组）');
+  }
+  if (!(value instanceof Array)) {
+    throw new Error('backup.restore payload.presentFiles 需要字符串数组');
+  }
+  const items: Object[] = value as Object[];
+  const present: Set<string> = new Set<string>();
+  for (let i = 0; i < items.length; i++) {
+    const item: Object = items[i];
+    if (typeof item !== 'string') {
+      throw new Error('backup.restore payload.presentFiles 需要字符串数组');
+    }
+    present.add(item as string);
+  }
+  return present;
+}
+
+/** readConfig：对象或对象数组（备份 readConfig.json 是列表，canonical RestoreDataParser.readConfig 取第一份归一） */
+function restoreReadConfigOf(payload: BusMap): ReadBookConfig | null {
+  const value: Object | null | undefined = payload.get('readConfig');
+  if (value === undefined || value === null) {
+    return null;
+  }
+  let items: Object[] = [];
+  if (value instanceof Array) {
+    items = value as Object[];
+  } else if (value instanceof Map) {
+    items.push(value);
+  } else {
+    throw new Error('backup.restore payload.readConfig 需要对象或对象数组');
+  }
+  const plain: Object | null = asPlainValue(items);
+  if (plain === null) {
+    return null;
+  }
+  return RestoreDataParser.readConfig(JSON.stringify(plain));
+}
+
+/** bus payload（RestorePayload 形状）→ canonical RestorePayload（只做 Map→实体，归一全部走 RestoreDataParser） */
+function restorePayloadOf(raw: BusMap): RestorePayload {
+  const payload: RestorePayload = new RestorePayload();
+  payload.presentFiles = restorePresentFilesOf(raw);
+  const booksText: string | null = restoreArrayText(raw, 'books');
+  if (booksText !== null) {
+    payload.books = RestoreDataParser.books(booksText);
+  }
+  const bookmarksText: string | null = restoreArrayText(raw, 'bookmarks');
+  if (bookmarksText !== null) {
+    payload.bookmarks = RestoreDataParser.bookmarks(bookmarksText);
+  }
+  const markingsText: string | null = restoreArrayText(raw, 'markings');
+  if (markingsText !== null) {
+    payload.markings = RestoreDataParser.bookMarkings(markingsText, payload.books);
+  }
+  const groupsText: string | null = restoreArrayText(raw, 'groups');
+  if (groupsText !== null) {
+    payload.groups = RestoreDataParser.groups(groupsText);
+  }
+  const bookSourcesText: string | null = restoreArrayText(raw, 'bookSources');
+  if (bookSourcesText !== null) {
+    payload.bookSources = RestoreDataParser.bookSources(bookSourcesText);
+  }
+  const rssSourcesText: string | null = restoreArrayText(raw, 'rssSources');
+  if (rssSourcesText !== null) {
+    payload.rssSources = RestoreDataParser.rssSources(rssSourcesText);
+  }
+  const replaceRulesText: string | null = restoreArrayText(raw, 'replaceRules');
+  if (replaceRulesText !== null) {
+    payload.replaceRules = RestoreDataParser.replaceRules(replaceRulesText);
+  }
+  const txtTocRulesText: string | null = restoreArrayText(raw, 'txtTocRules');
+  if (txtTocRulesText !== null) {
+    payload.txtTocRules = RestoreDataParser.txtTocRules(txtTocRulesText);
+  }
+  payload.readConfig = restoreReadConfigOf(raw);
+  return payload;
+}
+
+/** RestoreResult → BusMap 投影（unsupported 行 {fileName,reason} 同 backup.export；bookSourceResult 未落库为 null） */
+function restoreResultRow(result: RestoreResult): BusMap {
+  const row: BusMap = new Map<string, Object | null>();
+  row.set('files', result.files);
+  row.set('skipped', result.skipped);
+  row.set('unsupported', unsupportedCategoriesOf(result.unsupported));
+  row.set('books', result.books);
+  row.set('bookmarks', result.bookmarks);
+  row.set('markings', result.markings);
+  row.set('groups', result.groups);
+  row.set('bookSources', result.bookSources);
+  row.set('rssSources', result.rssSources);
+  row.set('replaceRules', result.replaceRules);
+  row.set('txtTocRules', result.txtTocRules);
+  row.set('readConfigApplied', result.readConfigApplied);
+  const bookSourceResult = result.bookSourceResult;
+  if (bookSourceResult === null) {
+    row.set('bookSourceResult', null);
+  } else {
+    const bs: BusMap = new Map<string, Object | null>();
+    bs.set('total', bookSourceResult.total);
+    bs.set('inserted', bookSourceResult.inserted);
+    bs.set('updated', bookSourceResult.updated);
+    bs.set('skipped', bookSourceResult.skipped);
+    bs.set('failed', bookSourceResult.failed);
+    bs.set('errors', bookSourceResult.errors);
+    bs.set('summary', bookSourceResult.summary());
+    row.set('bookSourceResult', bs);
+  }
+  return row;
+}
+
+/** backup.restore：payload（RestorePayload 形状）→ canonical Restore.apply（事务落库）；失败透出 err 信封 */
+async function runBackupRestore(params: BusMap): Promise<BusMap> {
+  const raw: BusMap | null = asBusMap(params.get('payload'));
+  if (raw === null) {
+    throw new Error('backup.restore 需要 payload 为 Map');
+  }
+  const payload: RestorePayload = restorePayloadOf(raw);
+  const result: RestoreResult = await Restore.apply(payload);
+  return restoreResultRow(result);
+}
+
+class BackupRestoreHandler implements BusHandler {
+  invoke(params: BusMap, ok: BusOkFn, err: BusErrorFn): void {
+    if (asBusMap(params.get('payload')) === null) {
+      err('BUS_BAD_REQUEST', 'backup.restore 需要 payload 为 Map', null);
+      return;
+    }
+    runBackupRestore(params).then((payload: BusMap): void => { ok(payload); })
+      .catch((error: Object): void => { err(arktsCodeOf(error), errorMessageOf(error), null); });
+  }
+}
+
 /** 注册表字面量（唯一真源；生成器解析本数组） */
 export function backupMethodSpecs(): BusMethodSpec[] {
   return [
     { name: 'bookmark.list', params: 'limit:int?, cursor:string?', returns: 'object(items:Bookmark[],total,nextCursor)', handler: new BookmarkListHandler() },
     { name: 'backup.export', params: '', returns: 'object(cancelled,uri,fileName,bytes,writtenFiles,skippedEmptyFiles,unsupportedFiles)', handler: new BackupExportHandler() },
-    { name: 'backup.import', params: '', returns: 'object(cancelled,format,files,skipped,unsupportedFiles,counts,version,exportedAt)', handler: new BackupImportHandler() }
+    { name: 'backup.import', params: '', returns: 'object(cancelled,format,files,skipped,unsupportedFiles,counts,version,exportedAt)', handler: new BackupImportHandler() },
+    { name: 'backup.restore', params: 'payload:object', returns: 'object(files,skipped,unsupported,books,bookmarks,markings,groups,bookSources,rssSources,replaceRules,txtTocRules,readConfigApplied,bookSourceResult)', handler: new BackupRestoreHandler() }
   ];
 }
