@@ -16,6 +16,7 @@ import { DomNode } from '../../lib/jsoup/lib/DomBridge';
 import { BookChapter } from '../../data/entities/BookChapter';
 import { Book } from '../../data/entities/Book';
 import { BookSource } from '../../data/entities/BookSource';
+import { RuleData } from './RuleData';
 
 export class UnsupportedRuleModeException extends Error {
   readonly mode: string;
@@ -25,52 +26,6 @@ export class UnsupportedRuleModeException extends Error {
     this.name = 'UnsupportedRuleModeException';
     this.mode = mode;
     this.rule = rule;
-  }
-}
-
-export class RuleData {
-  variableMap: Map<string, string> = new Map<string, string>();
-
-  putBigVariable(key: string, value: string | null): void {
-    if (value === null) this.variableMap.delete(key);
-    else this.variableMap.set(key, value);
-  }
-
-  getBigVariable(key: string): string | null {
-    return null;
-  }
-
-  putVariable(key: string, value: string | null): boolean {
-    const keyExist = this.variableMap.has(key);
-    if (value === null) {
-      this.variableMap.delete(key);
-      this.putBigVariable(key, null);
-      return keyExist;
-    }
-    if (value.length < 10000) {
-      this.putBigVariable(key, null);
-      this.variableMap.set(key, value);
-      return true;
-    }
-    this.variableMap.delete(key);
-    this.putBigVariable(key, value);
-    return keyExist;
-  }
-
-  getVariable(key: string): string {
-    const v = this.variableMap.get(key);
-    if (v !== undefined) return v;
-    const big = this.getBigVariable(key);
-    return big === null ? '' : big;
-  }
-
-  getVariableJson(): string | null {
-    if (this.variableMap.size === 0) return null;
-    const obj: Record<string, string> = {};
-    this.variableMap.forEach((value: string, key: string) => {
-      obj[key] = value;
-    });
-    return JSON.stringify(obj);
   }
 }
 

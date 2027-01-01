@@ -12,7 +12,9 @@ import {
   AiTaskType,
 } from '../model/AiModels';
 import { AiStreamEvent, AiStreamEventContent, AiStreamEventReasoning } from '../gateway/AiTextGateway';
-import { DictPair, TextChunk } from '../model/TranslationModels';
+import { BookDictionary, DictPair, TextChunk } from '../model/TranslationModels';
+import { DictionaryGateway } from '../gateway/DictionaryGateway';
+import { TranslationCacheGateway } from '../gateway/TranslationCacheGateway';
 import { PartialTranslationAssembler, PartialChunkTranslation } from '../model/PartialTranslationAssembler';
 import { TranslationResultPreviewParser } from '../model/TranslationResultPreviewParser';
 import { TranslationDictionaryPolicy } from '../model/TranslationDictionaryPolicy';
@@ -34,8 +36,8 @@ import { AiProfileGateway } from './GenerateChapterSummaryUseCase';
  *  - PartialTranslationAssembler / TranslationDictionaryPolicy → 静态直接调用（端口已删）；
  *    TranslationResultPreviewParser → 每块 new 一个实例；GoogleTranslateClient → 构造注入实参
  *    （上游同样是数据层客户端被 domain 用例直接使用，保持 1:1）；
- *  - TranslationCacheGateway / DictionaryGateway / TranslationSettingsGateway / AiTextGateway
- *    → 端口（产品虽有同名文件，但签名未核对，先按上游调用面声明；核对后换 import）。
+ *  - TranslationCacheGateway / DictionaryGateway → canonical domain/gateway/（上游签名，已换 import，内联副本已删）；
+ *    TranslationSettingsGateway / AiTextGateway → 本端端口（TranslationSettingsGatewayPort / AiTextStreamPort）。
  * 另：上游 `Result<T>` 统一改成「成功返回值 / 失败抛错」；`Flow<AiStreamEvent>` 改成回调。
  */
 
@@ -69,39 +71,6 @@ export class RetryReason {
   static readonly EMPTY_RESPONSE: string = 'EMPTY_RESPONSE';
   static readonly PERMANENT_FAILURE: string = 'PERMANENT_FAILURE';
   static readonly UNKNOWN: string = 'UNKNOWN';
-}
-
-export class DictionaryBundle {
-  pairs: DictPair[];
-
-  constructor(pairs: DictPair[] = []) {
-    this.pairs = pairs;
-  }
-}
-
-export interface DictionaryGateway {
-  getBookDictionaries(book: Book): Promise<DictionaryBundle>;
-
-  mergeDiscoveredPairs(book: Book, pairs: DictPair[]): Promise<void>;
-}
-
-export interface TranslationCacheGateway {
-  readTranslation(book: Book, chapter: BookChapter, targetLanguage: string): Promise<string | null>;
-
-  computeContentHash(content: string): string;
-
-  getCachedChunks(book: Book, chapter: BookChapter, targetLanguage: string,
-    contentHash: string): Promise<TranslationCache[]>;
-
-  getCachedChunk(book: Book, chapter: BookChapter, targetLanguage: string,
-    chunkIndex: number): Promise<TranslationCache | null>;
-
-  saveChunk(book: Book, chapter: BookChapter, targetLanguage: string, chunkIndex: number,
-    originalContent: string, contentHash: string, provider: string, status: number,
-    translatedContent: string | null, errorMessage: string | null): Promise<void>;
-
-  writeTranslation(book: Book, chapter: BookChapter, targetLanguage: string,
-    translatedContent: string): Promise<void>;
 }
 
 export class TranslationSettings {
@@ -339,8 +308,8 @@ export class TranslateChapterUseCase {
           if (preset === null) {
             throw new Error('No AI translation preset configured');
           }
-          const bundle: DictionaryBundle = await this.dictionaryGateway.getBookDictionaries(book);
-          const allDictionaries: DictPair[] = bundle.pairs;
+          const dictionary: BookDictionary = await this.dictionaryGateway.getBookDictionaries(book);
+          const allDictionaries: DictPair[] = dictionary.pairs;
           return await this.translateWithAiGateway(chunk.content, targetLanguage, preset, allDictionaries,
             TranslationDictionaryPolicy.selectRelevantPairs(allDictionaries, chunk.content), lastRetryReason,
             onPreviewSnapshot, onThinkingChanged);

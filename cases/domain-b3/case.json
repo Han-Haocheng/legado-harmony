@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "id": "domain-b3",
+  "title": "domain 批 3：gateway 声明面 8 件（8 文件 / 177 行；上游 Kotlin 真身 golden + 产品 .ets 重放）",
+  "lang": "jvm",
+  "mode": "stages",
+  "layer": "logic",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/gateway/BookSearchGateway.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/gateway/ChapterSpeechGateway.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/gateway/DictionaryGateway.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/gateway/ExploreBooksGateway.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/gateway/MangaReaderSessionFactory.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/gateway/ReadAloudVoiceGateway.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/gateway/WebDavBackupGateway.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/gateway/TranslationCacheGateway.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/model/TranslationModels.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "上游 pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd。闭包 = 显式 11 文件（8 目标 gateway + 3 个直接依赖：TranslationModels.kt / ReadAloudSpeechModels.kt / WebDavBackup.kt），由 prepare.mjs 从 pin commit 的 git blob 就位到 ${refs}/domain-b3/closure；10 条边界替身（BookSource/BookSourcePart/SearchBook/Book/BookChapter/TranslationCache/BookSearchScope/MangaReaderSession/Flow/Keep）经 manual-extractions.json 内联 content 注入，闭包自身干净。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "产品 sha 钉 + 上游闭包（pin commit 的 git blob）+ 产品 .ets→.ts 重放树 + 去重守卫",
+      "argv": [
+        "node",
+        "cases/domain-b3/src/prepare.mjs",
+        "--refs",
+        "${refs}"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "重放 9 场景（20 项：8 个网关的成员名+参数个数 + BookDictionary 字段/默认/copy）",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/domain-b3/src/scenarios.ts"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（20/20 项、9/9 场景）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/domain-b3/golden.json",
+        "--actual",
+        "out/case/domain-b3/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "fidelityPct": 100,
+          "missingScenarios": 0,
+          "sameItems": 20,
+          "totalItems": 20
+        }
+      }
+    }
+  ],
+  "expected": {
+    "scenarios": 9,
+    "items": 20,
+    "note": "判据：verdict=PASS、fidelityPct=100、missingScenarios=0、totalItems=20；9 场景 / 20 项。"
+  }
+}

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 生成 book-detail-wave2-models 的闭包（--src 供 gen-golden 使用）。
-// 闭包 = 上游 BaseBook.kt / RuleDataInterface.kt 整文件 + BaseSource.kt 变量方法族块
+// 闭包 = 上游 BaseBook.kt / RuleDataInterface.kt / RuleData.kt 整文件 + BaseSource.kt 变量方法族块
 //        + BookSource.kt getDisplayVariableComment 块 + ReadRecordRepository.kt getBookCopyReadTime 块
 //        + Book.kt variableMap 懒建块（L155-157）+ 边界桩。
 // 本文件是 fail-closed 的：上游全文 sha、逐块 sha、行数任一漂移都 exit 2。
@@ -8,6 +8,7 @@ import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { assertUpstreamPin } from "../../scripts/upstream-pin.mjs";
+import { assertProductPins } from "../../scripts/case-product-pin.mjs";
 import { caseRefs } from "../../scripts/case-refs.mjs";
 
 const CASE_ID = "book-detail-wave2-models";
@@ -26,6 +27,18 @@ function sha256(text) {
   return createHash("sha256").update(text, "utf8").digest("hex");
 }
 
+// model 批 M-2（#642）：RuleData 从 AnalyzeRule.ets 内联收口为 canonical 产品文件；
+// 本 case 的 s10–s12 直接重放这两份产品 .ets（复制为 .ts），先钉 sha 防漂移。
+assertProductPins({
+  selfRoot: harmonyRoot,
+  caseDir,
+  fail,
+  pins: [
+    ['entry/src/main/ets/model/analyzeRule/RuleDataInterface.ets', 'c840f0a5df5bb8f10e68a0631883d3cf66b77aec0e611c9796692e6dd24a7753'],
+    ['entry/src/main/ets/model/analyzeRule/RuleData.ets', 'aeac210db8551ea2b708df4dd75a8ec1c09eb7ab5db5986bb1e3e1431abfd195'],
+  ],
+});
+
 function arg(name, fallback) {
   const i = process.argv.indexOf(name);
   if (i < 0) return fallback;
@@ -42,6 +55,7 @@ rmSync(closure, { recursive: true, force: true });
 const WHOLE = [
   ["data/entities/BaseBook.kt", "a27896e273ec222f1bfa626067e8827632868e5182022c18d179749bb87448b2", 53],
   ["model/analyzeRule/RuleDataInterface.kt", "4cec4e15b2769f9e1daf03e933a8198d5650a6053f023d499bee3e856ad4db56", 38],
+  ["model/analyzeRule/RuleData.kt", "ff9a0782fb27dfa69f8e914d2738afd6a14cbe77b6fe0d646c4c091f652fd311", 30],
 ];
 
 // 方法块闭包：[名字, 文件, 起行, 止行, sha]
@@ -200,6 +214,34 @@ writeFileSync(resolve(caseDir, "manual-extractions.json"),
 // 只把转写面（store.ts）给 adapt：harness 与 replay 不进 adapt
 mkdirSync(resolve(caseDir, "src/store-only"), { recursive: true });
 cpSync(resolve(caseDir, "src/store.ts"), resolve(caseDir, "src/store-only/store.ts"));
+
+// M-2（#642）：RuleDataInterface / RuleData 产品 .ets → .ts 重放树（cases/.../.tmp/tree，gitignored）
+const tree = resolve(caseDir, ".tmp/tree");
+rmSync(resolve(caseDir, ".tmp"), { recursive: true, force: true });
+const PRODUCT_FILES = [
+  "entry/src/main/ets/model/analyzeRule/RuleDataInterface.ets",
+  "entry/src/main/ets/model/analyzeRule/RuleData.ets",
+];
+const TYPE_ONLY = new Set(["RuleDataInterface"]);
+function toRunnable(text) {
+  return text.replace(/^import \{([^}]+)\} from '([^']+)';$/gm, (line, names, spec) => {
+    const list = names.split(",").map((s) => s.trim()).filter(Boolean);
+    const types = list.filter((n) => TYPE_ONLY.has(n));
+    const values = list.filter((n) => !TYPE_ONLY.has(n));
+    const next = spec.endsWith(".ets") ? spec.replace(/\.ets$/, ".ts") : (spec.startsWith(".") ? spec + ".ts" : spec);
+    const parts = [];
+    if (types.length > 0) parts.push("import type { " + types.join(", ") + " } from " + JSON.stringify(next) + ";");
+    if (values.length > 0) parts.push("import { " + values.join(", ") + " } from " + JSON.stringify(next) + ";");
+    return parts.join("\n");
+  });
+}
+for (const rel of PRODUCT_FILES) {
+  const from = resolve(harmonyRoot, rel);
+  if (!existsSync(from)) fail("被测产品文件缺失：" + rel);
+  const to = resolve(tree, rel.replace(/\.ets$/, ".ts"));
+  mkdirSync(dirname(to), { recursive: true });
+  writeFileSync(to, toRunnable(readFileSync(from, "utf8")), "utf8");
+}
 
 console.log(JSON.stringify({
   ok: true, closure, written,

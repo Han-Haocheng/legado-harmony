@@ -17,11 +17,13 @@ import { BookListRule, BookSource } from '../../data/entities/BookSource';
 import { SearchBook } from '../../data/entities/SearchBook';
 import { NoStackTraceException } from '../../service/localBook/import/Models';
 import { AnalyzeUrl } from '../analyzeRule/AnalyzeUrl';
-import { AnalyzeRule, RuleData, SourceRule } from '../analyzeRule/AnalyzeRule';
+import { AnalyzeRule, SourceRule } from '../analyzeRule/AnalyzeRule';
+import { RuleData } from '../analyzeRule/RuleData';
 import { BookInfo, ruleDataOf, wordCountFormatText } from './BookInfo';
 import { Debug } from '../Debug';
 import { BookHelp } from '../../help/book/BookHelp';
 import { format as formatHtml } from '../../utils/HtmlFormatter';
+import { StringUtils } from '../../utils/StringUtils';
 import { getAbsoluteURL } from '../../service/source/engine/Utils';
 import { BookType } from '../../constant/BookType';
 
@@ -197,7 +199,7 @@ export class BookList {
       }
       Debug.log(bookSource.bookSourceUrl, '┌获取字数', log);
       try {
-        searchBook.wordCount = wordCountFormatText(analyzeRule.getStringOf(ruleWordCount));
+        searchBook.wordCount = StringUtils.wordCountFormatText(analyzeRule.getStringOf(ruleWordCount));
         Debug.log(bookSource.bookSourceUrl, '└' + searchBook.wordCount, log);
       } catch (err) {
         Debug.log(bookSource.bookSourceUrl, '└' + BookList.errorText(err), log);

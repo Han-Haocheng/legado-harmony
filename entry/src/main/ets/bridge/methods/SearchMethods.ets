@@ -1,5 +1,5 @@
 /*
- * methods/SearchMethods.ets —— 搜索 4 点（issue #571 批 1a，a 类纯投影）。
+ * methods/SearchMethods.ets —— 搜索 4 点（issue #571 批 1a，a 类纯投影）+ 批 4a 2 点（search.book.run / searchContent.run）。
  *
  * 契约表（上游 pin `UPSTREAM.lock` = `2e2c63c`；形状取自 `docs/flutter-contract-requirements.md`）：
  * | 方法 | 入参 | 出参 | canonical | 依据 |
@@ -24,14 +24,39 @@
  * `word`/`keyword` 去空白后必须非空（同上游 trim 后空串不落库）；`searchContent.history.save` 按上游 saveHistory 以（book.name, book.author）定位并覆盖 time，
  * 书不存在 fail-closed 抛错；`searchContent.history.delete` 选择器优先级 `all:true` > `id` > `bookUrl`（至少给一项），`bookUrl` 找不到书 fail-closed 抛错不删任何行。
  * 缺口：`SearchContentHistoryDaoImpl.insert` 把新建行 id=0 原样写入自增主键列（上游 Room autoGenerate 会发号），返回行 id 同本地屏幕；见 PR 缺口。
+ *
+ * ===== 批 4a 2 点（issue #571 流式 run；上游 pin `UPSTREAM.lock` = `2e2c63c`）=====
+ * | 方法 | 入参 | 出参 | canonical | 上游依据（文件:行） |
+ * |---|---|---|---|---|
+ * | `search.book.run` | `keyword:string, page?:int, scope?:string[]`（scope = 源 URL 或分组名数组；省略/空 = 全部启用源） | RPC 快返 `{runId}`；事件 `search.progress` 逐源一条 + 整 run 终帧 | `SourceScheduler.search(source, keyword, page)` 逐源（同 `ui/book/search/BookSearchModel.ets:432-488` 的 startSearch/searchOne 每源完成即发布）+ `BookSearchScope`（`domain/model/BookSearchScope.ets` encode/parse）+ `AppModule.searchRepository.enabledSources/enabledGroups/getBookSource` 解析范围 | `ui/book/search/SearchViewModel.kt` submitSearch/loadMore → `domain/usecase/SearchBooksUseCase.kt:1-398`（逐源 emit Progress）+ `service/source/schedule/SourceScheduler.ets:144`（`SourceScheduler.search`）；doc 依据 `BookSearchModel.ets:15/:475` |
+ * | `searchContent.run` | `bookUrl:string, keyword:string` | 单次 RPC 返回最终数组 `[{chapterIndex,chapterTitle,resultText,queryIndexInChapter}]`（非流式） | `AppModule.book.getBook(bookUrl)` → `AppModule.chapters.getChapterList(bookUrl)` → `BookSearchService.search(book, chapters, keyword)`（同 `ui/book/searchContent/SearchContentScreen.ets:116-135` 的 submit 主路径） | `ui/book/searchContent/SearchContentViewModel.kt` SubmitSearch → `data/repository/SearchContentRepository.kt` search；doc 依据 `SearchContentScreen.ets:44`（`service/BookSearchService`） |
+ *
+ * 批 4a 口径：
+ *   - `search.book.run` 是真正的异步 run：RPC 先回 `{runId}`，随后按源并发（同 `BookSearchModel.startSearch` 的 `Promise.allSettled`）逐源 `SourceScheduler.search`；
+ *     每源完成即推一帧 `search.progress`（frame.done=false、frame.error=null；payload `{runId, keyword, page, sourceUrl, sourceName, processedSources, totalSources, done:true, error, books}`，
+ *     payload.done 恒 true 表示「单源完成」，payload.error 为该源失败原因或 null，books 为 `SourceScheduler.SearchBook` 全字段投影）。
+ *     全部源结束发终帧（frame.done=true；payload `{runId, keyword, page, totalSources, processedSources, succeededSources, failedSources, error}`）；
+ *     全部源失败 / 没有可用书源 / run 内部抛错时 frame.error 填可读串，其余为 null。多 run 并发以 payload.runId 区分；本批不提供取消（登记缺口，另卡）。
+ *   - `scope` 映射到内部 `BookSearchScope`：省略或空数组 → 空 raw（全部启用源）；每个元素去空白后：
+ *     命中已启用书源 URL → 按源；形如 URL（含 `://`）→ 按源（未知 URL 解析为空后回落全部启用，同 `SearchRepositoryImpl.getBookSourceParts`）；否则按分组名（`BookSource.hasGroup`）。
+ *     源与分组不能混用（BookSearchScope 只能表达其一，混用抛错走 err 信封）；解析不出任何源时回落全部启用源（同 `BookSearchModel.scopeSources` / `getBookSourceParts` 既有语义）。
+ *   - `keyword` 去空白非空；`page` 缺省 1、必须为正整数；本方法不写搜索历史（历史由 `search.history.save` 管，同 Batch 3c 已有入口）。
+ *   - `searchContent.run` 不做流式：现有 `BookSearchService.search` 管线静态单飞（逐章 await、上限 80 条），一次 RPC 返回最终数组，字段沿用 `SearchHit`；
+ *     `keyword` 去空白非空、书不存在 fail-closed；不写搜索历史（同屏幕由 UI 调 saveHistory，Flutter 侧可走 `searchContent.history.save`）。
  */
 import { AppModule } from '../../di/AppModule';
 import { Book } from '../../data/entities/Book';
+import { BookChapter } from '../../data/entities/BookChapter';
+import { BookSource } from '../../data/entities/BookSource';
 import { BookSourcePart } from '../../data/entities/BookSourcePart';
 import { SearchKeyword } from '../../data/entities/SearchKeyword';
 import { SearchContentHistory } from '../../data/entities/SearchContentHistory';
-import { BusMap, BusHandler, BusMethodSpec, BusOkFn, BusErrorFn, arktsCodeOf, errorMessageOf, paramBool, paramString } from '../BusSpec';
+import { BookSearchScope, ScopeSourceItem } from '../../domain/model/BookSearchScope';
+import { SearchBook, SourceScheduler } from '../../service/source/schedule/SourceScheduler';
+import { BookSearchService, SearchHit } from '../../service/BookSearchService';
+import { BusMap, BusHandler, BusMethodSpec, BusOkFn, BusErrorFn, arktsCodeOf, errorMessageOf, paramBool, paramInt, paramString, paramStringArray } from '../BusSpec';
 import { pagePayload, pageQueryOf, pageSlice, PageQuery } from '../BusPage';
+import { BusSubscriptions, SEARCH_PROGRESS_TOPIC } from '../BusSubscriptions';
 
 function keywordRow(item: SearchKeyword): BusMap {
   const row: BusMap = new Map<string, Object | null>();
@@ -246,6 +271,305 @@ async function runContentHistoryList(params: BusMap): Promise<BusMap> {
   return pagePayload(pageSlice(rows, query), total, query);
 }
 
+// ===== 批 4a：search.book.run（逐源事件 search.progress）与 searchContent.run（单次 RPC 最终数组）=====
+
+let searchRunSeq: number = 0;
+
+class SearchRunState {
+  readonly runId: string;
+  readonly keyword: string;
+  readonly page: number;
+  totalSources: number = 0;
+  processedSources: number = 0;
+  succeededSources: number = 0;
+  failedSources: number = 0;
+  firstError: string | null = null;
+  terminalPublished: boolean = false;
+
+  constructor(runId: string, keyword: string, page: number) {
+    this.runId = runId;
+    this.keyword = keyword;
+    this.page = page;
+  }
+}
+
+class SearchSourceOutcome {
+  books: SearchBook[] = [];
+  error: string | null = null;
+}
+
+/** 进程内唯一 runId（RPC 快返；并发多 run 靠 payload.runId 区分） */
+function nextSearchRunId(): string {
+  searchRunSeq = searchRunSeq + 1;
+  return 'search-' + Date.now().toString() + '-' + searchRunSeq.toString();
+}
+
+/** 源搜索命中行（SourceScheduler.SearchBook 全字段；与 data/entities/SearchBook 不同类，键名照实体） */
+function schedulerSearchBookRow(book: SearchBook): BusMap {
+  const row: BusMap = new Map<string, Object | null>();
+  row.set('name', book.name);
+  row.set('author', book.author);
+  row.set('kind', book.kind);
+  row.set('intro', book.intro);
+  row.set('coverUrl', book.coverUrl);
+  row.set('lastChapter', book.lastChapter);
+  row.set('wordCount', book.wordCount);
+  row.set('bookUrl', book.bookUrl);
+  row.set('origin', book.origin);
+  row.set('originName', book.originName);
+  return row;
+}
+
+function looksLikeSourceUrl(text: string): boolean {
+  return text.indexOf('://') > 0;
+}
+
+/**
+ * scope:string[] → 内部 BookSearchScope.raw（空 = 全部启用源）。
+ * 元素分类：命中已启用书源 URL → 源；形如 URL（含 ://）→ 源；否则分组名。
+ * 源与分组不能混用（BookSearchScope 只能表达其一）。
+ */
+async function searchScopeRawOf(scopeValues: string[]): Promise<string> {
+  if (scopeValues.length === 0) {
+    return '';
+  }
+  const parts: BookSourcePart[] = await AppModule.searchRepository.enabledSources();
+  const nameByUrl: Map<string, string> = new Map<string, string>();
+  for (let i = 0; i < parts.length; i++) {
+    nameByUrl.set(parts[i].bookSourceUrl, parts[i].bookSourceName);
+  }
+  const groups: string[] = await AppModule.searchRepository.enabledGroups();
+  const groupSet: Set<string> = new Set<string>(groups);
+  const sources: ScopeSourceItem[] = [];
+  const groupNames: string[] = [];
+  for (let i = 0; i < scopeValues.length; i++) {
+    const item: string = scopeValues[i].trim();
+    if (item.length === 0) {
+      continue;
+    }
+    const knownName: string | undefined = nameByUrl.get(item);
+    if (knownName !== undefined) {
+      sources.push(new ScopeSourceItem(knownName, item));
+    } else if (groupSet.has(item) && !looksLikeSourceUrl(item)) {
+      groupNames.push(item);
+    } else if (looksLikeSourceUrl(item)) {
+      sources.push(new ScopeSourceItem('', item));
+    } else {
+      groupNames.push(item);
+    }
+  }
+  if (sources.length > 0 && groupNames.length > 0) {
+    throw new Error('search.book.run scope 不能同时混用源 URL 与分组名');
+  }
+  if (sources.length > 0) {
+    return BookSearchScope.encodeSources(sources);
+  }
+  if (groupNames.length > 0) {
+    return BookSearchScope.encodeGroups(groupNames);
+  }
+  return '';
+}
+
+/** 把 BookSearchScope 解析成带规则的整源列表（同 BookSearchModel.scopeSources；空结果回落全部启用源） */
+async function resolveSearchSources(scopeRaw: string): Promise<BookSource[]> {
+  const parsed: BookSearchScope = new BookSearchScope(scopeRaw);
+  const parts: BookSourcePart[] = await AppModule.searchRepository.enabledSources();
+  const enabled: BookSource[] = [];
+  for (let i = 0; i < parts.length; i++) {
+    const source: BookSource | null = await AppModule.searchRepository.getBookSource(parts[i].bookSourceUrl);
+    if (source !== null) {
+      enabled.push(source);
+    }
+  }
+  let selected: BookSource[] = [];
+  if (parsed.isAll()) {
+    selected = enabled.slice();
+  } else if (parsed.isSource()) {
+    const urls: string[] = parsed.sourceUrls();
+    const seen: Set<string> = new Set<string>();
+    for (let i = 0; i < urls.length; i++) {
+      const url: string = urls[i];
+      if (seen.has(url)) {
+        continue;
+      }
+      seen.add(url);
+      let hit: BookSource | null = null;
+      for (let j = 0; j < enabled.length; j++) {
+        if (enabled[j].bookSourceUrl === url) {
+          hit = enabled[j];
+          break;
+        }
+      }
+      if (hit === null) {
+        hit = await AppModule.searchRepository.getBookSource(url);
+      }
+      if (hit !== null) {
+        selected.push(hit);
+      }
+    }
+  } else {
+    const groupNames: string[] = parsed.groupNames();
+    const seen: Set<string> = new Set<string>();
+    for (let g = 0; g < groupNames.length; g++) {
+      for (let j = 0; j < enabled.length; j++) {
+        if (enabled[j].hasGroup(groupNames[g]) && !seen.has(enabled[j].bookSourceUrl)) {
+          seen.add(enabled[j].bookSourceUrl);
+          selected.push(enabled[j]);
+        }
+      }
+    }
+  }
+  if (selected.length === 0) {
+    selected = enabled.slice();
+  }
+  selected.sort((left: BookSource, right: BookSource): number => left.customOrder - right.customOrder);
+  return selected;
+}
+
+/** 整 run 终帧（frame.done=true；失败时 frame.error=overallError；同一 run 只发一次） */
+function publishSearchTerminal(state: SearchRunState, error: string | null): void {
+  if (state.terminalPublished) {
+    return;
+  }
+  state.terminalPublished = true;
+  const payload: BusMap = new Map<string, Object | null>();
+  payload.set('runId', state.runId);
+  payload.set('keyword', state.keyword);
+  payload.set('page', state.page);
+  payload.set('totalSources', state.totalSources);
+  payload.set('processedSources', state.processedSources);
+  payload.set('succeededSources', state.succeededSources);
+  payload.set('failedSources', state.failedSources);
+  payload.set('error', error);
+  BusSubscriptions.publishTopic(SEARCH_PROGRESS_TOPIC, payload, true, error);
+}
+
+/** 单源搜索 + 完成即推一条 search.progress（payload.done 表示单源完成，帧级 done 仍为 false） */
+async function searchOneSource(state: SearchRunState, scheduler: SourceScheduler,
+  source: BookSource): Promise<void> {
+  const outcome: SearchSourceOutcome = new SearchSourceOutcome();
+  try {
+    outcome.books = await scheduler.search(source, state.keyword, state.page);
+  } catch (error) {
+    outcome.error = (error as Error).message;
+  }
+  state.processedSources = state.processedSources + 1;
+  if (outcome.error === null) {
+    state.succeededSources = state.succeededSources + 1;
+  } else {
+    state.failedSources = state.failedSources + 1;
+    if (state.firstError === null) {
+      state.firstError = outcome.error;
+    }
+  }
+  const sourceName: string = source.bookSourceName.length > 0 ? source.bookSourceName : source.bookSourceUrl;
+  const payload: BusMap = new Map<string, Object | null>();
+  payload.set('runId', state.runId);
+  payload.set('keyword', state.keyword);
+  payload.set('page', state.page);
+  payload.set('sourceUrl', source.bookSourceUrl);
+  payload.set('sourceName', sourceName);
+  payload.set('processedSources', state.processedSources);
+  payload.set('totalSources', state.totalSources);
+  payload.set('done', true);
+  payload.set('error', outcome.error);
+  const rows: Array<Object> = [];
+  for (let i = 0; i < outcome.books.length; i++) {
+    rows.push(schedulerSearchBookRow(outcome.books[i]));
+  }
+  payload.set('books', rows);
+  BusSubscriptions.publishTopic(SEARCH_PROGRESS_TOPIC, payload, false, null);
+}
+
+async function executeSearchRun(state: SearchRunState, scopeValues: string[]): Promise<void> {
+  try {
+    const scopeRaw: string = await searchScopeRawOf(scopeValues);
+    const sources: BookSource[] = await resolveSearchSources(scopeRaw);
+    state.totalSources = sources.length;
+    if (sources.length === 0) {
+      publishSearchTerminal(state, '没有可用的书源，请先在「书源管理」启用至少一个书源');
+      return;
+    }
+    const scheduler: SourceScheduler = new SourceScheduler();
+    const tasks: Promise<void>[] = [];
+    for (let i = 0; i < sources.length; i++) {
+      tasks.push(searchOneSource(state, scheduler, sources[i]));
+    }
+    await Promise.allSettled(tasks);
+    let overallError: string | null = null;
+    if (state.succeededSources === 0 && state.failedSources > 0) {
+      const first: string = state.firstError === null ? '' : state.firstError;
+      overallError = '全部 ' + state.failedSources.toString() + ' 个书源搜索失败：' + first;
+    }
+    publishSearchTerminal(state, overallError);
+  } catch (error) {
+    publishSearchTerminal(state, (error as Error).message);
+  }
+}
+
+async function runSearchContentRun(params: BusMap): Promise<Array<BusMap>> {
+  const bookUrl: string = (paramString(params, 'bookUrl') ?? '').trim();
+  if (bookUrl === '') {
+    throw new Error('searchContent.run 需要 bookUrl');
+  }
+  const keyword: string = (paramString(params, 'keyword') ?? '').trim();
+  if (keyword === '') {
+    throw new Error('searchContent.run 需要 keyword');
+  }
+  const book: Book | null = await AppModule.book.getBook(bookUrl);
+  if (book === null) {
+    throw new Error('searchContent.run 书籍不存在：' + bookUrl);
+  }
+  const chapters: BookChapter[] = await AppModule.chapters.getChapterList(bookUrl);
+  const hits: SearchHit[] = await BookSearchService.search(book, chapters, keyword);
+  const rows: Array<BusMap> = [];
+  for (let i = 0; i < hits.length; i++) {
+    const hit: SearchHit = hits[i];
+    const row: BusMap = new Map<string, Object | null>();
+    row.set('chapterIndex', hit.chapterIndex);
+    row.set('chapterTitle', hit.chapterTitle);
+    row.set('resultText', hit.resultText);
+    row.set('queryIndexInChapter', hit.queryIndexInChapter);
+    rows.push(row);
+  }
+  return rows;
+}
+
+class SearchBookRunHandler implements BusHandler {
+  invoke(params: BusMap, ok: BusOkFn, err: BusErrorFn): void {
+    try {
+      const keyword: string = (paramString(params, 'keyword') ?? '').trim();
+      if (keyword.length === 0) {
+        throw new Error('search.book.run 需要 keyword');
+      }
+      const page: number = paramInt(params, 'page') ?? 1;
+      if (page < 1 || Math.floor(page) !== page) {
+        throw new Error('search.book.run page 非法（需正整数）：' + String(page));
+      }
+      const scopeValues: string[] = paramStringArray(params, 'scope');
+      const runId: string = nextSearchRunId();
+      const state: SearchRunState = new SearchRunState(runId, keyword, page);
+      const payload: BusMap = new Map<string, Object | null>();
+      payload.set('runId', runId);
+      // RPC 先回 {runId}，再异步逐源搜索并推 search.progress
+      ok(payload);
+      executeSearchRun(state, scopeValues).catch((error: Object): void => {
+        publishSearchTerminal(state, errorMessageOf(error));
+      });
+    } catch (error) {
+      const caught: Object = error as Object;
+      err(arktsCodeOf(caught), errorMessageOf(caught), null);
+    }
+  }
+}
+
+class SearchContentRunHandler implements BusHandler {
+  invoke(params: BusMap, ok: BusOkFn, err: BusErrorFn): void {
+    runSearchContentRun(params).then((rows: Array<BusMap>): void => { ok(rows); })
+      .catch((error: Object): void => { err(arktsCodeOf(error), errorMessageOf(error), null); });
+  }
+}
+
 class SearchHistoryListHandler implements BusHandler {
   invoke(params: BusMap, ok: BusOkFn, err: BusErrorFn): void {
     runSearchHistoryList(params).then((payload: BusMap): void => { ok(payload); })
@@ -311,6 +635,8 @@ export function searchMethodSpecs(): BusMethodSpec[] {
     { name: 'search.history.save', params: 'word:string, limit:int?, cursor:string?', returns: 'object(items:SearchKeyword[],total,nextCursor)', handler: new SearchHistorySaveHandler() },
     { name: 'search.history.delete', params: 'word:string, limit:int?, cursor:string?', returns: 'object(items:SearchKeyword[],total,nextCursor)', handler: new SearchHistoryDeleteHandler() },
     { name: 'searchContent.history.save', params: 'bookUrl:string, keyword:string', returns: 'SearchContentHistory', handler: new ContentHistorySaveHandler() },
-    { name: 'searchContent.history.delete', params: 'id:int?, bookUrl:string?, all:bool?', returns: 'object(removed)', handler: new ContentHistoryDeleteHandler() }
+    { name: 'searchContent.history.delete', params: 'id:int?, bookUrl:string?, all:bool?', returns: 'object(removed)', handler: new ContentHistoryDeleteHandler() },
+    { name: 'search.book.run', params: 'keyword:string, page:int?, scope:string[]?', returns: 'object(runId)', handler: new SearchBookRunHandler() },
+    { name: 'searchContent.run', params: 'bookUrl:string, keyword:string', returns: 'SearchHit[]', handler: new SearchContentRunHandler() }
   ];
 }
