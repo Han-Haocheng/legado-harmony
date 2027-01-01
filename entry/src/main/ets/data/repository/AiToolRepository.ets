@@ -22,7 +22,7 @@ import { BookOutlineNode } from '../entities/BookOutlineNode';
 import { ReadRecord } from '../entities/ReadRecord';
 import { ReadRecordDetail } from '../entities/ReadRecordDetail';
 import { md5Encode } from '../../utils/MD5Utils';
-import { nameUuidFromString } from '../../utils/Crypto';
+import { nameUuidFromString } from '../../utils/UuidExtensions';
 
 
 /**

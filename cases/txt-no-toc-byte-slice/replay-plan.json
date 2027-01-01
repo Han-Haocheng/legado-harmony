@@ -30,6 +30,10 @@
           "./stub-utils.ts"
         ],
         [
+          "../../utils/Utf8BomUtils",
+          "./stub-utf8bom.ts"
+        ],
+        [
           "./TxtTocRuleSelector",
           "./stub-tocselector.ts"
         ]
@@ -48,6 +52,11 @@
     {
       "src": "cases/txt-no-toc-byte-slice/src/stub-utils.ts",
       "out": "stub-utils.ts",
+      "replaces": []
+    },
+    {
+      "src": "cases/txt-no-toc-byte-slice/src/stub-utf8bom.ts",
+      "out": "stub-utf8bom.ts",
       "replaces": []
     },
     {

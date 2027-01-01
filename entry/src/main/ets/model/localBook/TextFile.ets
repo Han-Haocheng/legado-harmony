@@ -8,11 +8,11 @@ import { Book } from "../../data/entities/Book";
 import { BookChapter } from "../../data/entities/BookChapter";
 import { TxtTocRule } from "../../data/entities/TxtTocRule";
 import { CharsetCodec } from "../../utils/Charsets";
+import { Utf8BomUtils } from "../../utils/Utf8BomUtils";
 import {
   EmptyFileException,
   InputStream,
   KRegex,
-  hasBom,
   isBlank,
   isNullOrBlank,
   md5Encode16,
@@ -193,7 +193,7 @@ export class TextFile {
       const buffer = new Uint8Array(this.bufferSize);
       let bufferStart = 3;
       bis.read(buffer, 0, 3);
-      if (hasBom(buffer)) {
+      if (Utf8BomUtils.hasBom(buffer)) {
         bufferStart = 0;
         curOffset = 3;
       }
@@ -390,7 +390,7 @@ export class TextFile {
       let bufferStart = 3;
       if (fileStart === 0) {
         bis.read(buffer, 0, 3);
-        if (hasBom(buffer)) {
+        if (Utf8BomUtils.hasBom(buffer)) {
           bufferStart = 0;
           curOffset = 3;
         }

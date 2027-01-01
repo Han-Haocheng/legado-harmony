@@ -107,6 +107,8 @@ assertProductPins({
   pins: [
     ['entry/src/main/ets/help/book/BookExtensions.ets',
      '642f9c8efbb11ac4b6425514d94a8419073c63bfa7035715dee0fefd27f31b28'],
+    ['entry/src/main/ets/service/localBook/Utils.ets',
+     'c7a5b151b07b9dd81aeff53e5a4073504c44a21c02c4634e7eec9b7560f6bae1'],
   ],
 });
 
