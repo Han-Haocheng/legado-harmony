@@ -2584,6 +2584,11 @@
       "counterpart": "mangaSettingsPanel",
       "reason": "同 mangaSettingsPanel 节的五条（作用域不同 / 各行 9 行独占 / 3 组同字段差异 / 搜索背书唯一 / 上游两个 Kotlin 文件同构）",
       "evidence": "同上（该豁免另一侧复算链）：MangaConfigScreen.ets:74-77（save→SettingsGateways.manga.update，行调用点 :141/:158/:174/:188/:201/:215/:228/:240/:251/:262/:276/:290/:301/:312/:323/:335/:351/:365/:376/:387/:409/:422/:439/:455/:466）、:109-131（ColorPickerSheet 取色回写全局 background）、:525-555（MANGA_SETTING_SPECS）；对照阅读页写入链 MangaSettingsView.ets:40-41/:272-291/:320-333 → MangaReaderView.ets:889-905/:381-393 → MangaReaderModel.ets:324-353（书级）/ :360-363、:630-644（全局）；搜索背书 ui/config/search/SettingsSearchCatalog.ets:11/:55-56；上游 git show 2e2c63c3a7d2786719919fd0b11a197af9cf29bd 实读 909/305 行（2026-12-16）"
+    },
+    {
+      "id": "dataD3UpstreamEntities",
+      "what": "data/entities 上游实体 1:1 文件（data 层批 D3：BgmPoolEntities / BookKnowledge / ReadAloudSpeech / VoicePoolEntities 拆出的 16 个同名 .ets）与 constant/LocalPreferenceKeys.ets（LocalPreferences 48 键）",
+      "criteria": "AGENTS.md §5.1 data/** 白名单 + 上游依据：pin 2e2c63c3 的 app/src/main/java/io/legado/app/data/entities/{BgmPoolEntities,BookKnowledge,ReadAloudSpeech,VoicePoolEntities}.kt 与 data/local/preferences/LocalPreferences.kt；每类全仓仅 1 处声明（无内联第二套）；golden cases/data-d3-entities（5 场景 / 84 项）"
     }
   ]
 }
