@@ -39,10 +39,24 @@ export class AiCastProgressState {
   /** 失败明细：每行「第 N 章《章名》：原因」。 */
   failureText: string = '';
 
-  copy(patch: Partial<AiCastProgressState>): AiCastProgressState {
+  /** 上游 data class copy() 的投影：全字段浅拷贝（failedChapters 引用保持，同 Kotlin 浅拷贝）。 */
+  copy(): AiCastProgressState {
     const out = new AiCastProgressState();
-    Object.assign(out, this);
-    Object.assign(out, patch);
+    out.running = this.running;
+    out.chapterTitle = this.chapterTitle;
+    out.done = this.done;
+    out.total = this.total;
+    out.lastError = this.lastError;
+    out.finishedMessage = this.finishedMessage;
+    out.reasoning = this.reasoning;
+    out.reasoningFolded = this.reasoningFolded;
+    out.reasoningSeconds = this.reasoningSeconds;
+    out.reasoningStartedAt = this.reasoningStartedAt;
+    out.answer = this.answer;
+    out.answerFolded = this.answerFolded;
+    out.request = this.request;
+    out.failedChapters = this.failedChapters;
+    out.failureText = this.failureText;
     return out;
   }
 }
@@ -89,7 +103,9 @@ export class AiCastProgress {
         '【用户 JSON ' + userJson.length + ' 字】\n' + userJson;
       const request = text.length <= MAX_REQUEST_CHARS ? text
         : text.substring(0, MAX_REQUEST_CHARS) + '\n…（共 ' + text.length + ' 字，已截断）';
-      return state.copy({ request });
+      const next = state.copy();
+      next.request = request;
+      return next;
     });
   }
 

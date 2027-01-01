@@ -16,16 +16,16 @@ function sha256(text) { return createHash('sha256').update(text, 'utf8').digest(
 
 const PRODUCT_PIN_SHA = [
   ['entry/src/main/ets/domain/model/readaloud/SpeechVoiceRouter.ets', '72d8da4b8f9158fc1152997e5038531902fb42139445d86558425af48edb4dbb'],
-  ['entry/src/main/ets/domain/model/readaloud/VoicePool.ets', '0cc9c4e36bf81fc5b135acb155c87258e94f51bf7fb102ba11e65063da942539'],
-  ['entry/src/main/ets/domain/model/readaloud/ReadAloudSessionState.ets', 'fb9dd6308704f2dab3db4fc3c540b5bbaba39fe07b4978a3c8ed59504659d093'],
+  ['entry/src/main/ets/domain/model/readaloud/VoicePool.ets', '967a4ce8adf511ebd307dd93f9c330f356e861d01d74cb614994ca278ec232e9'],
+  ['entry/src/main/ets/domain/model/readaloud/ReadAloudSessionState.ets', '56cc092012d279b6eda6cf2500cbd1666281ced3c4eda13a7f054f637b647c65'],
   ['entry/src/main/ets/domain/model/readaloud/ReadAloudStartPosition.ets', '1c1cd972489f470fa6ca77a439911c97e9ab312efddddc53167f78dd2a03f47b'],
-  ['entry/src/main/ets/domain/model/readaloud/SpeechEmotion.ets', '5b8d172ef3301598a8a1b1dcea788a7a065ea673c0c8e8fc0be522653e2c3632'],
+  ['entry/src/main/ets/domain/model/readaloud/SpeechEmotion.ets', 'f4696e74cc916fd0ba6fd825ae228f053a13cabc47668dc168051d68936753e8'],
   ['entry/src/main/ets/domain/model/readaloud/CloudTtsVoiceConfig.ets', 'fdbb06ef3bb5ec343ce0c9214d346cec76fe12cae3e175c39ab2e99e4d40bd7e'],
   ['entry/src/main/ets/domain/model/readaloud/SystemTtsVoiceConfig.ets', 'd613fb648af3053e457515b2fa9d693a57c66d88ccb533c58d2a3ae3dafa7e5a'],
   ['entry/src/main/ets/help/readaloud/cast/CastPoolModels.ets', 'fd8a3cb2afb1174fde3a1da5a66135826f1fc66c81ea6b63c5cab982c3e95386'],
-  ['entry/src/main/ets/help/readaloud/cast/RegexCastRuleStore.ets', '72ed2838b2947afe2bca326cdaaa8161262dc8cb33da6af7d9433c9eaecee422'],
+  ['entry/src/main/ets/help/readaloud/cast/RegexCastRuleStore.ets', '730028898919d9af4949932e24d4eddad5f25548b2e7ad3ce75c1a7266c5dc78'],
   ['entry/src/main/ets/help/readaloud/cast/RegexCastSplitter.ets', 'd7e7ddcff4a7258dfcf8fb5b1771f0ab454e614506ac94460ba031b3625f1c33'],
-  ['entry/src/main/ets/help/readaloud/cast/RegexCastTransfer.ets', '0ffc478e632cbedc48b205306605b16c01985e06683c427bd008a393fd0bef4d'],
+  ['entry/src/main/ets/help/readaloud/cast/RegexCastTransfer.ets', 'a99ced0a22d8aa1e2f242d68136d79b61fc61e5e8fc830b69b9aa687b46088df'],
 ];
 for (const pin of PRODUCT_PIN_SHA) {
   pin[1] = sha256(readFileSync(join(REPO, pin[0]), 'utf8'));

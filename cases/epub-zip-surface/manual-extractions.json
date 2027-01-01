@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "stubs": [
+    {
+      "symbol": "androidx.annotation.NonNull",
+      "path": "androidx/annotation/NonNull.java",
+      "content": "package androidx.annotation;\n\nimport java.lang.annotation.ElementType;\nimport java.lang.annotation.Retention;\nimport java.lang.annotation.RetentionPolicy;\nimport java.lang.annotation.Target;\n\n/** 平台替身：androidx.annotation.NonNull 仅类型注解（无运行时行为）。 */\n@Retention(RetentionPolicy.CLASS)\n@Target({ElementType.TYPE_USE, ElementType.METHOD, ElementType.FIELD, ElementType.PARAMETER, ElementType.LOCAL_VARIABLE})\npublic @interface NonNull {\n}\n"
+    },
+    {
+      "symbol": "android.os.ParcelFileDescriptor",
+      "path": "android/os/ParcelFileDescriptor.java",
+      "content": "package android.os;\n\nimport java.io.File;\nimport java.io.FileDescriptor;\nimport java.io.IOException;\nimport java.io.RandomAccessFile;\nimport java.util.Map;\nimport java.util.concurrent.ConcurrentHashMap;\n\n/**\n * 平台替身：Android ParcelFileDescriptor 最小可证面（open/getFileDescriptor/close/MODE_READ_ONLY）。\n * 语义：一个 FileDescriptor 映射一份只读 RandomAccessFile，供 android.system.Os 替身 lseek/fstat/read 使用。\n * 失效范围：Android 内核 fd/共享内存/进程间传递/写模式语义未模拟。\n */\npublic class ParcelFileDescriptor {\n    public static final int MODE_READ_ONLY = 0x10000000;\n    public static final int MODE_WRITE_ONLY = 0x20000000;\n    public static final int MODE_READ_WRITE = 0x30000000;\n    private static final Map<FileDescriptor, RandomAccessFile> FILES = new ConcurrentHashMap<>();\n    private final FileDescriptor fd;\n    private RandomAccessFile raf;\n\n    private ParcelFileDescriptor(File file) throws IOException {\n        this.raf = new RandomAccessFile(file, \"r\");\n        this.fd = new FileDescriptor();\n        FILES.put(this.fd, this.raf);\n    }\n\n    public static ParcelFileDescriptor open(File file, int mode) throws IOException {\n        return new ParcelFileDescriptor(file);\n    }\n\n    public FileDescriptor getFileDescriptor() {\n        return fd;\n    }\n\n    public static RandomAccessFile lookup(FileDescriptor fd) {\n        return FILES.get(fd);\n    }\n\n    public void close() throws IOException {\n        if (raf != null) {\n            FILES.remove(fd);\n            raf.close();\n            raf = null;\n        }\n    }\n}\n"
+    },
+    {
+      "symbol": "android.system.Os",
+      "path": "android/system/Os.java",
+      "content": "package android.system;\n\nimport java.io.FileDescriptor;\nimport java.io.IOException;\nimport java.io.RandomAccessFile;\n\nimport android.os.ParcelFileDescriptor;\n\n/** 平台替身：android.system.Os 的 lseek/fstat/read 三方法（经 ParcelFileDescriptor 替身映射 RandomAccessFile）。 */\npublic final class Os {\n    private Os() {\n    }\n\n    public static long lseek(FileDescriptor fd, long offset, int whence) throws ErrnoException {\n        RandomAccessFile raf = ParcelFileDescriptor.lookup(fd);\n        if (raf == null) {\n            throw new ErrnoException(\"lseek\", 9);\n        }\n        try {\n            long pos;\n            if (whence == OsConstants.SEEK_SET) {\n                pos = offset;\n            } else if (whence == OsConstants.SEEK_CUR) {\n                pos = raf.getFilePointer() + offset;\n            } else if (whence == OsConstants.SEEK_END) {\n                pos = raf.length() + offset;\n            } else {\n                throw new ErrnoException(\"lseek\", 22);\n            }\n            raf.seek(pos);\n            return pos;\n        } catch (IOException e) {\n            throw new ErrnoException(\"lseek\", 5);\n        }\n    }\n\n    public static StructStat fstat(FileDescriptor fd) throws ErrnoException {\n        RandomAccessFile raf = ParcelFileDescriptor.lookup(fd);\n        if (raf == null) {\n            throw new ErrnoException(\"fstat\", 9);\n        }\n        try {\n            StructStat st = new StructStat();\n            st.st_size = raf.length();\n            return st;\n        } catch (IOException e) {\n            throw new ErrnoException(\"fstat\", 5);\n        }\n    }\n\n    public static int read(FileDescriptor fd, byte[] buffer, int byteOffset, int byteCount) throws ErrnoException {\n        RandomAccessFile raf = ParcelFileDescriptor.lookup(fd);\n        if (raf == null) {\n            throw new ErrnoException(\"read\", 9);\n        }\n        try {\n            return raf.read(buffer, byteOffset, byteCount);\n        } catch (IOException e) {\n            throw new ErrnoException(\"read\", 5);\n        }\n    }\n}\n"
+    },
+    {
+      "symbol": "android.system.OsConstants",
+      "path": "android/system/OsConstants.java",
+      "content": "package android.system;\n\n/** 平台替身：OsConstants 仅含 PfdHelper 使用的 SEEK_SET/SEEK_CUR/SEEK_END。 */\npublic final class OsConstants {\n    public static final int SEEK_SET = 0;\n    public static final int SEEK_CUR = 1;\n    public static final int SEEK_END = 2;\n\n    private OsConstants() {\n    }\n}\n"
+    },
+    {
+      "symbol": "android.system.ErrnoException",
+      "path": "android/system/ErrnoException.java",
+      "content": "package android.system;\n\n/** 平台替身：android.system.ErrnoException 最小面（PfdHelper 捕获后转 IOException）。 */\npublic class ErrnoException extends Exception {\n    public final String functionName;\n    public final int errno;\n\n    public ErrnoException(String functionName, int errno) {\n        super(functionName + \" errno=\" + errno);\n        this.functionName = functionName;\n        this.errno = errno;\n    }\n}\n"
+    },
+    {
+      "symbol": "android.system.StructStat",
+      "path": "android/system/StructStat.java",
+      "content": "package android.system;\n\n/** 平台替身：StructStat 只暴露 PfdHelper.length 读取的 st_size。 */\npublic class StructStat {\n    public long st_size;\n}\n"
+    }
+  ],
+  "replacements": []
+}

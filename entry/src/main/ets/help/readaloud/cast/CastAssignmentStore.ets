@@ -11,8 +11,9 @@ import { BookDao } from '../../../data/dao/BookDao';
 import { VoicePoolStore } from './VoicePoolStore';
 import { CastVoicePicker } from './CastVoicePicker';
 import { CastProfileMirror } from './CastProfileMirror';
+import { CastMemoryMirror } from './CastMemoryMirror';
 import { VoiceEffectStore, THOUGHT_EFFECT, VOICE_EFFECT_NONE } from '../effect/VoiceEffectStore';
-import { CastMarkers } from '../../../feature/reader/core/cast/CastMarkers';
+import { CastMarkers, CastQuoteTracker } from '../../../feature/reader/core/cast/CastMarkers';
 import { CastSyntaxStore } from '../../../feature/reader/core/cast/CastSyntaxStore';
 import { util } from '@kit.ArkTS';
 
@@ -153,8 +154,7 @@ export class CastAssignmentStore {
         (await this.castCharacterDao.getByName(bookUrl, trimmed))
           .every((row) => row.id === character.id || row.poolLabel !== pool)) {
         const now = Date.now();
-        const copy = new CastCharacter();
-        Object.assign(copy, character);
+        const copy = character.copy();
         copy.name = trimmed;
         copy.poolLabel = pool;
         copy.updatedAt = now;
@@ -215,7 +215,7 @@ export class CastAssignmentStore {
     if (ordinal < 0) return null;
     const paragraphs = this.contentPort.anchorParagraphs(book.bookUrl, chapterIndex);
     if (paragraphs === null) return null;
-    const tracker = new CastMarkers.CastQuoteTracker();
+    const tracker = new CastQuoteTracker();
     for (const paragraph of paragraphs) {
       const hits: Array<[number, number]> = [];
       for (let pos = 0; pos < paragraph.length; pos++) {
@@ -247,8 +247,7 @@ export class CastAssignmentStore {
     const pool = voicePoolLabel.trim().substring(0, 12);
     const target = await this.resolveCharacter(bookUrl, selectedCharacterId, name, pool);
     if (target === null) return CAST_RESULT_NOT_FOUND;
-    const base = new CastCharacter();
-    Object.assign(base, target);
+    const base = target.copy();
     base.name = name; base.poolLabel = pool; base.voiceId = voiceId; base.updatedAt = Date.now();
     const updated = await this.voicePicker.ensureVoice(base);
     await this.castCharacterDao.update(updated);
@@ -333,7 +332,7 @@ export class CastAssignmentStore {
     if (book === null) return new Set<number>();
     const paragraphs = this.contentPort.anchorParagraphs(bookUrl, chapterIndex);
     if (paragraphs === null) return new Set<number>();
-    const tracker = new CastMarkers.CastQuoteTracker();
+    const tracker = new CastQuoteTracker();
     const ordinals = new Set<number>();
     for (const paragraph of paragraphs) {
       for (let pos = 0; pos < paragraph.length; pos++) {

@@ -1,19 +1,18 @@
 /**
  * ReadAloudSessionState —— 上游 domain/model/readaloud/ReadAloudSessionState.kt（16 行）逐项复刻。
  *
- * 形态差异：Kotlin enum ReadAloudSessionStatus -> ArkTS const 对象 + type；
+ * 形态差异：Kotlin enum ReadAloudSessionStatus -> ArkTS 字符串枚举（值同上游 name）；
  * data class -> ArkTS class（默认值与上游一致）。
  * 类型来源：ReadAloudPlaybackInfo 在 model/audio/ReadAloudTypes.ets（上游同文件族）。
  */
 import { ReadAloudPlaybackInfo } from '../../../model/audio/ReadAloudTypes';
 
 /** 上游 enum ReadAloudSessionStatus。 */
-export const ReadAloudSessionStatus = {
-  Idle: 'Idle',
-  Playing: 'Playing',
-  Paused: 'Paused',
-} as const;
-export type ReadAloudSessionStatus = typeof ReadAloudSessionStatus[keyof typeof ReadAloudSessionStatus];
+export enum ReadAloudSessionStatus {
+  Idle = 'Idle',
+  Playing = 'Playing',
+  Paused = 'Paused',
+}
 
 /** 上游 data class ReadAloudSessionState（默认值逐字段一致）。 */
 export class ReadAloudSessionState {

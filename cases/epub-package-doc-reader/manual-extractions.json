@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "stubs": [
+    {
+      "symbol": "android.util.Log",
+      "path": "android/util/Log.java",
+      "content": "package android.util;\n\n/** 平台替身：android.util.Log 只记日志，不参与被测行为（空实现，返回 0）。 */\npublic final class Log {\n    private Log() {\n    }\n\n    public static int v(String tag, String msg) {\n        return 0;\n    }\n\n    public static int d(String tag, String msg) {\n        return 0;\n    }\n\n    public static int i(String tag, String msg) {\n        return 0;\n    }\n\n    public static int w(String tag, String msg) {\n        return 0;\n    }\n\n    public static int e(String tag, String msg) {\n        return 0;\n    }\n\n    public static int e(String tag, String msg, Throwable tr) {\n        return 0;\n    }\n}\n"
+    },
+    {
+      "symbol": "android.util.Base64",
+      "path": "android/util/Base64.java",
+      "content": "package android.util;\n\n/** 平台替身：Resources.getByHref 的 data-URI 分支只用 DEFAULT 与 decode(String,int)。 */\npublic final class Base64 {\n    public static final int DEFAULT = 0;\n    public static final int NO_PADDING = 1;\n    public static final int NO_WRAP = 2;\n    public static final int CRLF = 4;\n    public static final int URL_SAFE = 8;\n\n    private Base64() {\n    }\n\n    public static byte[] decode(String str, int flags) {\n        return java.util.Base64.getDecoder().decode(str);\n    }\n}\n"
+    },
+    {
+      "symbol": "android.os.Build",
+      "path": "android/os/Build.java",
+      "content": "package android.os;\n\n/** 平台替身：BOMInputStream 只在构造时比较 Build.VERSION.SDK_INT >= N 决定是否排序 BOM 列表；SDK_INT=0 走不排序分支，本切片输入无 BOM。 */\npublic final class Build {\n    private Build() {\n    }\n\n    public static final class VERSION {\n        public static int SDK_INT = 0;\n\n        private VERSION() {\n        }\n    }\n\n    public static final class VERSION_CODES {\n        public static final int N = 24;\n\n        private VERSION_CODES() {\n        }\n    }\n}\n"
+    },
+    {
+      "symbol": "me.ag2s.epublib.epub.EpubReader",
+      "path": "me/ag2s/epublib/epub/EpubReader.java",
+      "content": "package me.ag2s.epublib.epub;\n\n/** 编译占位（type-only）：PackageDocumentReader 的 EpubReader 参数类型；本切片场景传 null 且方法体零触达。全类实现与 golden 见 epub-reader-chain。 */\npublic class EpubReader {\n}\n"
+    }
+  ],
+  "replacements": [
+    {
+      "symbol": "kotlin.text.Charsets(import)",
+      "file": "modules/book/src/main/java/me/ag2s/epublib/util/URLEncodeUtil.java",
+      "find": "import kotlin.text.Charsets;",
+      "replace": "import java.nio.charset.StandardCharsets;",
+      "count": 1
+    },
+    {
+      "symbol": "kotlin.text.Charsets.UTF_8(use)",
+      "file": "modules/book/src/main/java/me/ag2s/epublib/util/URLEncodeUtil.java",
+      "find": "Charsets.UTF_8",
+      "replace": "StandardCharsets.UTF_8",
+      "count": 1
+    }
+  ]
+}

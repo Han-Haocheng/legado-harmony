@@ -3,9 +3,39 @@
 import 'bus_client.dart';
 
 extension BusClientTyped on BusClient {
+  /// ai.conversation.list  params=limit:int?, cursor:string?  returns=object(items:AiChatConversation[],total,nextCursor)
+  Future<Map<String, Object?>> aiConversationList({int? limit, String? cursor}) =>
+      call("ai.conversation.list", <String, Object?>{'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// ai.conversation.get  params=id:string  returns=AiChatConversation|null
+  Future<Object?> aiConversationGet({String? id}) =>
+      call("ai.conversation.get", <String, Object?>{'id': id});
+  /// ai.message.list  params=conversationId:string, limit:int?, cursor:string?  returns=object(items:AiChatMessage[],total,nextCursor)
+  Future<Map<String, Object?>> aiMessageList({String? conversationId, int? limit, String? cursor}) =>
+      call("ai.message.list", <String, Object?>{'conversationId': conversationId, 'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// ai.branch.count  params=parentMessageId:string  returns=object(count)
+  Future<Map<String, Object?>> aiBranchCount({String? parentMessageId}) =>
+      call("ai.branch.count", <String, Object?>{'parentMessageId': parentMessageId}).then((value) => BusClient.asMap(value));
+  /// ai.profile.providers  params=limit:int?, cursor:string?  returns=object(items:AiProviderProfile[],total,nextCursor)
+  Future<Map<String, Object?>> aiProfileProviders({int? limit, String? cursor}) =>
+      call("ai.profile.providers", <String, Object?>{'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// ai.profile.models  params=providerId:string, limit:int?, cursor:string?  returns=object(items:AiModelProfile[],total,nextCursor)
+  Future<Map<String, Object?>> aiProfileModels({String? providerId, int? limit, String? cursor}) =>
+      call("ai.profile.models", <String, Object?>{'providerId': providerId, 'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// ai.model.default  params=  returns=AiModelSelection|null
+  Future<Object?> aiModelDefault() =>
+      call("ai.model.default", const <String, Object?>{});
   /// app.bootstrap.status  params=  returns=object(phase,ready,detail)
   Future<Map<String, Object?>> appBootstrapStatus() =>
       call("app.bootstrap.status", const <String, Object?>{}).then((value) => BusClient.asMap(value));
+  /// app.info  params=  returns=object(versionName,versionCode)
+  Future<Map<String, Object?>> appInfo() =>
+      call("app.info", const <String, Object?>{}).then((value) => BusClient.asMap(value));
+  /// bookmark.list  params=limit:int?, cursor:string?  returns=object(items:Bookmark[],total,nextCursor)
+  Future<Map<String, Object?>> bookmarkList({int? limit, String? cursor}) =>
+      call("bookmark.list", <String, Object?>{'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// remoteServer.list  params=limit:int?, cursor:string?  returns=object(items:Server[],total,nextCursor)
+  Future<Map<String, Object?>> remoteServerList({int? limit, String? cursor}) =>
+      call("remoteServer.list", <String, Object?>{'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
   /// bus.ping  params=  returns=object(pong,ts)
   Future<Map<String, Object?>> busPing() =>
       call("bus.ping", const <String, Object?>{}).then((value) => BusClient.asMap(value));
@@ -18,6 +48,39 @@ extension BusClientTyped on BusClient {
   /// bus.unsubscribe  params=topics:string[]  returns=object(removed,subscribed)
   Future<Map<String, Object?>> busUnsubscribe({List<String>? topics}) =>
       call("bus.unsubscribe", <String, Object?>{'topics': topics}).then((value) => BusClient.asMap(value));
+  /// cache.chapters  params=bookUrl:string, limit:int?, cursor:string?  returns=object(items:BookChapterCacheInfo[],total,nextCursor)
+  Future<Map<String, Object?>> cacheChapters({String? bookUrl, int? limit, String? cursor}) =>
+      call("cache.chapters", <String, Object?>{'bookUrl': bookUrl, 'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// explore.kinds  params=bookSourceUrl:string, limit:int?, cursor:string?  returns=object(items:ExploreKind[],total,nextCursor)
+  Future<Map<String, Object?>> exploreKinds({String? bookSourceUrl, int? limit, String? cursor}) =>
+      call("explore.kinds", <String, Object?>{'bookSourceUrl': bookSourceUrl, 'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// knowledge.list  params=bookUrl:string, kind:string, limit:int?, cursor:string?  returns=object(items:BookKnowledgeEntry[],total,nextCursor)
+  Future<Map<String, Object?>> knowledgeList({String? bookUrl, String? kind, int? limit, String? cursor}) =>
+      call("knowledge.list", <String, Object?>{'bookUrl': bookUrl, 'kind': kind, 'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// readaloud.capability  params=  returns=object(ready,engines)
+  Future<Map<String, Object?>> readaloudCapability() =>
+      call("readaloud.capability", const <String, Object?>{}).then((value) => BusClient.asMap(value));
+  /// readaloud.voice.list  params=bookUrl:string?, limit:int?, cursor:string?  returns=object(items:ReadAloudVoice[],total,nextCursor)
+  Future<Map<String, Object?>> readaloudVoiceList({String? bookUrl, int? limit, String? cursor}) =>
+      call("readaloud.voice.list", <String, Object?>{'bookUrl': bookUrl, 'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// cast.role.list  params=bookUrl:string, limit:int?, cursor:string?  returns=object(items:CastCharacter[],total,nextCursor)
+  Future<Map<String, Object?>> castRoleList({String? bookUrl, int? limit, String? cursor}) =>
+      call("cast.role.list", <String, Object?>{'bookUrl': bookUrl, 'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// cast.regex.list  params=limit:int?, cursor:string?  returns=object(items:RegexCastRule[],total,nextCursor,groups:RegexCastGroup[])
+  Future<Map<String, Object?>> castRegexList({int? limit, String? cursor}) =>
+      call("cast.regex.list", <String, Object?>{'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// voiceEffect.list  params=limit:int?, cursor:string?  returns=object(items:VoiceEffectPreset[],total,nextCursor)
+  Future<Map<String, Object?>> voiceEffectList({int? limit, String? cursor}) =>
+      call("voiceEffect.list", <String, Object?>{'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// bgmScene.list  params=bookUrl:string?, chapterIndex:int?, limit:int?, cursor:string?  returns=object(items:BgmSceneMark[],total,nextCursor)
+  Future<Map<String, Object?>> bgmSceneList({String? bookUrl, int? chapterIndex, int? limit, String? cursor}) =>
+      call("bgmScene.list", <String, Object?>{'bookUrl': bookUrl, 'chapterIndex': chapterIndex, 'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// capsuleStyle.get  params=type:string?  returns=CastCapsuleStyle
+  Future<Object?> capsuleStyleGet({String? type}) =>
+      call("capsuleStyle.get", <String, Object?>{'type': type});
+  /// cloudTts.list  params=limit:int?, cursor:string?  returns=object(items:CloudTtsEngine[],total,nextCursor)
+  Future<Map<String, Object?>> cloudTtsList({int? limit, String? cursor}) =>
+      call("cloudTts.list", <String, Object?>{'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
   /// reader.chapters.list  params=bookUrl:string  returns=object(bookUrl,count,chapters:Chapter[])
   Future<Map<String, Object?>> readerChaptersList({String? bookUrl}) =>
       call("reader.chapters.list", <String, Object?>{'bookUrl': bookUrl}).then((value) => BusClient.asMap(value));

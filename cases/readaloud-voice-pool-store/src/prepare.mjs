@@ -13,8 +13,8 @@ const TREE = join(HERE, '..', '.tmp', 'tree');
 
 // 产品钉（字面量 sha，动态计算会被 pin-drift 判 dep-unpinned）
 const PRODUCT_PIN_SHA = [
-  ['entry/src/main/ets/help/readaloud/cast/VoicePoolStore.ets', '8012d65cb9834f12dc8c2c58491251016b5917bb61671d10100cb5b8d3e92ae8'],
-  ['entry/src/main/ets/help/readaloud/cast/VoicePoolTransfer.ets', '227dd73cf2b0d72ac9a4eebc30cd84bdf7c221ec7da6be66ff90d56b00934cb8'],
+  ['entry/src/main/ets/help/readaloud/cast/VoicePoolStore.ets', 'de77b0a477f5df9f52eaa7bb0e15ed5ef2919b5b05fffd1b292a7477e9b69e36'],
+  ['entry/src/main/ets/help/readaloud/cast/VoicePoolTransfer.ets', '9447894818fc3a458bc1212a7a5d1d2eb5b7e109758b5838b40ced2f805098d4'],
 ];
 for (const pin of PRODUCT_PIN_SHA) {
   const from = join(REPO, pin[0]);
