@@ -83,7 +83,7 @@ apk2hap verify-fidelity --golden cases/help-h1-basics/golden.json --actual out/c
 | `entry/src/main/ets/help/source/BaseSourceExtensions.ets` | `2678693a8b241cb97ab52e34cbc7ce4f2e0f58f1c982059719b351cddb0ac7f0` |
 | `entry/src/main/ets/help/update/AppUpdateEndpoint.ets` | `48ef4be0fee11d29e127a54fcb9b71bda1307faa3bac42a8cc6add42e8f177dd` |
 | `cases/help-h1-basics/golden.json` | `44c6a9248dee1da5af3d7eddb63d33fb6db87f0daa467475acd50a0e0c592278` |
-| `cases/help-h1-basics/actual.json` | `320bd0190eab05f1d874e77eed12aa0c20b6361b664ef806131529435b235db4` |
+| `cases/help-h1-basics/actual.json` | `23965b5020078ec3f872ccc17d2dff9ae7a5e3261dc8b6cfba7070befe073fd8` |
 | `cases/help-h1-basics/harness/Main.kt` | `d69aca7b32c9cada6c331b4c5d21488b7b84817b74e08ab1290b24da398cf8ce` |
 | `cases/help-h1-basics/src/scenarios.ts` | `63db79f2fbba8317afb5cb741a3c1b39fb12775f331dc8b653389b2f59155dcd` |
-| `cases/help-h1-basics/src/prepare.mjs` | `c1691d651ed3706633f779e6f4f6de522cf5838d6b0ddaa2ce50d882cda9a2ee` |
+| `cases/help-h1-basics/src/prepare.mjs` | `6dfdc694ba8bb6e2c66efa06b3ef7edb9f20ac5995517f3db5e0fc94c3109d47` |

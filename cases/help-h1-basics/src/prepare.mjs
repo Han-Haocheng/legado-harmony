@@ -42,7 +42,7 @@ const PINS = [
   ['entry/src/main/ets/help/update/AppUpdateEndpoint.ets', '48ef4be0fee11d29e127a54fcb9b71bda1307faa3bac42a8cc6add42e8f177dd'],
   ['entry/src/main/ets/data/entities/ReplaceRule.ets', '15bbb3ab2f2853b58b353760f1de57804f8f88751c9693a7dcfe3a7f86249fe4'],
   ['entry/src/main/ets/utils/JavaRegexCompat.ets', 'f7948506c8b6288d9aeadb28ca8facec57e9bcea270d460da141671a8b6d4cec'],
-  ['entry/src/main/ets/utils/JsonExtensions.ets', 'ce717817f7f83fe3535805453d165733eac040c23ba0eb8dbf99341ea54f8bb7'],
+  ['entry/src/main/ets/utils/JsonExtensions.ets', '21cc7ae975033848469c8bf8c51df6a0757fb43874aeac9ec5c6aa5b8cf8f29c'],
   ['entry/src/main/ets/service/localBook/import/Models.ets', '41b353e58b21e62414f93ae37f43f3decf40e4a28e9c3f3a68d7c99c48ec0d5a'],
 ];
 
