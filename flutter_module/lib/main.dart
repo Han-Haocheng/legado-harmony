@@ -24,6 +24,7 @@ import 'package:flutter/material.dart';
 
 import 'bus/bus_hub.dart';
 import 'pages/about_page.dart';
+import 'pages/book_knowledge_page.dart';
 import 'pages/book_page.dart';
 import 'pages/cache_maintenance_page.dart';
 import 'pages/cache_manage_page.dart';
@@ -108,6 +109,10 @@ class _LegadoFlutterAppState extends State<LegadoFlutterApp> {
             const SettingsPage(section: SettingsSection.other),
         // issue #527 批②：/book 新增（书籍详情，arguments=bookUrl），未动既有两行。
         '/book': (BuildContext context) => const BookPage(),
+        // issue #527 知识屏迁移（消费 knowledge.list/save/delete，registry 129；
+        // MainNavKey.ets:64 ROUTE_BOOK_KNOWLEDGE='book/knowledge'）。
+        // arguments = bookUrl（String；兼容 BookKnowledgeParam 形状 Map{bookUrl}）。
+        '/book/knowledge': (BuildContext context) => const BookKnowledgePage(),
         // issue #527 批⑤ P5：/pending 迁移中清单页（书架页暂不放入口，页面直接可达）。
         '/pending': (BuildContext context) => const PendingPage(),
         // issue #540 B2 批一：/reader 文本阅读器（arguments=bookUrl），纵向滚动渲染闭环。
@@ -159,7 +164,7 @@ class _LegadoFlutterAppState extends State<LegadoFlutterApp> {
         '/book/readaloud/cloudtts': (BuildContext context) =>
             const CloudTtsEnginesPage(),
         // issue #527 缓存管理/维护屏迁移（消费 cache.overview/chapters/deleteChapters/clearBook +
-        // cache.maintenance.run，registry 125；MainNavKey.ets:43 ROUTE_BOOK_CACHE_MANAGE='book/cache/manage'、
+        // cache.maintenance.run，registry 129；MainNavKey.ets:43 ROUTE_BOOK_CACHE_MANAGE='book/cache/manage'、
         // :102 ROUTE_CACHE_MAINTENANCE='book/cache/maintenance'）。
         '/book/cache/manage': (BuildContext context) => const CacheManagePage(),
         '/book/cache/maintenance': (BuildContext context) =>
@@ -170,7 +175,7 @@ class _LegadoFlutterAppState extends State<LegadoFlutterApp> {
         '/book/searchContent': (BuildContext context) =>
             const SearchContentPage(),
         // issue #527 远程服务器管理屏迁移（消费 remoteServer.list/save/delete +
-        // settings.read/update(importBook) 当前服务器，registry 125；
+        // settings.read/update(importBook) 当前服务器，registry 129；
         // MainNavKey.ets:39 ROUTE_IMPORT_REMOTE='import/remote'）。
         '/import/remote': (BuildContext context) => const RemoteServersPage(),
       },

@@ -1,5 +1,5 @@
 // remote_servers_page.dart —— 远程服务器管理屏（#527 迁移批；消费 remoteServer.list / save / delete +
-// settings.read / update(importBook) 当前服务器；registry 125）。
+// settings.read / update(importBook) 当前服务器；registry 129）。
 //
 // 真源（只读）：
 //   entry/src/main/ets/ui/book/import/RemoteBookScreen.ets（本屏唯一 ArkTS 源文件；import/ 目录仅
