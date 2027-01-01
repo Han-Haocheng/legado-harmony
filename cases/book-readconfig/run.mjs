@@ -2,7 +2,7 @@
 /**
  * case: book-readconfig —— Book 成员访问器与 ReadConfig 懒建（上游 Book.kt:179-383）
  *
- * 机制：把产品 Book.ets 及其 4 个依赖复制成 .ts 后由 Node 执行（只证明 ETS 语义等价）。
+ * 机制：把产品 Book.ets 及其 5 个依赖复制成 .ts 后由 Node 执行（只证明 ETS 语义等价）。
  * @kit.ArkTS 是平台模块：Charsets.ets 只在函数体内用 util.TextDecoder，这里给一个空壳 stub，
  * 断言不触发解码路径 —— 属本 case 的受限替身（可证：Book/ReadConfig 语义；失效：任何真实解码调用）。
  *
