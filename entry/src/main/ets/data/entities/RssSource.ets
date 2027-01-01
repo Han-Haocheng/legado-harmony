@@ -11,10 +11,10 @@
  *     （constant/AppPattern.ets 目前只抽了 imgPattern，分组口径与 BookSourceRepositoryImpl 一样在本文件内联）。
  */
 
+import { splitNotBlankRegex } from '../../utils/StringExtensions';
+
 /** 上游 AppPattern.splitGroupRegex 的等价物 */
 const SPLIT_GROUP_REGEX: RegExp = /[\s,;，；]+/;
-
-import { splitNotBlank } from '../../utils/StringExtensions';
 
 export class RssSource {
   /** 地址，包括 http/https（主键） */
@@ -198,8 +198,8 @@ export class RssSource {
   addGroup(groups: string): RssSource {
     const current: string | null = this.sourceGroup;
     if (current !== null && !current.startsWith(' ')) {
-      const set: Set<string> = new Set<string>(splitNotBlank(current, SPLIT_GROUP_REGEX));
-      const added: string[] = splitNotBlank(groups, SPLIT_GROUP_REGEX);
+      const set: Set<string> = new Set<string>(splitNotBlankRegex(current, SPLIT_GROUP_REGEX));
+      const added: string[] = splitNotBlankRegex(groups, SPLIT_GROUP_REGEX);
       for (let i = 0; i < added.length; i++) {
         set.add(added[i]);
       }
@@ -215,8 +215,8 @@ export class RssSource {
   removeGroup(groups: string): RssSource {
     const current: string | null = this.sourceGroup;
     if (current !== null && !current.startsWith(' ')) {
-      const set: Set<string> = new Set<string>(splitNotBlank(current, SPLIT_GROUP_REGEX));
-      const removed: string[] = splitNotBlank(groups, SPLIT_GROUP_REGEX);
+      const set: Set<string> = new Set<string>(splitNotBlankRegex(current, SPLIT_GROUP_REGEX));
+      const removed: string[] = splitNotBlankRegex(groups, SPLIT_GROUP_REGEX);
       for (let i = 0; i < removed.length; i++) {
         set.delete(removed[i]);
       }
