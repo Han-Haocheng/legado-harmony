@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "id": "epub-urlencode",
+  "title": "EPUB URLEncodeUtil 百分号编码（modules/book 批次 1 切片 c5：1 文件闭包 / 118 行 Java / 5 场景 32 项）",
+  "lang": "jvm",
+  "mode": "stages",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/modules/book/src/main/java/me/ag2s/epublib/util/URLEncodeUtil.java"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": true,
+    "note": "上游 Java 源码在库内 :modules:book。闭包 = 1 文件（kotlin.text.Charsets 由 kotlin-stdlib classpath 供），由 prepare.mjs 就位。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "闭包与 harness 就位（1 文件闭包 + Main.java，闭包内无 stub）",
+      "argv": ["node", "cases/epub-urlencode/prepare.mjs", "--refs", "${refs}"],
+      "optional": false,
+      "expect": { "exit": 0 }
+    },
+    {
+      "name": "golden",
+      "title": "golden 稳定（Java 闭包走 javac+kotlin-stdlib；5 场景，两次逐字节一致）",
+      "argv": ["apk2hap", "gen-golden", "--lang", "jvm", "--src", "${refs}/closure", "--main", "${refs}/closure/Main.java", "--manual-extractions", "cases/epub-urlencode/manual-extractions.json", "--out", "out/case/epub-urlencode/golden", "--json"],
+      "optional": false,
+      "expect": { "exit": 0 }
+    },
+    {
+      "name": "replay",
+      "title": "重放 5 场景（32 项）",
+      "argv": ["node", "--experimental-strip-types", "cases/epub-urlencode/src/replay.ts"],
+      "stdoutFile": "out/case/epub-urlencode/actual.json",
+      "optional": false,
+      "expect": { "exit": 0 }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（0 MISSING）",
+      "argv": ["apk2hap", "verify-fidelity", "--golden", "cases/epub-urlencode/golden.json", "--actual", "out/case/epub-urlencode/actual.json", "--json"],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": { "fidelityPct": 100, "missingScenarios": 0 }
+      }
+    },
+    {
+      "name": "adapt",
+      "title": "适配残留 0（只喂 src/store-only）",
+      "argv": ["apk2hap", "adapt-arkts", "--src", "cases/epub-urlencode/src/store-only", "--out", "out/case/epub-urlencode/ets", "--ets", "--report", "out/case/epub-urlencode/logs/adapt-report.json", "--fail-on-residual"],
+      "optional": false,
+      "expect": { "exit": 0 }
+    }
+  ]
+}
