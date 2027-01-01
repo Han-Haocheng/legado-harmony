@@ -45,6 +45,7 @@
         "--experimental-strip-types",
         "cases/analyze-rule-m2-basics/src/scenarios.ts"
       ],
+      "stdoutFile": "out/case/analyze-rule-m2-basics/actual.json",
       "optional": false,
       "expect": {
         "exit": 0
