@@ -1,7 +1,7 @@
 import { BgmPoolMember } from '../../../data/entities/BgmPoolMember';
 import { BgmTrackEntity } from '../../../data/entities/BgmTrackEntity';
 import { BgmPoolDao } from '../../../data/dao/BgmPoolDao';
-import { BgmPoolStore } from './BgmPoolStore';
+import { BgmPoolStore, BgmFsPort } from './BgmPoolStore';
 import { util } from '@kit.ArkTS';
 
 /**
@@ -252,7 +252,7 @@ export class BgmPoolTransfer {
     let manifest: BgmManifest;
     try {
       const parsed = JSON.parse(this.fs.readTextFile(manifestPath)) as Record<string, Object>;
-      if (parsed['kind'] !== BGM_KIND || !('tracks' in parsed)) {
+      if (parsed['kind'] !== BGM_KIND || parsed['tracks'] === undefined) {
         throw new Error('bad package: manifest');
       }
       manifest = new BgmManifest();

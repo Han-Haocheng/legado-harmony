@@ -35,10 +35,11 @@ export class OpenAiCloudTtsProvider implements CloudTtsProvider {
     if (request.style.trim() !== '') { instructionParts.push(request.style); }
     if (request.instructions.trim() !== '') { instructionParts.push(request.instructions); }
     const instructions = instructionParts.join(' ');
+    const voicePayload: Record<string, Object> = { 'id': request.voiceId };
     const body: Record<string, Object> = {
       'model': engine.model,
       'input': request.text,
-      'voice': request.voiceId.startsWith('voice_') ? { 'id': request.voiceId } as Object : request.voiceId as Object,
+      'voice': request.voiceId.startsWith('voice_') ? voicePayload as Object : request.voiceId as Object,
       'response_format': format,
       'speed': request.speed as Object,
     };

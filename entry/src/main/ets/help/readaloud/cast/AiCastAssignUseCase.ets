@@ -12,7 +12,7 @@ import { AiTextGateway, AiStreamEvent, AiStreamListener } from '../../../domain/
 import { AiGenerateRequest, AiMessage, AiMessageRole, AiModelConfig, AiGenerationParams, AiTaskType } from '../../../domain/model/AiModels';
 import { AiReasoningLevel } from '../../../domain/model/AiModels';
 import { AiCastRunState } from './AiCastPresetStore';
-import { CastMarkers } from '../../../feature/reader/core/cast/CastMarkers';
+import { CastMarkers, CastQuoteTracker } from '../../../feature/reader/core/cast/CastMarkers';
 import { CastSyntaxStore } from '../../../feature/reader/core/cast/CastSyntaxStore';
 import { VoicePoolStore } from './VoicePoolStore';
 import { CastVoicePicker } from './CastVoicePicker';
@@ -237,7 +237,7 @@ export class AiCastAssignUseCase {
     const paragraphs = this.contentPort.anchorParagraphs(book.bookUrl, chapterIndex);
     if (paragraphs === null) { throw new Error('无法读取本章内容'); }
     // 与注入侧同规则数锚点：逐段喂同一字符流，tracker 章级共享
-    const tracker = new CastMarkers.CastQuoteTracker();
+    const tracker = new CastQuoteTracker();
     const anchors: Array<Array<[number, number]>> = [];
     const thoughtOrdinals = new Set<number>();
     for (const paragraph of paragraphs) {
@@ -385,8 +385,7 @@ export class AiCastAssignUseCase {
       let character = await this.matchOrCreate(bookUrl, name, pool, known, profiles);
       if (character.poolLabel === '' && pool !== '') {
         // 档案里池为空时补上；非空一律不改，改了就等于换声音
-        const copy = new CastCharacter();
-        Object.assign(copy, character);
+        const copy = character.copy();
         copy.poolLabel = pool;
         copy.updatedAt = Date.now();
         await this.castCharacterDao.update(copy);
@@ -513,9 +512,16 @@ export function canonicalCastName(name: string, characters: CastCharacter[],
 /** 上游 aliasNames()（internal 扩展函数）：档案别名 JSON；读坏当空。 */
 export function aliasNamesOfProfile(profile: BookCharacterProfile): string[] {
   try {
-    const parsed = JSON.parse(profile.aliasesJson) as unknown;
+    const parsed = JSON.parse(profile.aliasesJson) as Object;
     if (!Array.isArray(parsed)) return [];
-    return (parsed as unknown[]).filter((x): x is string => typeof x === 'string').map((x: string) => x.trim());
+    const items = parsed as Object[];
+    const out: string[] = [];
+    for (const item of items) {
+      if (typeof item === 'string') {
+        out.push((item as string).trim());
+      }
+    }
+    return out;
   } catch (error) {
     return [];
   }

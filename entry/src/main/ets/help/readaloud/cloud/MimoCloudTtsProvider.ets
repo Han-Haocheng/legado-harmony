@@ -43,10 +43,11 @@ export class MimoCloudTtsProvider implements CloudTtsProvider {
       messages.push({ 'role': 'user', 'content': request.instructions });
     }
     messages.push({ 'role': 'assistant', 'content': expression + request.text });
+    const audio: Record<string, Object> = { 'format': 'pcm16', 'voice': request.voiceId };
     const body: Record<string, Object> = {
       'model': engine.model,
       'messages': messages,
-      'audio': { 'format': 'pcm16', 'voice': request.voiceId },
+      'audio': audio,
       'stream': true,
     };
     const rawBaseUrl = engine.baseUrl.trim() === '' ? MimoCloudTtsProvider.DEFAULT_BASE_URL : engine.baseUrl;

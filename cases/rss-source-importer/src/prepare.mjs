@@ -16,7 +16,7 @@ const TREE = join(HERE, '..', '.tmp', 'tree');
 
 // 产品文件钉（check-case-pin-drift --changed 判据；产品再改必须重跑本 case 并刷新钉值）
 const PRODUCT_PIN_SHA = [
-  ['entry/src/main/ets/data/repository/RssSourceImporter.ets', '2c77e1943d2ca9f21185fda44d500d2a06bbe2783fdfbfce6b7394f486ee26c0'],
+  ['entry/src/main/ets/data/repository/RssSourceImporter.ets', '1d8e2e57522bd1ce6073d4b67b3e351f9c772faad06b7256c0d0dfb0e521938b'],
   ['entry/src/main/ets/data/repository/RssSourceJson.ets', '9705fa4c9e6ed74b4f051b3d326b428c7e9ce23cd068231264ad96936b1f88d4'],
 ];
 function sha256(text) {

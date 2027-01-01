@@ -5,6 +5,7 @@ import { BookCastMemoryDao } from '../../../data/dao/BookCastMemoryDao';
 import { CastCharacterDao } from '../../../data/dao/CastCharacterDao';
 import { ChapterRoleAssignmentDao } from '../../../data/dao/ChapterRoleAssignmentDao';
 import { ReadAloudVoiceDao } from '../../../data/dao/ReadAloudVoiceDao';
+import { BookCastMemory } from '../../../data/entities/BookCastMemory';
 import { CastMarkers } from '../../../feature/reader/core/cast/CastMarkers';
 import { VoicePoolStore } from './VoicePoolStore';
 import { BookCastStore } from './BookCastStore';
@@ -100,12 +101,49 @@ function splitAliases(raw: string[]): string[] {
  */
 function aliasNamesOf(profile: BookCharacterProfile): string[] {
   try {
-    const parsed = JSON.parse(profile.aliasesJson) as unknown;
+    const parsed = JSON.parse(profile.aliasesJson) as Object;
     if (!Array.isArray(parsed)) return [];
-    return (parsed as unknown[]).filter((x): x is string => typeof x === 'string').map((x: string) => x.trim());
+    const items = parsed as Object[];
+    const out: string[] = [];
+    for (const item of items) {
+      if (typeof item === 'string') {
+        out.push((item as string).trim());
+      }
+    }
+    return out;
   } catch (error) {
     return [];
   }
+}
+
+/** 丢群杂行时的行投影（行原文 + 主名 + 别名栏）。 */
+class MemoryRow {
+  line: string = '';
+  name: string = '';
+  aliasField: string = '';
+}
+
+/** 上游 data class copy() 的投影：BookCharacterProfile 全字段浅拷贝。 */
+function copyBookCharacterProfile(source: BookCharacterProfile): BookCharacterProfile {
+  const copy = new BookCharacterProfile();
+  copy.id = source.id;
+  copy.bookUrl = source.bookUrl;
+  copy.name = source.name;
+  copy.aliasesJson = source.aliasesJson;
+  copy.avatarUri = source.avatarUri;
+  copy.tagsJson = source.tagsJson;
+  copy.role = source.role;
+  copy.voiceGender = source.voiceGender;
+  copy.voiceAgeBand = source.voiceAgeBand;
+  copy.personality = source.personality;
+  copy.summary = source.summary;
+  copy.status = source.status;
+  copy.source = source.source;
+  copy.confidence = source.confidence;
+  copy.schemaVersion = source.schemaVersion;
+  copy.createdAt = source.createdAt;
+  copy.updatedAt = source.updatedAt;
+  return copy;
 }
 
 export class CastMemoryMirror {
@@ -270,12 +308,16 @@ export class CastMemoryMirror {
 
   /** 上游 dropThrowawayExtras(memory)：一次性群杂那几行去掉；主名被别人别名记着的行留。 */
   dropThrowawayExtras(memory: string): string {
-    const rows: Array<{ line: string; name: string; aliasField: string }> = [];
+    const rows: MemoryRow[] = [];
     for (const raw of memory.split('\n')) {
       const line = raw.trim();
       if (line === '') continue;
       const fields = line.split(/[｜|]/).map((p: string) => p.trim());
-      rows.push({ line, name: fields[0], aliasField: fields.length > 1 ? fields[1] : '' });
+      const row = new MemoryRow();
+      row.line = line;
+      row.name = fields[0];
+      row.aliasField = fields.length > 1 ? fields[1] : '';
+      rows.push(row);
     }
     const keepers = rows.filter((row) => !this.isThrowawayExtra(row.name));
     return rows.filter((row) =>
@@ -297,8 +339,8 @@ export class CastMemoryMirror {
       if (row === null) return;
       const next = this.renameLinePool(row.memory, previousName, name, pool);
       if (next === null) return;
-      const copy = new (row.constructor as new () => typeof row)();
-      Object.assign(copy, row);
+      const copy = new BookCastMemory();
+      copy.bookUrl = row.bookUrl;
       copy.memory = next;
       copy.updatedAt = Date.now();
       await this.bookCastMemoryDao.upsert(copy);
@@ -351,8 +393,7 @@ export class CastMemoryMirror {
       }
       const merged = this.mergeIdentity(line, aliasNamesOf(profile), profile.summary, previous);
       const poolCandidate = this.voicePoolStore.poolNameOrEmpty(profile.voiceAgeBand);
-      const copy = new BookCharacterProfile();
-      Object.assign(copy, profile);
+      const copy = copyBookCharacterProfile(profile);
       copy.aliasesJson = JSON.stringify(merged.aliases);
       copy.summary = merged.summary;
       copy.voiceAgeBand = poolCandidate !== '' ? poolCandidate : profile.voiceAgeBand;
@@ -406,8 +447,7 @@ export class CastMemoryMirror {
       }
       if (rows.length === 0) {
         if (profile !== null && profile.name !== target) {
-          const copy = new BookCharacterProfile();
-          Object.assign(copy, profile);
+          const copy = copyBookCharacterProfile(profile);
           copy.name = target;
           copy.updatedAt = Date.now();
           await this.bookKnowledgeDao.upsertCharacterProfile(copy);
@@ -426,8 +466,7 @@ export class CastMemoryMirror {
         const target = pool.trim().substring(0, 12);
         const profile = await this.profileNamed(bookUrl, name);
         if (profile !== null && this.voicePoolStore.poolNameOrEmpty(profile.voiceAgeBand) !== target) {
-          const copy = new BookCharacterProfile();
-          Object.assign(copy, profile);
+          const copy = copyBookCharacterProfile(profile);
           copy.voiceAgeBand = target;
           copy.updatedAt = Date.now();
           await this.bookKnowledgeDao.upsertCharacterProfile(copy);
@@ -472,8 +511,8 @@ export class CastMemoryMirror {
       line.pool = this.voicePoolStore.poolNameOrEmpty(profile.voiceAgeBand);
       const next = this.replaceLine(row.memory, line);
       if (next === row.memory) return;
-      const copy = new (row.constructor as new () => typeof row)();
-      Object.assign(copy, row);
+      const copy = new BookCastMemory();
+      copy.bookUrl = row.bookUrl;
       copy.memory = next;
       copy.updatedAt = Date.now();
       await this.bookCastMemoryDao.upsert(copy);
@@ -517,8 +556,7 @@ export class CastMemoryMirror {
         for (const row of rows.filter((r) => r.id === profile.id || (r.name === profile.name && !spokenIds.has(r.id)))) {
           await this.castCharacterDao.delete(row.id);
         }
-        const copy = new BookCharacterProfile();
-        Object.assign(copy, profile);
+        const copy = copyBookCharacterProfile(profile);
         copy.status = STATUS_DISABLED;
         copy.updatedAt = Date.now();
         await this.bookKnowledgeDao.upsertCharacterProfile(copy);

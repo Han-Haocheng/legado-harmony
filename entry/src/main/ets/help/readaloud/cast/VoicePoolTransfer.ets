@@ -6,13 +6,13 @@ import { VoicePoolDao } from '../../../data/dao/VoicePoolDao';
 import { ReadAloudVoiceDao } from '../../../data/dao/ReadAloudVoiceDao';
 import { VoicePoolStore } from './VoicePoolStore';
 import { sha256Hex } from '../../../domain/model/readaloud/SpeechHash';
+import { util } from '@kit.ArkTS';
+import { Logger } from '../../../utils/AppLog';
 
 /** speechVoiceId 内联（上游 ReadAloudSpeechModels.kt）；Product 侧正身在 SpeechIdentity（这里不引它以控制闭包）。 */
 function speechVoiceId(engineType: string, engineId: string, speakerId: string): string {
   return 'voice:' + sha256Hex(engineType + String.fromCharCode(0) + engineId + String.fromCharCode(0) + speakerId).substring(0, 32);
 }
-import { util } from '@kit.ArkTS';
-import { Logger } from '../../../utils/AppLog';
 
 /**
  * VoicePoolTransfer —— 上游 help/readaloud/cast/VoicePoolTransfer.kt（564 行，object）逐项复刻。
@@ -99,6 +99,126 @@ function isZipMagic(bytes: Uint8Array): boolean {
   return bytes.length >= 2 && bytes[0] === 0x50 && bytes[1] === 0x4b;
 }
 
+/** 导出 JSON 的 groups[] 行（键名与上游 @SerializedName 一致）。 */
+interface VoicePoolGroupExportRow {
+  id: string;
+  name: string;
+  parentId: string;
+  order: number;
+  enabled: boolean;
+  createdAt: number;
+  updatedAt: number;
+}
+
+/** 导出 JSON 的 pools[] 行。 */
+interface VoicePoolPoolExportRow {
+  id: string;
+  name: string;
+  groupId: string;
+  groupName: string;
+  order: number;
+  enabled: boolean;
+  isDefault: boolean;
+  createdAt: number;
+  updatedAt: number;
+}
+
+/** 导出 JSON 的 voices[] 行。 */
+interface VoicePoolVoiceExportRow {
+  id: string;
+  engineType: string;
+  engineId: string;
+  speakerId: string;
+  displayName: string;
+  traitsJson: string;
+  emotionCatalogJson: string;
+  managedBy: string;
+  enabled: boolean;
+  available: boolean;
+  excluded: boolean;
+  revision: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
+/** 导出 JSON 的 members[] 行。 */
+interface VoicePoolMemberExportRow {
+  poolId: string;
+  voiceId: string;
+  enabled: boolean;
+}
+
+/** 导出 JSON 顶层（exportJson 唯一写方）。 */
+interface VoicePoolTransferPayload {
+  kind: string;
+  version: number;
+  exportedAt: number;
+  groups: VoicePoolGroupExportRow[];
+  pools: VoicePoolPoolExportRow[];
+  voices: VoicePoolVoiceExportRow[];
+  members: VoicePoolMemberExportRow[];
+}
+
+function jsonTextOf(raw: Record<string, Object>, key: string, fallback: string): string {
+  const value: Object | undefined = raw[key];
+  return value === undefined || value === null ? fallback : String(value);
+}
+
+function jsonNumberOf(raw: Record<string, Object>, key: string, fallback: number): number {
+  const value: Object | undefined = raw[key];
+  if (value === undefined || value === null) {
+    return fallback;
+  }
+  const parsed: number = Number(value);
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+function jsonBooleanOf(raw: Record<string, Object>, key: string, fallback: boolean): boolean {
+  const value: Object | undefined = raw[key];
+  if (value === undefined || value === null) {
+    return fallback;
+  }
+  if (typeof value === 'boolean') {
+    return value as boolean;
+  }
+  return String(value) === 'true';
+}
+
+/** 上游 GSON 反序列化 VoicePoolEntity 的逐字段读（缺字段回实体默认值）。 */
+function voicePoolEntityFromJson(raw: Record<string, Object>): VoicePoolEntity {
+  const row = new VoicePoolEntity();
+  row.id = jsonTextOf(raw, 'id', row.id);
+  row.name = jsonTextOf(raw, 'name', row.name);
+  row.groupId = jsonTextOf(raw, 'groupId', row.groupId);
+  row.groupName = jsonTextOf(raw, 'groupName', row.groupName);
+  row.order = jsonNumberOf(raw, 'order', row.order);
+  row.enabled = jsonBooleanOf(raw, 'enabled', row.enabled);
+  row.isDefault = jsonBooleanOf(raw, 'isDefault', row.isDefault);
+  row.createdAt = jsonNumberOf(raw, 'createdAt', row.createdAt);
+  row.updatedAt = jsonNumberOf(raw, 'updatedAt', row.updatedAt);
+  return row;
+}
+
+/** 上游 GSON 反序列化 ReadAloudVoiceEntity 的逐字段读（缺字段回实体默认值）。 */
+function readAloudVoiceEntityFromJson(raw: Record<string, Object>): ReadAloudVoiceEntity {
+  const row = new ReadAloudVoiceEntity();
+  row.id = jsonTextOf(raw, 'id', row.id);
+  row.engineType = jsonTextOf(raw, 'engineType', row.engineType);
+  row.engineId = jsonTextOf(raw, 'engineId', row.engineId);
+  row.speakerId = jsonTextOf(raw, 'speakerId', row.speakerId);
+  row.displayName = jsonTextOf(raw, 'displayName', row.displayName);
+  row.traitsJson = jsonTextOf(raw, 'traitsJson', row.traitsJson);
+  row.emotionCatalogJson = jsonTextOf(raw, 'emotionCatalogJson', row.emotionCatalogJson);
+  row.managedBy = jsonTextOf(raw, 'managedBy', row.managedBy);
+  row.enabled = jsonBooleanOf(raw, 'enabled', row.enabled);
+  row.available = jsonBooleanOf(raw, 'available', row.available);
+  row.excluded = jsonBooleanOf(raw, 'excluded', row.excluded);
+  row.revision = jsonNumberOf(raw, 'revision', row.revision);
+  row.createdAt = jsonNumberOf(raw, 'createdAt', row.createdAt);
+  row.updatedAt = jsonNumberOf(raw, 'updatedAt', row.updatedAt);
+  return row;
+}
+
 export class VoicePoolTransfer {
   static readonly KIND: string = 'legado-voice-pools';
   static readonly VERSION: number = 1;
@@ -123,25 +243,25 @@ export class VoicePoolTransfer {
     for (const m of await this.voicePoolDao.getAllMembers()) {
       if (poolIds.has(m.poolId)) memberVoiceIds.add(m.voiceId);
     }
-    const groupRows: object[] = [];
+    const groupRows: VoicePoolGroupExportRow[] = [];
     for (const g of await this.voicePoolDao.getGroups()) {
       groupRows.push({ id: g.id, name: g.name, parentId: g.parentId, order: g.order, enabled: g.enabled, createdAt: g.createdAt, updatedAt: g.updatedAt });
     }
-    const poolRows: object[] = [];
+    const poolRows: VoicePoolPoolExportRow[] = [];
     for (const p of pools) {
       poolRows.push({ id: p.id, name: p.name, groupId: p.groupId, groupName: p.groupName, order: p.order, enabled: p.enabled, isDefault: p.isDefault, createdAt: p.createdAt, updatedAt: p.updatedAt });
     }
-    const voiceRows: object[] = [];
+    const voiceRows: VoicePoolVoiceExportRow[] = [];
     for (const v of await this.readAloudVoiceDao.getVoices()) {
       if (memberVoiceIds.has(v.id)) {
         voiceRows.push({ id: v.id, engineType: v.engineType, engineId: v.engineId, speakerId: v.speakerId, displayName: v.displayName, traitsJson: v.traitsJson, emotionCatalogJson: v.emotionCatalogJson, managedBy: v.managedBy, enabled: v.enabled, available: v.available, excluded: v.excluded, revision: v.revision, createdAt: v.createdAt, updatedAt: v.updatedAt });
       }
     }
-    const memberRows: object[] = [];
+    const memberRows: VoicePoolMemberExportRow[] = [];
     for (const m of await this.voicePoolDao.getAllMembers()) {
       if (poolIds.has(m.poolId)) { memberRows.push({ poolId: m.poolId, voiceId: m.voiceId, enabled: m.enabled }); }
     }
-    const payload = { kind: VoicePoolTransfer.KIND, version: VoicePoolTransfer.VERSION, exportedAt: Date.now(), groups: groupRows, pools: poolRows, voices: voiceRows, members: memberRows };
+    const payload: VoicePoolTransferPayload = { kind: VoicePoolTransfer.KIND, version: VoicePoolTransfer.VERSION, exportedAt: Date.now(), groups: groupRows, pools: poolRows, voices: voiceRows, members: memberRows };
     return JSON.stringify(payload);
   }
 
@@ -166,8 +286,7 @@ export class VoicePoolTransfer {
       if (mapped !== undefined) { poolIdByName.set(String(dto['name'] ?? ''), mapped); summary.skippedPools += 1; continue; }
       const groupId = groupIdMap.get(String(dto['groupId'] ?? '')) ?? '';
       const newId = util.generateRandomUUID(true);
-      const row = new VoicePoolEntity();
-      Object.assign(row, dto);
+      const row = voicePoolEntityFromJson(dto);
       row.id = newId; row.name = name; row.groupId = groupId;
       let maxOrder = 0;
       for (const p of await this.voicePoolDao.getAll()) { if (p.groupId === groupId) maxOrder = Math.max(maxOrder, p.order); }
@@ -181,8 +300,8 @@ export class VoicePoolTransfer {
     for (const dto of voiceDtos) {
       const id = String(dto['id'] ?? '');
       if (aliveVoices.has(id)) continue;
-      const entity = new ReadAloudVoiceEntity();
-      Object.assign(entity, dto); entity.id = id;
+      const entity = readAloudVoiceEntityFromJson(dto);
+      entity.id = id;
       await this.readAloudVoiceDao.upsertVoice(entity); aliveVoices.add(id);
       summary.voices += 1;
     }
@@ -195,7 +314,11 @@ export class VoicePoolTransfer {
       const mappedPool = poolIdByName.get(poolName);
       const voiceId = String(m['voiceId'] ?? '');
       if (mappedPool === undefined || !aliveVoices.has(voiceId)) { if (!aliveVoices.has(voiceId)) missing += 1; continue; }
-      members.push(new VoicePoolMember(mappedPool, voiceId, m['enabled'] !== false));
+      const member = new VoicePoolMember();
+      member.poolId = mappedPool;
+      member.voiceId = voiceId;
+      member.enabled = m['enabled'] !== false;
+      members.push(member);
     }
     if (members.length > 0) { await this.voicePoolDao.insertMembers(members); }
     await this.store.syncGroupPaths();
@@ -240,8 +363,9 @@ export class VoicePoolTransfer {
   parseTtsServer(text: string): TtsServerPreview {
     const root = JSON.parse(text) as Object;
     let arrays: Record<string, Object>[] = [];
+    const rootMap = root as Record<string, Object>;
     if (Array.isArray(root)) { arrays = root as Record<string, Object>[]; }
-    else if ('list' in (root as Record<string, Object>)) { arrays = (root as Record<string, Object>)['list'] as Record<string, Object>[]; }
+    else if (rootMap['list'] !== undefined) { arrays = rootMap['list'] as Record<string, Object>[]; }
     else { throw new Error('bad payload'); }
     let effects = 0; let disabled = 0;
     const pools: TtsServerPool[] = [];
@@ -265,11 +389,11 @@ export class VoicePoolTransfer {
         if (bucket === undefined) { buckets.set(bucketKey, [new TtsServerVoice(displayName, displayName + '_' + id)]); }
         else { bucket.push(new TtsServerVoice(displayName, displayName + '_' + id)); }
       }
-      for (const [poolName, voices] of buckets) {
+      buckets.forEach((voices: TtsServerVoice[], poolName: string) => {
         const pool = new TtsServerPool(); pool.name = poolName.substring(0, VOICE_POOL_NAME_MAX); pool.voices = voices;
         pool.groupName = categorized ? groupName.substring(0, MAX_GROUP_NAME) : '';
         pools.push(pool);
-      }
+      });
     }
     const preview = new TtsServerPreview(); preview.pools = pools; preview.skippedEffects = effects; preview.skippedDisabled = disabled;
     return preview;
@@ -316,7 +440,11 @@ export class VoicePoolTransfer {
           entity.speakerId = voice.voiceName; entity.displayName = voice.displayName; entity.traitsJson = '{}';
           await this.readAloudVoiceDao.upsertVoice(entity); summary.voices += 1;
         }
-        members.push(new VoicePoolMember(targetId, id, true));
+        const member = new VoicePoolMember();
+        member.poolId = targetId;
+        member.voiceId = id;
+        member.enabled = true;
+        members.push(member);
       }
       await this.voicePoolDao.insertMembers(members);
     }
@@ -377,7 +505,9 @@ export class VoicePoolTransfer {
     }
     endItem();
     const preview = new TtsServerPreview(); preview.skippedEffects = effects; preview.skippedDisabled = disabled;
-    for (const [poolName, voices] of pools) { if (voices.length > 0) { const p = new TtsServerPool(); p.name = poolName; p.voices = voices; preview.pools.push(p); } }
+    pools.forEach((voices: TtsServerVoice[], poolName: string) => {
+      if (voices.length > 0) { const p = new TtsServerPool(); p.name = poolName; p.voices = voices; preview.pools.push(p); }
+    });
     return preview;
   }
 
