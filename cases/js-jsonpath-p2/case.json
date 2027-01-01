@@ -10,11 +10,11 @@
     "repo": "https://github.com/HapeLee/legado-with-MD3",
     "commit": "2e2c63c3a7d2786719919fd0b11a197af9cf29bd",
     "paths": [
-      "app/src/main/java/io/legado/app/model/analyzeRule/AnalyzeByJSonPath.kt"
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/model/analyzeRule/AnalyzeByJSonPath.kt"
     ],
     "license": "GPL-3.0",
     "inRepo": false,
-    "note": "SKIP-exit-3 局限按 Lead 口径登记；golden 按上游 jsonpath 语义推导（README §2）"
+    "note": "upstream.paths 为绝对路径（指向本机 pin 检出面，避免相对路径恒 SKIP）；golden 按上游 jsonpath 语义推导（README §2）"
   },
   "stages": [
     {
