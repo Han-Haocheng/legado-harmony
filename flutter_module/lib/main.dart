@@ -24,6 +24,7 @@ import 'package:flutter/material.dart';
 
 import 'bus/bus_hub.dart';
 import 'pages/about_page.dart';
+import 'pages/book_knowledge_page.dart';
 import 'pages/book_page.dart';
 import 'pages/cast_effects_page.dart';
 import 'pages/cast_regex_rules_page.dart';
@@ -103,6 +104,10 @@ class _LegadoFlutterAppState extends State<LegadoFlutterApp> {
             const SettingsPage(section: SettingsSection.other),
         // issue #527 批②：/book 新增（书籍详情，arguments=bookUrl），未动既有两行。
         '/book': (BuildContext context) => const BookPage(),
+        // issue #527 知识屏迁移（消费 knowledge.list/save/delete，registry 125；
+        // MainNavKey.ets:64 ROUTE_BOOK_KNOWLEDGE='book/knowledge'）。
+        // arguments = bookUrl（String；兼容 BookKnowledgeParam 形状 Map{bookUrl}）。
+        '/book/knowledge': (BuildContext context) => const BookKnowledgePage(),
         // issue #527 批⑤ P5：/pending 迁移中清单页（书架页暂不放入口，页面直接可达）。
         '/pending': (BuildContext context) => const PendingPage(),
         // issue #540 B2 批一：/reader 文本阅读器（arguments=bookUrl），纵向滚动渲染闭环。
