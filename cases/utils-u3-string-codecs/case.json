@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "id": "utils-u3-string-codecs",
+  "title": "utils 批 U3：字符串/编解码/输入探测 6 文件（StringUtils / EncoderUtils / InputStreamExtensions / JsURL / IntentType / RandomColor；上游 Kotlin 真身 golden + 产品 .ets 重放）",
+  "lang": "jvm",
+  "mode": "stages",
+  "layer": "logic",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/utils/StringUtils.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/utils/EncoderUtils.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/utils/InputStreamExtensions.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/utils/JsURL.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/utils/IntentType.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/utils/RandomColor.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "上游 pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd。闭包 = 6 个目标文件（prepare.mjs 从 pin commit 用 git show 读 blob，逐文件 sha256 断言：9c8dd9d9…/7f0b6712…/428c9c97…/aef754a2…/1226e28d…/434f62b4…）+ harness/Main.kt；边界符号（android.text.TextUtils / android.util.Base64 / android.net.Uri / android.graphics.Color / printOnDebug / String?.isJson）与注解剥离经 manual-extractions 内联注入，闭包自身不预置 stub。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "产品 sha 钉 + 上游闭包（pin commit 的 git blob）+ 产品 .ets→.ts 重放树（含 @kit.ArkTS 边界替身）",
+      "argv": [
+        "node",
+        "cases/utils-u3-string-codecs/src/prepare.mjs",
+        "--refs",
+        "${refs}"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "重放 32 场景（218 项：StringUtils / EncoderUtils / InputStreamExtensions / JsURL / IntentType / RandomColor）",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/utils-u3-string-codecs/src/scenarios.ts"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（218/218 项、32/32 场景）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/utils-u3-string-codecs/golden.json",
+        "--actual",
+        "out/case/utils-u3-string-codecs/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "fidelityPct": 100,
+          "missingScenarios": 0,
+          "sameItems": 218,
+          "totalItems": 218
+        }
+      }
+    }
+  ],
+  "expected": {
+    "scenarios": 32,
+    "items": 218,
+    "note": "判据：verdict=PASS、fidelityPct=100、missingScenarios=0、totalItems=218；32 场景 / 218 项。"
+  }
+}

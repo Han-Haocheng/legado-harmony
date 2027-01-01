@@ -87,6 +87,9 @@ extension BusClientTyped on BusClient {
   /// cache.maintenance.run  params=action:string, bookUrl:string?, entryNames:string[], bookUrls:string[], limit:int?, cursor:string?  returns=object(result)
   Future<Map<String, Object?>> cacheMaintenanceRun({String? action, String? bookUrl, List<String>? entryNames, List<String>? bookUrls, int? limit, String? cursor}) =>
       call("cache.maintenance.run", <String, Object?>{'action': action, 'bookUrl': bookUrl, 'entryNames': entryNames, 'bookUrls': bookUrls, 'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// debug.book.start  params=sourceUrl:string, key:string, type:string?  returns=object(sessionId)
+  Future<Map<String, Object?>> debugBookStart({String? sourceUrl, String? key, String? type}) =>
+      call("debug.book.start", <String, Object?>{'sourceUrl': sourceUrl, 'key': key, 'type': type}).then((value) => BusClient.asMap(value));
   /// debug.book.stop  params=sessionId:string  returns=object(stopped)
   Future<Map<String, Object?>> debugBookStop({String? sessionId}) =>
       call("debug.book.stop", <String, Object?>{'sessionId': sessionId}).then((value) => BusClient.asMap(value));
@@ -99,6 +102,9 @@ extension BusClientTyped on BusClient {
   /// explore.kinds  params=bookSourceUrl:string, limit:int?, cursor:string?  returns=object(items:ExploreKind[],total,nextCursor)
   Future<Map<String, Object?>> exploreKinds({String? bookSourceUrl, int? limit, String? cursor}) =>
       call("explore.kinds", <String, Object?>{'bookSourceUrl': bookSourceUrl, 'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// explore.books  params=bookSourceUrl:string, kindUrl:string, page:int?  returns=SearchBook[]
+  Future<List<Map<String, Object?>>> exploreBooks({String? bookSourceUrl, String? kindUrl, int? page}) =>
+      call("explore.books", <String, Object?>{'bookSourceUrl': bookSourceUrl, 'kindUrl': kindUrl, 'page': page}).then((value) => BusClient.asMapList(value));
   /// knowledge.list  params=bookUrl:string, kind:string, limit:int?, cursor:string?  returns=object(items:BookKnowledgeEntry[],total,nextCursor)
   Future<Map<String, Object?>> knowledgeList({String? bookUrl, String? kind, int? limit, String? cursor}) =>
       call("knowledge.list", <String, Object?>{'bookUrl': bookUrl, 'kind': kind, 'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
@@ -309,6 +315,12 @@ extension BusClientTyped on BusClient {
   /// searchContent.history.delete  params=id:int?, bookUrl:string?, all:bool?  returns=object(removed)
   Future<Map<String, Object?>> searchContentHistoryDelete({int? id, String? bookUrl, bool? all}) =>
       call("searchContent.history.delete", <String, Object?>{'id': id, 'bookUrl': bookUrl, 'all': all}).then((value) => BusClient.asMap(value));
+  /// search.book.run  params=keyword:string, page:int?, scope:string[]?  returns=object(runId)
+  Future<Map<String, Object?>> searchBookRun({String? keyword, int? page, List<String>? scope}) =>
+      call("search.book.run", <String, Object?>{'keyword': keyword, 'page': page, 'scope': scope}).then((value) => BusClient.asMap(value));
+  /// searchContent.run  params=bookUrl:string, keyword:string  returns=SearchHit[]
+  Future<List<Map<String, Object?>>> searchContentRun({String? bookUrl, String? keyword}) =>
+      call("searchContent.run", <String, Object?>{'bookUrl': bookUrl, 'keyword': keyword}).then((value) => BusClient.asMapList(value));
   /// settings.read  params=entity:string  returns=object(entity,values)
   Future<Map<String, Object?>> settingsRead({String? entity}) =>
       call("settings.read", <String, Object?>{'entity': entity}).then((value) => BusClient.asMap(value));
