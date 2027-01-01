@@ -6,6 +6,9 @@
 // 刻意不转写：ReaderPage.kt / ReaderPageNavigator.kt 其余部分 / ReaderSemanticLocation.kt /
 //   ReaderEmphasisUnderlineRun.kt（分页与几何模型，与书签域无调用关系，见 README「转写面」）。
 
+// model 批 M-4（#651）：ReaderBookmarkState 改由产品 canonical 模块承载（prepare 复制为 .ts 到 .tmp/tree）。
+import { ReaderBookmarkState } from '../.tmp/tree/entry/src/main/ets/model/ReaderBookmarkState.ts';
+
 // ---------------------------------------------------------------------------
 // 边界替身：kotlinx.coroutines
 // ---------------------------------------------------------------------------
@@ -284,58 +287,6 @@ export class ReaderPageContext {
     this.text = text;
     this.contentStartPosition = contentStartPosition;
     this.anchorText = anchorText;
-  }
-}
-
-// ---------------------------------------------------------------------------
-// ReaderBookmarkState.kt
-// ---------------------------------------------------------------------------
-
-class BookmarkSnapshot {
-  readonly bookName: string;
-  readonly bookAuthor: string;
-  readonly positionsByChapter: Map<number, number[]>;
-
-  constructor(bookName: string, bookAuthor: string, positionsByChapter: Map<number, number[]>) {
-    this.bookName = bookName;
-    this.bookAuthor = bookAuthor;
-    this.positionsByChapter = positionsByChapter;
-  }
-}
-
-let bookmarkSnapshot: BookmarkSnapshot | null = null;
-
-export class ReaderBookmarkState {
-  static hasBookmarkInRange(
-    bookName: string,
-    bookAuthor: string,
-    chapterIndex: number,
-    startPos: number,
-    endPos: number,
-  ): boolean {
-    const snap = bookmarkSnapshot;
-    if (snap === null) return false;
-    if (snap.bookName !== bookName || snap.bookAuthor !== bookAuthor) return false;
-    const positions = snap.positionsByChapter.get(chapterIndex);
-    if (positions === undefined) return false;
-    for (const position of positions) {
-      if (position >= startPos && position < endPos) return true;
-    }
-    return false;
-  }
-
-  static update(bookName: string, bookAuthor: string, bookmarks: Bookmark[]): void {
-    const positionsByChapter = new Map<number, number[]>();
-    for (const bookmark of bookmarks) {
-      const existing = positionsByChapter.get(bookmark.chapterIndex);
-      if (existing === undefined) positionsByChapter.set(bookmark.chapterIndex, [bookmark.chapterPos]);
-      else existing.push(bookmark.chapterPos);
-    }
-    bookmarkSnapshot = new BookmarkSnapshot(bookName, bookAuthor, positionsByChapter);
-  }
-
-  static clear(): void {
-    bookmarkSnapshot = null;
   }
 }
 

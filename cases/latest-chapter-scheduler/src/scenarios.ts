@@ -1,8 +1,15 @@
 // 重放：与 cases/latest-chapter-scheduler/harness/Main.kt 逐场景同构。
 // 协程本体用 generator 驱动：block 里的 `yield gate` 等价 Kotlin 的 `gate.await()`；
 // 取消时向 generator 注入 CancellationException（等价 await 处抛出）。
-import { CancellationException, LatestChapterTaskScheduler } from "./store.ts";
-import type { CoroutineRuntime, LaunchCompletion, SuspendedTask, SuspensionPoint, TaskDeferred, TaskJob } from "./store.ts";
+import { CancellationException, LatestChapterTaskScheduler } from "../.tmp/tree/entry/src/main/ets/model/LatestChapterTaskScheduler.ts";
+import type { CoroutineRuntime, LaunchCompletion, SuspendedTask, SuspensionPoint, TaskDeferred, TaskJob } from "../.tmp/tree/entry/src/main/ets/model/LatestChapterTaskScheduler.ts";
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const CASE_DIR = resolve(HERE, '..');
+const REPO = resolve(CASE_DIR, '../..');
 
 type TaskScript = () => Generator<SuspensionPoint, void, void>;
 
@@ -353,4 +360,12 @@ for (const name of scenarioOrder) {
   const rows = rowsByName.get(name) ?? [];
   scenarios.push({ scenario: name, pages: rows.map((text: string) => ({ text })) });
 }
-process.stdout.write(JSON.stringify(scenarios));
+const target = join(REPO, 'out', 'case', 'latest-chapter-scheduler', 'actual.json');
+mkdirSync(dirname(target), { recursive: true });
+writeFileSync(target, JSON.stringify(scenarios, null, 2) + '\n');
+process.stdout.write(JSON.stringify({
+  ok: true,
+  scenarios: scenarios.length,
+  pages: scenarios.reduce((n: number, s: { scenario: string; pages: { text: string }[] }): number => n + s.pages.length, 0),
+  target,
+}) + '\n');
