@@ -2240,6 +2240,175 @@
       ],
       "enforceTargetCmd": null,
       "note": "2027-01-02 issue #682 data 层批 D1 登记：api/ReturnData.ets 为上游 1:1 真源（golden cases/data-d1-api）；service/web/WebApi.ets:75 的 ApiResult 是既有异名等价物，本 PR 写域不含 service/web，按迁移期登记，后续同 PR 删除 ApiResult 并把 okJson/failJson 改走 ReturnData。"
+    },
+    {
+      "id": "networkUtils",
+      "capability": "NetworkUtils：URL 编码判定（encodedQuery/encodedForm）、绝对地址拼接（getAbsoluteURL）、域名/二级域名（PSL）/IP 判定、联网状态（isAvailable）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/utils/NetworkUtils.ets#getAbsoluteURL",
+      "mergeTarget": "entry/src/main/ets/utils/NetworkUtils.ets#getAbsoluteURL",
+      "status": "canonical",
+      "callers": 16,
+      "upstream": "app/src/main/java/io/legado/app/utils/NetworkUtils.kt:1-303（pin 2e2c63c3）；golden 见 cases/utils-u6-network-cache-log-thread",
+      "deletePlan": "",
+      "aliases": [
+        "NetworkUtils",
+        "encodedQuery",
+        "encodedForm",
+        "getAbsoluteURL",
+        "getBaseUrl",
+        "getSubDomain",
+        "getSubDomainOrNull",
+        "getDomain",
+        "getLocalIPAddress",
+        "isIPv4Address",
+        "isIPv6Address",
+        "isIPAddress",
+        "isAvailable"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #686 utils 批 U6 登记。同 PR 收口（§5.1 替换即删除）：service/source/BookSourceUtils.ets 整文件（PSL 复刻+域名/IP 判定）迁入本文件并删除，原 5 个调用方改引本文件；service/source/engine/Utils.ets 的 getAbsoluteURL/resolveUrl/normalizePath 删除，原 10 个调用方改引本文件。B 档平台替身：android.net.ConnectivityManager→@kit.NetworkKit connection（netId===0 视作无网络；BEARER_WIFI/CELLULAR/ETHERNET/VPN）；java.net.URL→parseBaseUrl/resolveRelative（RFC 3986 子集，空 authority 序列化对齐 Java URL.toString）；getLocalIPAddress 返回默认网络 IPv4 非回环 string[]；PSL 表/parseUrlHost 沿迁移前实现。"
+    },
+    {
+      "id": "acache",
+      "capability": "磁盘缓存 ACache（字符串/JSON/字节/位图/可序列化；<13 位毫秒>-<秒> 过期头；key.hashCode() 文件名；容量/条数淘汰与最近使用表）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/utils/ACache.ets#ACache",
+      "mergeTarget": "entry/src/main/ets/utils/ACache.ets#ACache",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/utils/ACache.kt:1-783（pin 2e2c63c3）；golden 见 cases/utils-u6-network-cache-log-thread",
+      "deletePlan": "",
+      "aliases": [
+        "ACache",
+        "ACacheManager",
+        "ACacheUtils",
+        "ACache.get",
+        "ACache.getByDir",
+        "getAsString",
+        "getAsBinary",
+        "getAsJSONObject",
+        "getAsJSONArray",
+        "putBitmap",
+        "putDrawable",
+        "putSerializable"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #686 utils 批 U6 登记。同 PR 收口：help/CacheManager.ets 原 ADATE01/safeFileName 私有文件段（wrapWithDeadline/parseWithDeadline/ADateEntry/safeFileName/filePathOf/FILENAME_MAX）删除，putFile/getFile/getByteArray/delete/get 改走 ACache.getByDir（<cacheRoot>/ACache，上游 ACache.get() 同目录名）；受影响既有 case js-host-cache-f1 钉刷新 + fs shim 扩展后复跑 PASS。B 档：java.io.File→路径+@kit.CoreFileKit fileIo；Bitmap/Drawable/Serializable 以字节透传（putBitmap/putDrawable/putSerializable）；org.json→Record/Object[] + JSON.parse/stringify。"
+    },
+    {
+      "id": "logUtils",
+      "capability": "文件日志初始化（logs/、7 天过期与 .lck 清理）/d/dLazy/e/upLevel/getCurrentDateStr/logDeviceInfo 与 Throwable.printOnDebug：全仓唯一出口",
+      "canonical": "entry/src/main/ets/utils/LogUtils.ets#LogUtils",
+      "mergeTarget": "entry/src/main/ets/utils/LogUtils.ets#LogUtils",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/utils/LogUtils.kt:1-148（pin 2e2c63c3）；golden 见 cases/utils-u6-network-cache-log-thread",
+      "deletePlan": "",
+      "aliases": [
+        "LogUtils",
+        "TIME_PATTERN",
+        "LogLineFormatter",
+        "printOnDebug",
+        "registerRecordLogProvider",
+        "registerDeviceInfoProvider"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #686 utils 批 U6 登记。B 档平台替身：java.util.logging→AsyncFileHandler.ets 最小替身（JulLogger/LogHandler/FileHandler/LogRecord/Formatter）；Context.externalCacheDir→init(cacheDir: string | null)；FileUtils→fileIo + 路径拼接；otherSettingsGateway.currentSettings.recordLog→registerRecordLogProvider；Build/WebSettings/appCtx/AppConst/Runtime→registerDeviceInfoProvider 快照；SimpleDateFormat→formatDate 数值 token 子集（y/M/d/H/m/s/S）。与 utils/AppLog.ets（上游 constant/AppLog.kt 的环形缓冲 + hilog 门面，UI 日志弹层用）不是同一能力，不合并。"
+    },
+    {
+      "id": "debugLog",
+      "capability": "DebugLog：BuildConfig.DEBUG 门控的调试日志 e/d/i/w（含 Throwable 重载）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/utils/DebugLog.ets#DebugLog",
+      "mergeTarget": "entry/src/main/ets/utils/DebugLog.ets#DebugLog",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/utils/DebugLog.kt:1-53（pin 2e2c63c3）；golden 见 cases/utils-u6-network-cache-log-thread",
+      "deletePlan": "",
+      "aliases": [
+        "DebugLog",
+        "BUILD_DEBUG",
+        "isBuildDebug",
+        "registerBuildDebugProvider"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #686 utils 批 U6 登记。B 档：android.util.Log→@kit.PerformanceAnalysisKit hilog；BuildConfig.DEBUG→BUILD_DEBUG=false + registerBuildDebugProvider 注入（utils/UrlUtil.ets 的 BUILD_DEBUG 常量在 U5 合入后归一到本文件 isBuildDebug）。"
+    },
+    {
+      "id": "asyncFileHandler",
+      "capability": "AsyncFileHandler：globalExecutor 异步落盘的日志 handler（publish 经 formatter 写文件）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/utils/AsyncFileHandler.ets#AsyncFileHandler",
+      "mergeTarget": "entry/src/main/ets/utils/AsyncFileHandler.ets#AsyncFileHandler",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/utils/AsyncFileHandler.kt:1-18（pin 2e2c63c3）；golden 见 cases/utils-u6-network-cache-log-thread",
+      "deletePlan": "",
+      "aliases": [
+        "AsyncFileHandler",
+        "FileHandler",
+        "LogHandler",
+        "LogRecord",
+        "Formatter",
+        "JulLogger"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #686 utils 批 U6 登记。B 档：java.util.logging.FileHandler/LogRecord/Formatter/Logger 最小替身（LEVEL_ALL/OFF/WARNING/INFO/FINE）；io.legado.app.help.globalExecutor→HandlerUtils.executeGlobal（默认 setTimeout(task,0)，测试注入同步执行）；不支持 %g/%u 模板与 XMLFormatter/轮转。"
+    },
+    {
+      "id": "handlerUtils",
+      "capability": "HandlerUtils：主线程 Handler（post/postDelayed/removeCallbacks）、isMainThread、runOnUI、runOnIO 与测试注入位（MainHandler/时钟/IO/globalExecutor）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/utils/HandlerUtils.ets#buildMainHandler",
+      "mergeTarget": "entry/src/main/ets/utils/HandlerUtils.ets#buildMainHandler",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/utils/HandlerUtils.kt:1-49（pin 2e2c63c3）；golden 见 cases/utils-u6-network-cache-log-thread",
+      "deletePlan": "",
+      "aliases": [
+        "MainHandler",
+        "TimeoutMainHandler",
+        "buildMainHandler",
+        "isMainThread",
+        "runOnUI",
+        "runOnIO",
+        "uptimeMillis",
+        "registerMainHandlerProvider",
+        "registerMainThreadProvider",
+        "registerUptimeMillisProvider",
+        "registerIoExecutor",
+        "registerGlobalExecutor"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #686 utils 批 U6 登记。B 档：android.os.Handler/Looper→setTimeout 主事件循环 Handler（isMainThread 默认 true；测试注入 provider）；Dispatchers.IO→registerIoExecutor（默认 setTimeout(task,0)，非真 IO 线程）；SystemClock.uptimeMillis→uptimeMillis()（默认 Date.now）；CoroutineScope 接收者去掉；Handler.createAsync 分支无同步屏障语义。"
+    },
+    {
+      "id": "debounce",
+      "capability": "Debounce：防抖/节流核心（wait/maxWait/leading/trailing；invoke/cancel/flush/pending；debounce() 工厂）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/utils/Debounce.ets#Debounce",
+      "mergeTarget": "entry/src/main/ets/utils/Debounce.ets#Debounce",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/utils/Debounce.kt:1-129（pin 2e2c63c3）；golden 见 cases/utils-u6-network-cache-log-thread",
+      "deletePlan": "",
+      "aliases": [
+        "Debounce",
+        "debounce"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #686 utils 批 U6 登记。B 档：SystemClock.uptimeMillis→HandlerUtils.uptimeMillis、主 Handler→buildMainHandler；operator invoke()→具名 invoke()；实例持有 buildMainHandler()（上游类级共享 lazy handler，行为等价）。"
+    },
+    {
+      "id": "throttle",
+      "capability": "Throttle：节流（wait 同时作 wait/maxWait 的 Debounce 子类）+ throttle() 工厂：全仓唯一出口",
+      "canonical": "entry/src/main/ets/utils/Throttle.ets#Throttle",
+      "mergeTarget": "entry/src/main/ets/utils/Throttle.ets#Throttle",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/utils/Throttle.kt:1-16（pin 2e2c63c3）；golden 见 cases/utils-u6-network-cache-log-thread",
+      "deletePlan": "",
+      "aliases": [
+        "Throttle",
+        "throttle"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #686 utils 批 U6 登记。依赖 utils/Debounce.ets，平台替身同 Debounce（HandlerUtils）。"
     }
   ],
   "exempt": [
