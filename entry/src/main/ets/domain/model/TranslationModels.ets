@@ -1,4 +1,4 @@
-// Kotlin 源: .refs/chunker-case/src/io/legado/app/domain/model/TranslationModels.kt（TextChunk 部分）
+// Kotlin 源: app/src/main/java/io/legado/app/domain/model/TranslationModels.kt（上游 pin 2e2c63c3；TextChunk / DictPair / BookDictionary 三段）
 // 逐行等价：字段名/字段顺序/构造参数顺序一致（index / content / paragraphIndices）。
 //
 // ArkTS 无 data class，按 arkts-port rules/arkts-restrictions.md 的写法落成
@@ -53,5 +53,27 @@ export class DictPair {
   constructor(original: string, translation: string) {
     this.original = original;
     this.translation = translation;
+  }
+}
+
+/**
+ * 上游 domain/model/TranslationModels.kt:19 的 data class BookDictionary(bookUrl, pairs, updatedAt)。
+ * 字段名/顺序/默认值与上游一致；copy(pairs, updatedAt) 对应上游 data class copy 的两个可选参数。
+ */
+export class BookDictionary {
+  readonly bookUrl: string;
+  /** 上游 List<DictPair> = emptyList()；Gson 反序列化可能为 null，DictionaryRepositoryImpl.mergeDiscoveredPairs 里用 ?: 兜底 */
+  readonly pairs: DictPair[];
+  readonly updatedAt: number;
+
+  constructor(bookUrl: string, pairs: DictPair[] = [], updatedAt: number = Date.now()) {
+    this.bookUrl = bookUrl;
+    this.pairs = pairs;
+    this.updatedAt = updatedAt;
+  }
+
+  /** 上游 data class copy(pairs = ..., updatedAt = ...)：bookUrl 不变 */
+  copy(pairs: DictPair[], updatedAt: number): BookDictionary {
+    return new BookDictionary(this.bookUrl, pairs, updatedAt);
   }
 }
