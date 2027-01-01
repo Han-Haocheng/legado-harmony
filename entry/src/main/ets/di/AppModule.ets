@@ -168,6 +168,9 @@ import { OnlineBookParser } from '../service/OnlineBookParser';
 import { UmdBookParser } from '../lib/umd/UmdBookParser';
 import { ImportService } from '../service/ImportService';
 import { ReadBookConfig } from '../help/config/ReadBookConfig';
+import { ReadSettings } from '../help/config/settings/ReadSettings';
+import { ReadStyleRepository } from '../data/repository/ReadStyleRepository';
+import { ReadStyleConfigStore } from '../data/repository/ReadStyleConfigStore';
 import { BookKnowledgeDao } from '../data/dao/BookKnowledgeDao';
 import { BookKnowledgeDaoImpl } from '../data/BookKnowledgeDaoImpl';
 import { BookKnowledgeRepository } from '../data/repository/BookKnowledgeRepository';
@@ -795,6 +798,24 @@ export class AppModule {
         // 读不到阅读设置不能挡住启动：快照保持默认值（简繁转换关闭），阅读/搜索照常可用
         Logger.warn('AppModule init: 读取阅读设置失败，使用默认值：' + (configErr as Error).message);
       }
+      // ── 阅读排版配置接线（上游 App.kt:133 ReadBookConfig.initialize(configStore, readSettingsGateway)）──
+      // 上游 di/appModule.kt:461 `singleOf(::ReadStyleConfigStore)`：本组合根装配唯一一份列表所有者。
+      // readConfig.json / shareReadConfig.json 在 filesDir（上游 appCtx.filesDir）；上游 externalFiles /
+      // externalCache 在鸿蒙无对应物，按本仓既有 C 类口径以 filesDir / cacheDir 顶替
+      // （同 CoverAlbumRepository.ets:87-88、BookCacheMaintenanceRepositoryImpl.ets:39-40）。
+      const readStyleStore: ReadStyleConfigStore =
+        new ReadStyleConfigStore(new ReadStyleRepository(context.filesDir, context.filesDir, context.cacheDir));
+      await readStyleStore.initConfigs();
+      await readStyleStore.initShareConfig();
+      AppModule.readStyleConfigStoreInstance = readStyleStore;
+      ReadBookConfig.bindConfigStore(readStyleStore);
+      // 上游 ReadBookConfig.readSettings 每次读 readSettingsGateway.currentSettings；本端读取口是同步快照
+      // （见 ReadBookConfig.ets:738-743 注释），故启动推一次 + 订阅后续变更。
+      const readSettingsGateway: ReadSettingsGatewayRepository = AppModule.readSettingsGateway;
+      ReadBookConfig.bindReadSettings(await readSettingsGateway.currentSettings());
+      readSettingsGateway.subscribe((settings: ReadSettings) => {
+        ReadBookConfig.bindReadSettings(settings);
+      });
       // ── 朗读域接线（issue #396 波1：“起播—推进—选引擎”竖切）──────────────────────
       // 上游这些依赖由 Koin 在 ReadAloudPlayerCoordinator.kt:55-63 的构造注入面装配；
       // 本端没有 Koin，装配点只此一处（di 组合根），UI 侧只读 service/audio/ReadAloudDeps.ets。
@@ -935,6 +956,13 @@ export class AppModule {
   /** 阅读设置·读路径（data/repository/ReadSettingsRepository，implements ReadSettingsGateway）。 */
   private static readSettingsGatewayInstance: ReadSettingsGatewayRepository | null = null;
 
+  /**
+   * 阅读排版配置列表唯一所有者（上游 di/appModule.kt:461 `singleOf(::ReadStyleConfigStore)`）。
+   * 上游 App.kt:133 `ReadBookConfig.initialize(configStore, readSettingsGateway)` 注入的就是这一份；
+   * 本组合根在 init 里装配并 `ReadBookConfig.bindConfigStore(...)`，其它调用方必须复用本实例，不另建第二份。
+   */
+  private static readStyleConfigStoreInstance: ReadStyleConfigStore | null = null;
+
   /** WebDAV 阅读进度网关（implements ReadingProgressGateway，进度同步）。 */
   private static readingProgressGatewayInstance: WebDavReadingProgressRepository | null = null;
 
@@ -983,6 +1011,17 @@ export class AppModule {
       throw new Error('AppModule not initialized');
     }
     return AppModule.readSettingsGatewayInstance;
+  }
+
+  /**
+   * 阅读排版配置列表唯一所有者（init 里装配的那一份，见 readStyleConfigStoreInstance）；
+   * 未初始化时明确报错（与其它槽位同一 fail-closed 口径）。
+   */
+  static get readStyleConfigStore(): ReadStyleConfigStore {
+    if (AppModule.readStyleConfigStoreInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.readStyleConfigStoreInstance;
   }
 
   static get readSettingsRepository(): ReadSettingsRepository {
