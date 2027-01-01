@@ -50,7 +50,7 @@ const ETS_BOOKDAO = join(E, 'data/BookDaoImpl.ets');
 // 上表 README「固定产物（sha256）」是同一读数的文档面；此处是机器面（--changed 判定用）。
 const PRODUCTS = [
   ['entry/src/main/ets/help/audio/ReadAloudEngineCatalog.ets',
-   '40821ce9beddae5f11148e6635e36fedffc63e5c3fd58c5005860fa897dae4d7'],
+   '29aa923cef961c997b7aec10f8b640e0c774246dadee8b63bc8bc73aaae58a97'],
   ['entry/src/main/ets/service/audio/ReadAloudWiring.ets',
    '1ccbbc0b58e5693310fe8e204f980a8d6336dc8de21326c7acaf6a6d547bf5fa'],
   ['entry/src/main/ets/service/audio/BaseReadAloudService.ets',
@@ -58,13 +58,13 @@ const PRODUCTS = [
   ['entry/src/main/ets/service/audio/ReadAloudDeps.ets',
    '3e43554781d3766adc872e92ea0332b8b4f0646136d5f085f04d638965026c52'],
   ['entry/src/main/ets/ui/book/readaloud/ReadAloudViewModel.ets',
-   '88bcf9f18780630c6cf549b9fc78efccb032345fe06695e6a15aa9beba0c29ee'],
+   '0c0dc52e350b94dae38da3d3fbbe42fd64b9494c40569da4f57bfd7d7af255f0'],
   ['entry/src/main/ets/ui/book/readaloud/config/ReadAloudConfigContent.ets',
    '46030ab2eb447ebc5ea4f8faf97c6e7a8c8169366bdf72dd73c0ca02bf544f84'],
   ['entry/src/main/ets/view/ReaderView.ets',
    '7d503cb669570b97f5c2110257b5d36632e926e2f6959732408761ad92b8a1f6'],
   ['entry/src/main/ets/di/AppModule.ets',
-   '039a27f66d632500685edc13b7ca9c466644599eb3901cc59c7da268fb321df1'],
+   'dac446d7fa07c6a2fd2befdc488d303d59066fb88a449d645801849cf76a3c3c'],
   ['entry/src/main/ets/data/BookDaoImpl.ets',
    'a13244c544f0ef979343804fa90af18ab5b75bdd6571984273f3acafee9c1822'],
 ];

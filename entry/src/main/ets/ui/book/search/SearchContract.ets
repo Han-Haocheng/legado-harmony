@@ -15,16 +15,7 @@
 import { BookSource } from '../../../data/entities/BookSource';
 import { SearchKeyword } from '../../../data/entities/SearchKeyword';
 import { SearchBook } from '../../../service/source/schedule/SourceScheduler';
-
-/** 上游 MatchMode（DEFAULT 全量 / EXACT 精确）：本批只实现 DEFAULT 的排序与停止语义 */
-export class MatchMode {
-  static readonly DEFAULT: number = 0;
-  static readonly EXACT: number = 1;
-
-  static of(value: number): number {
-    return value === MatchMode.EXACT ? MatchMode.EXACT : MatchMode.DEFAULT;
-  }
-}
+import { MatchMode } from '../../../domain/model/MatchMode';
 
 /** 上游 BookShelfState 的本批子集：不在书架 / 已在书架（按 bookUrl）/ 书架有同名同作者 */
 export class ShelfState {

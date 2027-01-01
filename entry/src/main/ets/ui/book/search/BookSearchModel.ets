@@ -26,7 +26,7 @@ import { SearchBook, SourceScheduler } from '../../../service/source/schedule/So
 import { UnsupportedRuleModeException } from '../../../model/analyzeRule/AnalyzeRule';
 import {
   AddToShelfIntent, ClearSearchResultsIntent, ConfirmClearHistoryIntent, DeleteHistoryIntent,
-  InitializeIntent, LoadMoreIntent, MatchMode, OpenBookInfoEffect, OpenSearchBookIntent,
+  InitializeIntent, LoadMoreIntent, OpenBookInfoEffect, OpenSearchBookIntent,
   RemoveScopeItemIntent, SearchEffect, SearchEmptyScopeAction,
   SearchIntent, SearchResultItemUi, SearchUiState, SelectAllScopeIntent, SetClearHistoryDialogVisibleIntent,
   SetScopeSheetVisibleIntent, ShowMessageEffect, SourceFailure, StopSearchIntent, SubmitSearchIntent,

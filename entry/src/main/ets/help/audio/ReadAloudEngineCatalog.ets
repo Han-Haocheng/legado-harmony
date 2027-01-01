@@ -31,7 +31,7 @@ import { TtsCapability, TtsEngineRegistry } from './TtsEnginePort';
  * 清单里的一项引擎。
  *
  * 上游同形对象是 VoiceCatalogEntry（ui/book/read/ReadAloudDelegate.kt:149-172 的构造参数）：
- * engineType（'system' / 'http'，与 model/audio/ReadAloudTypes.ets:147-148 的
+ * engineType（'system' / 'http'，与 domain/model/readaloud/ReadAloudSpeechModels.ets 的
  * ReadAloudVoice.ENGINE_SYSTEM / ENGINE_HTTP 同字面量）/ engineId / displayName。
  * 本端用 domain 模型里的 TtsEngineKind（上游 domain/model/readaloud/TtsCatalogModels.kt）承载
  * engineType，多出的 available / reason / providerName 三项只为把「不可用」显式化（上游没有这一列）。

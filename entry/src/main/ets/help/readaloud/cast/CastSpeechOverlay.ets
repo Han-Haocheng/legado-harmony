@@ -9,9 +9,18 @@ import { CastProfileMirror } from './CastProfileMirror';
 import { RegexCastRuleStore, RegexCastEffect } from './RegexCastRuleStore';
 import { CastCharacterDao } from '../../../data/dao/CastCharacterDao';
 import { RegexCastPart, regexCastSplit, mergeSound } from './RegexCastSplitter';
-import { ReadAloudVoice, CanonicalSpeechParagraph, SpeechPlanItem, SpeechRoleType, ChapterSpeechSegment } from '../../../model/audio/ReadAloudTypes';
-import { BookVoiceBinding } from '../../../domain/model/readaloud/BookVoiceBinding';
+
+
 import { Logger } from '../../../utils/AppLog';
+import {
+  ReadAloudVoice,
+  CanonicalSpeechParagraph,
+  SpeechPlanItem,
+  SpeechRoleType,
+  ChapterSpeechSegment,
+  BookVoiceBinding
+} from '../../../domain/model/readaloud/ReadAloudSpeechModels';
+
 
 /**
  * CastSpeechOverlay —— 上游 help/readaloud/cast/CastSpeechOverlay.kt（471 行，object）逐项复刻。

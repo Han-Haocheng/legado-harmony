@@ -54,6 +54,12 @@ extension BusClientTyped on BusClient {
   /// remoteServer.list  params=limit:int?, cursor:string?  returns=object(items:Server[],total,nextCursor)
   Future<Map<String, Object?>> remoteServerList({int? limit, String? cursor}) =>
       call("remoteServer.list", <String, Object?>{'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// remoteServer.save  params=server:object  returns=Server
+  Future<Object?> remoteServerSave({Map<String, Object?>? server}) =>
+      call("remoteServer.save", <String, Object?>{'server': server});
+  /// remoteServer.delete  params=server:object  returns=object(removed)
+  Future<Map<String, Object?>> remoteServerDelete({Map<String, Object?>? server}) =>
+      call("remoteServer.delete", <String, Object?>{'server': server}).then((value) => BusClient.asMap(value));
   /// bus.ping  params=  returns=object(pong,ts)
   Future<Map<String, Object?>> busPing() =>
       call("bus.ping", const <String, Object?>{}).then((value) => BusClient.asMap(value));
@@ -72,6 +78,15 @@ extension BusClientTyped on BusClient {
   /// cache.overview  params=filter:object?, limit:int?, cursor:string?  returns=object(items:object(bookUrl,name,chapterCount,cacheBytes)[],total,nextCursor)
   Future<Map<String, Object?>> cacheOverview({Map<String, Object?>? filter, int? limit, String? cursor}) =>
       call("cache.overview", <String, Object?>{'filter': filter, 'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// cache.deleteChapters  params=bookUrl:string, indexes:number[]  returns=object(deleted)
+  Future<Map<String, Object?>> cacheDeleteChapters({String? bookUrl, Object? indexes}) =>
+      call("cache.deleteChapters", <String, Object?>{'bookUrl': bookUrl, 'indexes': indexes}).then((value) => BusClient.asMap(value));
+  /// cache.clearBook  params=bookUrl:string  returns=object(bytes)
+  Future<Map<String, Object?>> cacheClearBook({String? bookUrl}) =>
+      call("cache.clearBook", <String, Object?>{'bookUrl': bookUrl}).then((value) => BusClient.asMap(value));
+  /// cache.maintenance.run  params=action:string, bookUrl:string?, entryNames:string[], bookUrls:string[], limit:int?, cursor:string?  returns=object(result)
+  Future<Map<String, Object?>> cacheMaintenanceRun({String? action, String? bookUrl, List<String>? entryNames, List<String>? bookUrls, int? limit, String? cursor}) =>
+      call("cache.maintenance.run", <String, Object?>{'action': action, 'bookUrl': bookUrl, 'entryNames': entryNames, 'bookUrls': bookUrls, 'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
   /// debug.book.stop  params=sessionId:string  returns=object(stopped)
   Future<Map<String, Object?>> debugBookStop({String? sessionId}) =>
       call("debug.book.stop", <String, Object?>{'sessionId': sessionId}).then((value) => BusClient.asMap(value));
@@ -282,6 +297,18 @@ extension BusClientTyped on BusClient {
   /// searchContent.history.list  params=bookUrl:string?, limit:int?, cursor:string?  returns=object(items:SearchContentHistory[],total,nextCursor)
   Future<Map<String, Object?>> searchContentHistoryList({String? bookUrl, int? limit, String? cursor}) =>
       call("searchContent.history.list", <String, Object?>{'bookUrl': bookUrl, 'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// search.history.save  params=word:string, limit:int?, cursor:string?  returns=object(items:SearchKeyword[],total,nextCursor)
+  Future<Map<String, Object?>> searchHistorySave({String? word, int? limit, String? cursor}) =>
+      call("search.history.save", <String, Object?>{'word': word, 'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// search.history.delete  params=word:string, limit:int?, cursor:string?  returns=object(items:SearchKeyword[],total,nextCursor)
+  Future<Map<String, Object?>> searchHistoryDelete({String? word, int? limit, String? cursor}) =>
+      call("search.history.delete", <String, Object?>{'word': word, 'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// searchContent.history.save  params=bookUrl:string, keyword:string  returns=SearchContentHistory
+  Future<Object?> searchContentHistorySave({String? bookUrl, String? keyword}) =>
+      call("searchContent.history.save", <String, Object?>{'bookUrl': bookUrl, 'keyword': keyword});
+  /// searchContent.history.delete  params=id:int?, bookUrl:string?, all:bool?  returns=object(removed)
+  Future<Map<String, Object?>> searchContentHistoryDelete({int? id, String? bookUrl, bool? all}) =>
+      call("searchContent.history.delete", <String, Object?>{'id': id, 'bookUrl': bookUrl, 'all': all}).then((value) => BusClient.asMap(value));
   /// settings.read  params=entity:string  returns=object(entity,values)
   Future<Map<String, Object?>> settingsRead({String? entity}) =>
       call("settings.read", <String, Object?>{'entity': entity}).then((value) => BusClient.asMap(value));

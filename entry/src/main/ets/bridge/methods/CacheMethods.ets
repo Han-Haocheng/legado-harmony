@@ -14,12 +14,36 @@
  *   - `cache.overview` 的 `filter` 为可选对象：`searchKey` 对 name+author 忽略大小写包含匹配，`bookUrl` 精确匹配；
  *     未给或给空串视为不过滤。行按 `cachedCount` 降序、`name` 升序（同屏幕 `rows.sort`），但 `cachedCount` 不进出参字段
  *     （doc 只列 bookUrl/name/chapterCount/cacheBytes 四字段）。`chapterCount` = `getChapterCount`（全书总章数）。
+ *
+ * ===== 批 3c 写路径 3 点（issue #571 c 类；上游 pin `UPSTREAM.lock` = `2e2c63c`）=====
+ * | 方法 | 入参 | 出参 | 上游依据（文件:行） | canonical |
+ * |---|---|---|---|---|
+ * | `cache.deleteChapters` | `bookUrl:string, indexes:number[]` | `{deleted}` | `ui/book/cache/manage/BookCacheManageViewModel.kt:836-860`（deleteChapterCache：getBook → 按行构造 BookChapter → `BookHelp.delContent`）+ `help/book/BookHelp.kt:978-985`（delContent：删新/旧正文文件 + 删空章节目录）+ `:789-797`；doc 依据 `BookCacheManageScreen.ets:228-252` | `AppModule.bookCacheManageRepository.getBook` / `getChapterCacheInfo`（`data/repository/BookCacheManageRepositoryImpl.ets:37-39` / `:57-64`）+ `AppModule.bookCacheMaintenanceRepository.deleteChapterContent`（`data/repository/BookCacheMaintenanceRepositoryImpl.ets:596-607`，正文面；图片/语义缓存未移植） |
+ * | `cache.clearBook` | `bookUrl:string` | `{bytes}` | `ui/book/cache/manage/BookCacheManageViewModel.kt:798-809`（deleteBookCache：`CacheBook.removeAwait` → `clearBookCacheUseCase.execute`）+ `domain/usecase/ClearBookCacheUseCase.kt:13-15` + `data/repository/BookCacheCleanupRepository.kt:15-19`（getBook → `BookHelp.clearCache(book)`）+ `help/book/BookHelp.kt:123-126`；doc 依据 `BookCacheManageScreen.ets:87/:201-224` | `AppModule.bookCacheManageRepository.getBook` + `bookCacheMaintenanceRepository.bookCacheBytes`（`BookCacheMaintenanceRepositoryImpl.ets:577`）+ `CacheBook.remove`（`model/CacheBook.ets:197-206`，同步替身，见 PR 缺口）+ `new ClearBookCacheUseCase(AppModule.bookCacheCleanupRepository).execute`（`BookCacheCleanupRepositoryImpl.ets:37-45`）；`bytes` = 删除前该书缓存目录字节（失败/书不存在为 0） |
+ * | `cache.maintenance.run` | `action:string, bookUrl:string?, entryNames:string[], bookUrls:string[], limit?,cursor?` | `{result}` | `data/repository/BookCacheMaintenanceRepository.kt:38-60`（scanOrphanedChapters）/`:62-91`（deleteOrphanedChapters）/`:93-113`（scanRecountTargets）/`:115-139`（recountWordCounts）+ `ui/book/cache/manage/CacheMaintenanceViewModel.kt:147-195`（scan）/`:197-237`（deleteSelected）/`:239-272`（recountSelected）+ `domain/model/CacheMaintenanceIssue.kt:14-58`；doc 依据 `CacheMaintenanceScreen.ets:33/:73` | `AppModule.bookCacheMaintenanceRepository`（`BookCacheMaintenanceRepositoryImpl.ets:126` scanOrphans / `:163` deleteOrphans / `:212` scanRecountTargets / `:239` recountWordCounts）；action 四值见下 |
+ *
+ * 批 3c 口径：
+ *   - `cache.deleteChapters`：按 `getChapterCacheInfo(bookUrl)` 行构造 BookChapter（同屏幕 `:177-184`）再逐章 `deleteChapterContent`；
+ *     `deleted` = 实际删到正文文件的章节数（`deleteChapterContent` 返回 true）；书不存在返回 0（同上游 getBook null 早退），indexes 缺/非 number[] 抛错。
+ *   - `cache.clearBook`：先 `CacheBook.remove(bookUrl)`（上游 removeAwait 的同步替身，产品 CacheBook 无等待语义）+ `ClearBookCacheUseCase.execute(bookUrl)`；
+ *     `bytes` 在删前按 `bookCacheBytes(book)` 统计（上游 CacheManage 的字节口径），书不存在返回 0（同 ClearBookCacheUseCase.execute 返回 null）。
+ *   - `cache.maintenance.run` 的 action（维护动作面，四值，与仓库四方法同名）：
+ *       scanOrphans → result = `{action, items:[{bookUrl,bookName,entryNames,bytes,containsImages}], total, nextCursor}`（走 BusPage 分页 `limit?/cursor?`）
+ *       deleteOrphans（需 `bookUrl` + `entryNames`）→ result = `{action, deletedEntries, freedBytes, skippedBooks}`（DeletedChapterCache）
+ *       scanRecountTargets → result = `{action, items:[{bookUrl,bookName,recountableChapters,unsolvedChapters}], total, nextCursor}`（走 BusPage 分页）
+ *       recountWordCounts（需 `bookUrls`）→ result = `{action, updatedChapters, updatedBooks, skippedChapters}`（RecountOutcome；本端叶子 `countReadableTextLength`/`upChapterWordCount` 未转写，命中时按既有 Gap 抛错，见 PR 缺口）
+ *     其它 action fail-closed 抛错。
  */
 
 import { AppModule } from '../../di/AppModule';
 import { Book } from '../../data/entities/Book';
+import { BookChapter } from '../../data/entities/BookChapter';
 import { BookChapterCacheInfo } from '../../data/model/BookChapterCacheInfo';
 import { BookCacheMaintenanceRepository } from '../../data/repository/BookCacheMaintenanceRepository';
+import { CacheBook } from '../../model/CacheBook';
+import { DeletedChapterCache, OrphanedChapterGroup, RecountOutcome,
+  WordCountRecountTarget } from '../../domain/model/CacheMaintenanceIssue';
+import { ClearBookCacheUseCase } from '../../domain/usecase/ClearBookCacheUseCase';
 import { isAudio, isLocal } from '../../help/book/BookExtensions';
 import { arktsCodeOf, BusErrorFn, BusHandler, BusMap, BusMethodSpec, BusOkFn,
   errorMessageOf, paramString } from '../BusSpec';
@@ -134,10 +158,224 @@ class CacheOverviewHandler implements BusHandler {
   }
 }
 
+// ===== 批 3c：缓存写路径 3 点（见文件头契约表）=====
+
+function intArrayOf(value: Object | null | undefined, label: string): number[] {
+  if (!(value instanceof Array)) {
+    throw new Error(label + ' 需要数字数组');
+  }
+  const arr: Object[] = value as Object[];
+  const out: number[] = [];
+  for (let i = 0; i < arr.length; i++) {
+    if (typeof arr[i] !== 'number') {
+      throw new Error(label + ' 需要数字数组');
+    }
+    const numberValue: number = arr[i] as number;
+    if (!Number.isFinite(numberValue)) {
+      throw new Error(label + ' 需要数字数组');
+    }
+    out.push(Math.trunc(numberValue));
+  }
+  return out;
+}
+
+function stringArrayOf(value: Object | null | undefined, label: string): string[] {
+  if (!(value instanceof Array)) {
+    throw new Error(label + ' 需要字符串数组');
+  }
+  const arr: Object[] = value as Object[];
+  const out: string[] = [];
+  for (let i = 0; i < arr.length; i++) {
+    if (typeof arr[i] !== 'string') {
+      throw new Error(label + ' 需要字符串数组');
+    }
+    out.push(arr[i] as string);
+  }
+  return out;
+}
+
+/** cache.deleteChapters（doc 依据 BookCacheManageScreen.ets:228-252；上游 BookCacheManageViewModel.kt:836-860 → BookHelp.delContent :978-985） */
+async function runCacheDeleteChapters(params: BusMap): Promise<BusMap> {
+  const bookUrl: string = paramString(params, 'bookUrl') ?? '';
+  if (bookUrl === '') {
+    throw new Error('cache.deleteChapters 需要 bookUrl');
+  }
+  const indexes: number[] = intArrayOf(params.get('indexes'), 'cache.deleteChapters 的 indexes');
+  const payload: BusMap = new Map<string, Object | null>();
+  const book: Book | null = await AppModule.bookCacheManageRepository.getBook(bookUrl);
+  if (book === null) {
+    payload.set('deleted', 0);
+    return payload;
+  }
+  const infos: BookChapterCacheInfo[] =
+    await AppModule.bookCacheManageRepository.getChapterCacheInfo(bookUrl);
+  const maintenance: BookCacheMaintenanceRepository = AppModule.bookCacheMaintenanceRepository;
+  let deleted: number = 0;
+  for (let i = 0; i < indexes.length; i++) {
+    const index: number = indexes[i];
+    for (let j = 0; j < infos.length; j++) {
+      if (infos[j].index !== index) {
+        continue;
+      }
+      const info: BookChapterCacheInfo = infos[j];
+      const chapter: BookChapter = new BookChapter();
+      chapter.bookUrl = bookUrl;
+      chapter.url = info.url;
+      chapter.title = info.title;
+      chapter.index = info.index;
+      chapter.isVolume = info.isVolume;
+      if (maintenance.deleteChapterContent(book, chapter)) {
+        deleted++;
+      }
+      break;
+    }
+  }
+  payload.set('deleted', deleted);
+  return payload;
+}
+
+/** cache.clearBook（doc 依据 BookCacheManageScreen.ets:87/:201-224；上游 BookCacheManageViewModel.kt:798-809 + ClearBookCacheUseCase.kt:13-15） */
+async function runCacheClearBook(params: BusMap): Promise<BusMap> {
+  const bookUrl: string = paramString(params, 'bookUrl') ?? '';
+  if (bookUrl === '') {
+    throw new Error('cache.clearBook 需要 bookUrl');
+  }
+  const payload: BusMap = new Map<string, Object | null>();
+  // 上游 deleteBookCache 先 CacheBook.removeAwait 再 clearBookCacheUseCase.execute；
+  // 本端 CacheBook.remove 是同步替身（无等待运行中任务取消的语义，见 PR 缺口）。
+  CacheBook.remove(bookUrl);
+  const book: Book | null = await AppModule.bookCacheManageRepository.getBook(bookUrl);
+  if (book === null) {
+    payload.set('bytes', 0);
+    return payload;
+  }
+  const bytes: number = AppModule.bookCacheMaintenanceRepository.bookCacheBytes(book);
+  const useCase: ClearBookCacheUseCase = new ClearBookCacheUseCase(AppModule.bookCacheCleanupRepository);
+  const cleared: string | null = await useCase.execute(bookUrl);
+  payload.set('bytes', cleared === null ? 0 : bytes);
+  return payload;
+}
+
+function orphanGroupRow(group: OrphanedChapterGroup): BusMap {
+  const row: BusMap = new Map<string, Object | null>();
+  row.set('bookUrl', group.bookUrl);
+  row.set('bookName', group.bookName);
+  row.set('entryNames', group.entryNames);
+  row.set('bytes', group.bytes);
+  row.set('containsImages', group.containsImages);
+  return row;
+}
+
+function recountTargetRow(target: WordCountRecountTarget): BusMap {
+  const row: BusMap = new Map<string, Object | null>();
+  row.set('bookUrl', target.bookUrl);
+  row.set('bookName', target.bookName);
+  row.set('recountableChapters', target.recountableChapters);
+  row.set('unsolvedChapters', target.unsolvedChapters);
+  return row;
+}
+
+/** cache.maintenance.run（doc 依据 CacheMaintenanceScreen.ets:33/:73；上游 CacheMaintenanceViewModel.kt 三动作 + BookCacheMaintenanceRepository.kt 四方法） */
+async function runCacheMaintenanceRun(params: BusMap): Promise<BusMap> {
+  const action: string = paramString(params, 'action') ?? '';
+  if (action === '') {
+    throw new Error('cache.maintenance.run 需要 action');
+  }
+  const repo: BookCacheMaintenanceRepository = AppModule.bookCacheMaintenanceRepository;
+  const wrapper: BusMap = new Map<string, Object | null>();
+  const result: BusMap = new Map<string, Object | null>();
+  if (action === 'scanOrphans') {
+    const groups: OrphanedChapterGroup[] = await repo.scanOrphanedChapters();
+    const rows: Array<Object> = [];
+    for (let i = 0; i < groups.length; i++) {
+      rows.push(orphanGroupRow(groups[i]));
+    }
+    const query: PageQuery = pageQueryOf(params);
+    const total: number = rows.length;
+    const page: BusMap = pagePayload(pageSlice(rows, query), total, query);
+    page.set('action', action);
+    wrapper.set('result', page);
+    return wrapper;
+  }
+  if (action === 'deleteOrphans') {
+    const bookUrl: string = paramString(params, 'bookUrl') ?? '';
+    if (bookUrl === '') {
+      throw new Error('cache.maintenance.run(deleteOrphans) 需要 bookUrl');
+    }
+    const entryNames: string[] =
+      stringArrayOf(params.get('entryNames'), 'cache.maintenance.run(deleteOrphans) 的 entryNames');
+    const names: Set<string> = new Set<string>();
+    for (let i = 0; i < entryNames.length; i++) {
+      names.add(entryNames[i]);
+    }
+    const deleted: DeletedChapterCache = await repo.deleteOrphanedChapters(bookUrl, names);
+    result.set('action', action);
+    result.set('deletedEntries', deleted.deletedEntries);
+    result.set('freedBytes', deleted.freedBytes);
+    result.set('skippedBooks', deleted.skippedBooks);
+    wrapper.set('result', result);
+    return wrapper;
+  }
+  if (action === 'scanRecountTargets') {
+    const targets: WordCountRecountTarget[] = await repo.scanRecountTargets();
+    const rows: Array<Object> = [];
+    for (let i = 0; i < targets.length; i++) {
+      rows.push(recountTargetRow(targets[i]));
+    }
+    const query: PageQuery = pageQueryOf(params);
+    const total: number = rows.length;
+    const page: BusMap = pagePayload(pageSlice(rows, query), total, query);
+    page.set('action', action);
+    wrapper.set('result', page);
+    return wrapper;
+  }
+  if (action === 'recountWordCounts') {
+    const bookUrls: string[] =
+      stringArrayOf(params.get('bookUrls'), 'cache.maintenance.run(recountWordCounts) 的 bookUrls');
+    const urls: Set<string> = new Set<string>();
+    for (let i = 0; i < bookUrls.length; i++) {
+      urls.add(bookUrls[i]);
+    }
+    const outcome: RecountOutcome = await repo.recountWordCounts(urls);
+    result.set('action', action);
+    result.set('updatedChapters', outcome.updatedChapters);
+    result.set('updatedBooks', outcome.updatedBooks);
+    result.set('skippedChapters', outcome.skippedChapters);
+    wrapper.set('result', result);
+    return wrapper;
+  }
+  throw new Error('cache.maintenance.run 不支持的 action：' + action
+    + '（应为 scanOrphans/deleteOrphans/scanRecountTargets/recountWordCounts）');
+}
+
+class CacheDeleteChaptersHandler implements BusHandler {
+  invoke(params: BusMap, ok: BusOkFn, err: BusErrorFn): void {
+    runCacheDeleteChapters(params).then((payload: BusMap): void => { ok(payload); })
+      .catch((error: Object): void => { err(arktsCodeOf(error), errorMessageOf(error), null); });
+  }
+}
+
+class CacheClearBookHandler implements BusHandler {
+  invoke(params: BusMap, ok: BusOkFn, err: BusErrorFn): void {
+    runCacheClearBook(params).then((payload: BusMap): void => { ok(payload); })
+      .catch((error: Object): void => { err(arktsCodeOf(error), errorMessageOf(error), null); });
+  }
+}
+
+class CacheMaintenanceRunHandler implements BusHandler {
+  invoke(params: BusMap, ok: BusOkFn, err: BusErrorFn): void {
+    runCacheMaintenanceRun(params).then((payload: BusMap): void => { ok(payload); })
+      .catch((error: Object): void => { err(arktsCodeOf(error), errorMessageOf(error), null); });
+  }
+}
+
 /** 注册表字面量（唯一真源；生成器解析本数组） */
 export function cacheMethodSpecs(): BusMethodSpec[] {
   return [
     { name: 'cache.chapters', params: 'bookUrl:string, limit:int?, cursor:string?', returns: 'object(items:BookChapterCacheInfo[],total,nextCursor)', handler: new CacheChaptersHandler() },
-    { name: 'cache.overview', params: 'filter:object?, limit:int?, cursor:string?', returns: 'object(items:object(bookUrl,name,chapterCount,cacheBytes)[],total,nextCursor)', handler: new CacheOverviewHandler() }
+    { name: 'cache.overview', params: 'filter:object?, limit:int?, cursor:string?', returns: 'object(items:object(bookUrl,name,chapterCount,cacheBytes)[],total,nextCursor)', handler: new CacheOverviewHandler() },
+    { name: 'cache.deleteChapters', params: 'bookUrl:string, indexes:number[]', returns: 'object(deleted)', handler: new CacheDeleteChaptersHandler() },
+    { name: 'cache.clearBook', params: 'bookUrl:string', returns: 'object(bytes)', handler: new CacheClearBookHandler() },
+    { name: 'cache.maintenance.run', params: 'action:string, bookUrl:string?, entryNames:string[], bookUrls:string[], limit:int?, cursor:string?', returns: 'object(result)', handler: new CacheMaintenanceRunHandler() }
   ];
 }

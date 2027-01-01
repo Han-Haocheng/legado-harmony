@@ -6,8 +6,7 @@
 // 覆盖：导入 N 个源（主键互不相同）、未支持引擎显式报出、被包内引用的未实现引擎显式失败、
 //       重复导入不产生第二份源、缺件显式失败、模板改名与未映射表达式报出。
 // 不覆盖：@ohos.zlib 解包与真实 Room 落库（平台侧）—— 见 README「证据边界」。
-// 替身注意：model/audio/ReadAloudTypes.ets 含 enum，strip-only 模式加载不了；本 case 只用它的两个数据类，
-// 故按同名最小替身 ReadAloudTypesStub.ts 接线（可证/失效范围见 README 与 stub 文件头）。
+// 类型来源：HttpTtsCatalogDraft / HttpTtsSpeakerDraft 已归位 domain/model/readaloud/HttpTtsCatalogDraft.ets（无 enum，直接复制真身）。
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { MultiTtsHttpSourceMapper } from './MultiTtsHttpSourceMapper.ts';
@@ -15,7 +14,7 @@ import type { MultiTtsSourceReader } from './MultiTtsVoicePackImporter.ts';
 import { MultiTtsImportInspection, MultiTtsVoicePackImporter } from './MultiTtsVoicePackImporter.ts';
 import { MultiTtsImportReport, MultiTtsPackError, MultiTtsVoicePack } from './MultiTtsModels.ts';
 import { HttpTTS } from './HttpTTS.ts';
-import { HttpTtsSpeakerDraft } from './ReadAloudTypesStub.ts';
+import { HttpTtsSpeakerDraft } from './HttpTtsCatalogDraft.ts';
 import type { HttpTtsRepository } from './HttpTtsRepository.ts';
 import { HttpTtsBackupSnapshot, HttpTtsSourceCatalogEntry } from './HttpTtsRepository.ts';
 import { ReadAloudVoiceEntity } from './ReadAloudVoiceEntity.ts';

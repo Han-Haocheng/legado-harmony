@@ -11,8 +11,13 @@ import {
 import { MultiTtsVoicePackParser } from './MultiTtsVoicePack';
 import { MultiTtsHttpSourceMapper } from './MultiTtsHttpSourceMapper';
 import { HttpTTS } from '../../data/entities/HttpTTS';
-import { HttpTtsCatalogDraft, HttpTtsSpeakerDraft } from '../../model/audio/ReadAloudTypes';
+
 import { HttpTtsRepository, HttpTtsSourceCatalogEntry } from '../../data/repository/HttpTtsRepository';
+import {
+  HttpTtsCatalogDraft,
+  HttpTtsSpeakerDraft
+} from '../../domain/model/readaloud/HttpTtsCatalogDraft';
+
 
 /**
  * 目录 / zip 条目的读取端口。

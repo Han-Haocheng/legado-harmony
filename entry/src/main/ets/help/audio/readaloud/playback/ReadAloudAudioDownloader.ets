@@ -17,7 +17,7 @@
  */
 import { HttpTTS } from '../../../../data/entities/HttpTTS';
 import { Logger } from '../../../../utils/AppLog';
-import { ReadAloudVoice } from '../../../../model/audio/ReadAloudTypes';
+
 import { ReadAloudSettingsAccess } from '../../ReadAloudSettingsAccess';
 import {
   ContentSplitPolicies,
@@ -28,6 +28,8 @@ import { ReadAloudContentSplitMode } from '../../../../help/config/settings/Sett
 import { ReadAloudChapterContent, ReadAloudChapterLoader } from '../../../../service/audio/BaseReadAloudService';
 import { HttpTtsAudioSynthesizer, HttpTtsAudioResult } from './HttpTtsAudioSynthesizer';
 import { ReadAloudAudioProgress, ReadAloudAudioStore } from './ReadAloudAudioStore';
+import { ReadAloudVoice } from '../../../../domain/model/readaloud/ReadAloudSpeechModels';
+
 
 export class ReadAloudAudioDownloader {
   private static readonly TAG: string = 'ReadAloudAudioDownloader';
