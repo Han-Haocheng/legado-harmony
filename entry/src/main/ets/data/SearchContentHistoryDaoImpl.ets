@@ -10,7 +10,9 @@ const SQL_ALL: string = 'SELECT ' + COLUMNS + ' FROM search_content_history ORDE
 const SQL_BY_BOOK: string = 'SELECT ' + COLUMNS + ' FROM search_content_history' +
   ' WHERE bookName = ? AND bookAuthor = ? ORDER BY time DESC';
 
-const SQL_INSERT: string = 'INSERT OR REPLACE INTO search_content_history(' + COLUMNS + ') VALUES(?,?,?,?,?)';
+// 上游 @PrimaryKey(autoGenerate = true)：Room KSP 生成的插入语句把主键写成 nullif(?, 0)，
+// id=0 落 NULL 由 SQLite 发号，非 0 原样落库；直接绑 0 会让所有新建行都占 id=0（前后两次写互相顶掉）。
+const SQL_INSERT: string = 'INSERT OR REPLACE INTO search_content_history(' + COLUMNS + ') VALUES(nullif(?, 0),?,?,?,?)';
 
 const SQL_DELETE: string = 'DELETE FROM search_content_history WHERE id = ?';
 
@@ -24,6 +26,7 @@ const SQL_GET: string = 'SELECT ' + COLUMNS + ' FROM search_content_history' +
 /**
  * SearchContentHistoryDao 的 RDB 实现 —— 上游 data/dao/SearchContentHistoryDao.kt 的 7 个方法。
  * SQL 由上游 @Query 逐字转换（:param → ? 占位符；字符串字面量不参与替换）。
+ * 写库 SQL 的 autoGenerate 主键口径见 SQL_INSERT 注释（Room KSP 生成面）。
  */
 export class SearchContentHistoryDaoImpl implements SearchContentHistoryDao {
   private store: relationalStore.RdbStore;
