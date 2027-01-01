@@ -127,7 +127,7 @@ const PRODUCT_PINS = [
   ['entry/src/main/ets/data/repository/HttpTtsRepository.ets',
    '9eec497445ee2b1aa921b28e0cac276761d129fa439f5f13cb138ac0a9b342c4'],
   ['entry/src/main/ets/data/repository/HttpTtsRepositoryImpl.ets',
-   'ec9c9d4afbb51dd5c79741666c58c76fe52f6d2d1b062edbbfc0cd1c0575a9d3'],
+   'ad3ffa51df6763f0a69792152cd9f224ec9099a24bed4995cd71201623a4b5a0'],
   ['entry/src/main/ets/data/repository/ReadAloudVoiceRepository.ets',
    '7bcf34b1abe18be035c84a25c9bb7b7c3fb2e04781173c392be4dfcd19de80a1'],
   ['entry/src/main/ets/data/repository/ReadAloudVoiceRepositoryImpl.ets',
