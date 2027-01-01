@@ -44,6 +44,10 @@
         [
           "../utils/MD5Utils",
           "./stub-md5utils.ts"
+        ],
+        [
+          "../model/localBook/PdfFile",
+          "./PdfFile.ts"
         ]
       ]
     },
@@ -90,6 +94,49 @@
     {
       "src": "cases/pdf-pixel-chain/src/stub-md5utils.ts",
       "out": "stub-md5utils.ts",
+      "replaces": []
+    },
+    {
+      "src": "entry/src/main/ets/model/localBook/PdfFile.ets",
+      "out": "PdfFile.ts",
+      "replaces": [
+        [
+          "@kit.CoreFileKit",
+          "./stub-fileio.ts"
+        ],
+        [
+          "../../data/entities/Book",
+          "./stub-entities.ts"
+        ],
+        [
+          "../../data/entities/BookChapter",
+          "./stub-entities.ts"
+        ],
+        [
+          "../../utils/AppLog",
+          "./stub-applog.ts"
+        ],
+        [
+          "../../utils/FileUtils",
+          "./stub-fileutils.ts"
+        ],
+        [
+          "./LocalBook",
+          "./stub-localbook.ts"
+        ],
+        [
+          "../../service/localBook/import/ImportFiles",
+          "./stub-importfiles.ts"
+        ],
+        [
+          "../../service/PdfPageCount",
+          "./stub-pdfpagecount.ts"
+        ]
+      ]
+    },
+    {
+      "src": "cases/pdf-pixel-chain/src/stub-localbook.ts",
+      "out": "stub-localbook.ts",
       "replaces": []
     }
   ]

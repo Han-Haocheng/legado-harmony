@@ -24,7 +24,7 @@ assertProductPins({
     ['entry/src/main/ets/ui/book/manga/MangaCacheActionsView.ets',
      'bb5f0672aa83a591bf55c9176133e283b6987aa1003a46d8bcefe1514f14204a'],
     ['entry/src/main/ets/data/repository/manga/MangaReaderActionRepository.ets',
-     '0527284946e62a7b4e6146c1d674acec160497ad8769d34e3150c7b671d2c039'],
+     'f686eab490fd274f79aca10a173879cc9a0053f6a32232d81b6d1b1c90c8b291'],
     ['entry/src/main/ets/data/repository/CacheBookDownloadRepository.ets',
      'c8700cec213f4682ae4c97f152ce32527da11f6d9544cbefdda8d6b713abd9df'],
   ],

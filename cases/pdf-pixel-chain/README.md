@@ -4,7 +4,7 @@
 - 上游：
   - `model/localBook/PdfFile.kt:28-31` `PAGE_SIZE = 10`；`:174-191` `getChapterList`；`:136-153` `getContent`。
   - `:193-211` `upBookCover`（首页封面渲染）已由 #388 转写为异步落盘（形态差异见 `docs/known-deviations.md`「PDF 封面回填」节），**不在本 case 判据**：重放不注入 `cacheRoot`，该链在 `coverPathOf` 处早退。
-- 实现：`entry/src/main/ets/service/PdfBookParser.ets` 的 `parseChapters` / `loadChapterContent`（上游 1:1）与 `resolveImagePath`（`:88-93`）/ `readImageBytes`（`:135-157`）两道平台接缝。
+- 实现：`entry/src/main/ets/model/localBook/PdfFile.ets`（M-3 #664 归位后 1:1 真身：`parseChapters` / `loadChapterContent` / `resolveImagePath` / `readImageBytes`）；`service/PdfBookParser.ets` 只剩薄适配器（同 PR 委托）。
 - 既有互补 case：`cases/pdf-book-parser`（12 场景 / 178 项，Kotlin harness golden）覆盖同一分章算式；本 case 是**离线重放岗位产品代码**，补齐页图地址归一与页字节 guard 两类接缝记录。
 
 ## 证据边界（必读）
@@ -69,4 +69,4 @@ node scripts/gate-harmony-slice.mjs --case pdf-pixel-chain --json
 | `replay-plan.json` | `cases/_shared/runner.mjs` 的复制/替换清单 |
 | `src/stub-pdfpagecount.ts` 等 `src/stub-*.ts` | 边界替身（实体 / BookParser / 导入路径 / 日志 / 页数） |
 | `src/stub-fileio.ts` / `stub-fileutils.ts` / `stub-md5utils.ts` | #388 新增 import 的可解析替身（`@kit.CoreFileKit` / `FileUtils` / `md5Encode16`）；重放不注入 `cacheRoot` → 沿早退分支，三替身均**不被调用**（只保证 Node 重放能解析 import） |
-| 产品真身 | `PdfBookParser.ets` sha256 `42f696b5…cfb436b`（`prepare` 断言；#388 后基线，重放 fidelity 仍 89/89） |
+| 产品真身 | `PdfFile.ets` sha256 `7bc0befb…b7784ad3c1` + `PdfBookParser.ets` 适配器 sha256 `f25fcd5f…89d0d77528`（`prepare` 断言；M-3 #664 后基线，重放 fidelity 仍 89/89） |

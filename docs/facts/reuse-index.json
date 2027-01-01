@@ -407,19 +407,22 @@
     {
       "id": "formatSize",
       "capability": "字节数转人类可读体积（B/KB/MB/GB）",
-      "canonical": "entry/src/main/ets/utils/Format.ets#formatSize",
-      "mergeTarget": "utils/Format.ets#formatSize",
-      "status": "migrating",
-      "callers": 4,
-      "upstream": null,
-      "deletePlan": "docs/facts/no-dup-migration.md 批次 2",
+      "canonical": "entry/src/main/ets/utils/ConvertExtensions.ets#ConvertUtils.formatFileSize",
+      "mergeTarget": "entry/src/main/ets/utils/ConvertExtensions.ets#ConvertUtils.formatFileSize",
+      "status": "canonical",
+      "callers": 2,
+      "upstream": "app/src/main/java/io/legado/app/utils/ConvertExtensions.kt:87-94 object ConvertUtils.formatFileSize（pin 2e2c63c3）；纯转换段 golden 见 cases/utils-u4-string-ext-convert",
+      "deletePlan": null,
       "aliases": [
         "formatSize",
         "formatBytes",
         "体积",
-        "格式化"
+        "格式化",
+        "formatFileSize",
+        "ConvertUtils.formatFileSize"
       ],
-      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family formatSize"
+      "enforceTargetCmd": "node scripts/check-no-dup.mjs --enforce-target --family formatSize",
+      "note": "2027-01-02 issue #650 utils 批 U4 更新：formatFileSize/formatHash2 从 service/localBook/import/Utils.ets 搬入 utils/ConvertExtensions.ets#ConvertUtils（golden 见 cases/utils-u4-string-ext-convert）；help/book/BookExtensions.ets 改引 ConvertUtils.formatFileSize。formatSize 族仍余 ui/book/cache/manage/CacheMaintenanceScreen.ets:94 formatBytes 一处（允许总数 1 的基线内，属 ui 层另议）。"
     },
     {
       "id": "bookToSearchBook",
@@ -1873,10 +1876,10 @@
     {
       "id": "cnCompare",
       "capability": "中文拼音序比较（中文书名/作者/分组排序的排序键比较器）：全仓唯一比较器出口",
-      "canonical": "entry/src/main/ets/data/repository/BookshelfRepositoryImpl.ets#cnCompare",
-      "mergeTarget": "entry/src/main/ets/data/repository/BookshelfRepositoryImpl.ets#cnCompare",
+      "canonical": "entry/src/main/ets/utils/StringExtensions.ets#cnCompare",
+      "mergeTarget": "entry/src/main/ets/utils/StringExtensions.ets#cnCompare",
       "status": "canonical",
-      "callers": 1,
+      "callers": 3,
       "upstream": "上游 io.legado.app.utils/StringExtensions.kt:97-104 fun String.cnCompare(other: String)（pin 2e2c63c3，android.icu zh Collator 拼音序）；本仓以 Intl.Collator('zh-Hans-CN') 等价承载（C 类偏差登记，等价证据 cases/cn-compare-golden）",
       "deletePlan": null,
       "aliases": [
@@ -1887,7 +1890,7 @@
         "localeCompare zh"
       ],
       "enforceTargetCmd": null,
-      "note": "2026-12-26 issue #551（#544 验收收尾）登记。 canonical 是产品里唯一保留的中文排序比较器：entry/src/main/ets/data/repository/BookshelfRepositoryImpl.ets:49-55 private static cnCompare（内部 new Intl.Collator('zh-Hans-CN') 静态常量，文件头登记 C 类偏差，本地近似上游 String.cnCompare）。 BookSourceRepositoryImpl.ets 与 RssRepositoryImpl.ets 的 localeCompare('zh-Hans-CN') = 同一 collator 表达式的等价书写（Intl.Collator('zh-Hans-CN').compare 的直接调用形），不是第二份实现；三处写码取同一 collator 语义（zh-Hans-CN），等价性证据见 cases/cn-compare-golden（#544，golden=上游 StringExtensions.kt pin 2e2c63c3 JVM 真身执行，37 场景 fidelity=100%）。 判层：数据层排序伴生逻辑（上游 BookshelfRepository.kt:27-45 sortedWith cnCompare 等调用点），白名单依据 = 上游 utils/StringExtensions.kt:97-104 fun String.cnCompare（pin 2e2c63c3）。 失效范围：Intl.Collator('zh-Hans-CN') 与上游 android.icu zh tailoring 的引擎分歧样本（重庆/重量多音字取向、拉丁与汉字先后、空格权重、整表顺序）实测不同号，README 与后续 known-deviations 登记为准；双引擎同号矩阵实测见 cases/cn-compare-golden/README.md。 调用点（上游 1:1 面逐字对齐所需）：BookshelfRepositoryImpl sortBooks byName/byAuthor（上游 BookshelfRepository.kt:27-45）、BookSourceRepositoryImpl getGroups 分组去重排序（上游 BookSourceDao.kt:394）、RssRepositoryImpl getEnabledGroups/flowGroups（上游 RssSourceDao.kt:142）。"
+      "note": "2026-12-26 issue #551 登记；2027-01-02 issue #650 utils 批 U4 改 canonical：上游 StringExtensions.kt:97-104 落地到 utils/StringExtensions.ets#cnCompare（Intl.Collator('zh-Hans-CN')，文件头 C 类偏差登记），data/repository/BookshelfRepositoryImpl.ets 删除私有 COLLATOR/cnCompare 改为 import 复用；cases/cn-compare-golden 的 replay 改为直接 import 产品 StringExtensions.ets（37 场景 golden 不变、fidelity=100%）。失效范围（重庆/重量多音字取向、拉丁与汉字先后、空格权重、整表顺序）见 cases/cn-compare-golden/README.md 与 docs/known-deviations.md。"
     },
     {
       "id": "readRecordDuration",
@@ -2046,7 +2049,7 @@
         "输入探测"
       ],
       "enforceTargetCmd": null,
-      "note": "2027-01-02 issue #631 utils 批 U3 登记。java.io.InputStream → 本文件导出的结构化 InputStream 接口（read/skip/available/close）；String?.isJson 目前由本文件私有 stringIsJson 承载（上游 StringExtensions.kt:42，属 U4 切片，待其迁移时收口）。"
+      "note": "2027-01-02 issue #631 utils 批 U3 登记；同日 issue #650 U4 收口：InputStreamExtensions.ets 删除私有 stringIsJson 副本，改 import utils/StringExtensions.ets#isJson 委托（String?.isJson 的 canonical 回到 StringExtensions.kt:42 的上游归属）；java.io.InputStream → 本文件导出的结构化 InputStream 接口（read/skip/available/close）。"
     },
     {
       "id": "jsUrl",
@@ -2104,9 +2107,124 @@
       ],
       "enforceTargetCmd": null,
       "note": "2027-01-02 issue #631 utils 批 U3 登记。android.graphics.Color.argb → 32 位有符号整数打包；java.util.Random → Math.random（档 4 替身）；golden 只断言确定性面（alpha 字节/通道范围/非法入参抛错）。"
+    },
+    {
+      "id": "stringExtensions",
+      "capability": "字符串扩展函数集（safeTrim/isContentScheme/isUri/isAbsUrl/isDataUrl/isJson*/isXml/isTrue/isHex/splitNotBlank*/memorySize/isChinese/toStringArray/escapeRegex/encodeURI/normalizeFileName/escapeForJs/parseIpsFromString/quoteReplacementJs/cnCompare）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/utils/StringExtensions.ets#StringExtensions",
+      "mergeTarget": "entry/src/main/ets/utils/StringExtensions.ets#StringExtensions",
+      "status": "canonical",
+      "callers": 7,
+      "upstream": "app/src/main/java/io/legado/app/utils/StringExtensions.kt:15-207（pin 2e2c63c3）；golden 见 cases/utils-u4-string-ext-convert（29 场景/287 项；cnCompare 37 场景复用 cases/cn-compare-golden）",
+      "deletePlan": null,
+      "aliases": [
+        "StringExtensions",
+        "safeTrim",
+        "isContentScheme",
+        "isUri",
+        "isAbsUrl",
+        "isDataUrl",
+        "isJson",
+        "isJsonObject",
+        "isJsonArray",
+        "isXml",
+        "isTrue",
+        "isHex",
+        "splitNotBlank",
+        "splitNotBlankRegex",
+        "memorySize",
+        "isChinese",
+        "toStringArray",
+        "escapeRegex",
+        "encodeURI",
+        "normalizeFileName",
+        "escapeForJs",
+        "parseIpsFromString",
+        "quoteReplacementJs",
+        "字符串扩展"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 issue #650 utils 批 U4 登记。同 PR 收口：BookshelfRepositoryImpl.cnCompare、InputStreamExtensions.stringIsJson、help/webdav/WebDavUtils.normalizeFileName、help/book/ContentProcessor.escapeRegex、service/epub/HtmlFormatterDependencies.isDataUrl、data/BookSourceRepositoryImpl.splitGroupNames、service/source/schedule/SourceScheduler.isTrue、data/repository/RssSourceImporter 四谓词、data/entities/RssSource.splitNotBlank、data/repository/ReplaceRuleRepositoryImpl.splitGroups、data/repository/manga/MangaReaderActionRepository.isAbsUrl/isTrue、help/audio/TTS.splitNotBlankLines 已删除副本改引本文件。ArkTS 无重载：splitNotBlank(regex) 拆名 splitNotBlankRegex；isUri/null 参数用 string | null；平台替身（Collator/Uri/Editable/InetAddress）见 docs/known-deviations.md。尚未收口（跨 case 依赖多/跨车道）：data/entities/BookSource.ets 的 splitGroupNames/isJsonArrayText、service/source/engine/Utils.ets 的 splitNotBlank/isJsonText、domain/usecase/ImportBookshelfUseCase.ets 的 isAbsUrl/isJsonArray（domain 车道）。"
+    },
+    {
+      "id": "convertExtensions",
+      "capability": "数据类型/单位转换 ConvertUtils（GB/MB/KB、toInt、toFloat、toString、formatFileSize、toStringFromStream、hexString）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/utils/ConvertExtensions.ets#ConvertUtils",
+      "mergeTarget": "entry/src/main/ets/utils/ConvertExtensions.ets#ConvertUtils",
+      "status": "canonical",
+      "callers": 2,
+      "upstream": "app/src/main/java/io/legado/app/utils/ConvertExtensions.kt:20-130（pin 2e2c63c3）；golden 见 cases/utils-u4-string-ext-convert",
+      "deletePlan": null,
+      "aliases": [
+        "ConvertUtils",
+        "ConvertExtensions",
+        "toIntFromBytes",
+        "toFloat",
+        "toStringFromStream",
+        "formatFileSize",
+        "hexString",
+        "formatHash2"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 issue #650 utils 批 U4 登记。ArkTS 无重载：toInt(ByteArray)→toIntFromBytes、toString(InputStream,charset)→toStringFromStream；Int.hexString→hexString(Int)。同 PR 删除 service/localBook/import/Utils.ets 的 formatFileSize/formatHash2 副本，help/book/BookExtensions.ets 改引本文件。未转写（步 11b 记 README）：toBitmap/toDrawable（android.graphics Bitmap/Drawable/Resources）、Int/Float.dpToPx/spToPx（TypedValue/Resources.displayMetrics）。平台替身：Integer.parseInt/Float.parseFloat/DecimalFormat(\"#.##\") 纯逻辑实现、缓冲行读取用 InputStream 结构化接口 + Charsets。"
+    },
+    {
+      "id": "configurationExtensions",
+      "capability": "系统配置深浅色判定（sysConfiguration / Configuration.isNightMode）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/utils/ConfigurationExtensions.ets#isNightMode",
+      "mergeTarget": "entry/src/main/ets/utils/ConfigurationExtensions.ets#isNightMode",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/utils/ConfigurationExtensions.kt:7-13（pin 2e2c63c3）；golden 见 cases/utils-u4-string-ext-convert",
+      "deletePlan": null,
+      "aliases": [
+        "ConfigurationExtensions",
+        "sysConfiguration",
+        "isNightMode",
+        "UI_MODE_NIGHT_MASK",
+        "系统深浅色"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 issue #650 utils 批 U4 登记。android.content.res.Configuration → 本文件 Configuration(uiMode) 与常量；splitties appCtx.resources.configuration → 装配层 registerSysConfiguration() 注入 provider（未注入返回 uiMode=0）；Kotlin 扩展属性 isNightMode → 具名函数 isNightMode(configuration)。1:1 面待接线死码。"
+    },
+    {
+      "id": "ttsCacheUtils",
+      "capability": "TTS 缓存清理（TTSCacheUtils.clearTtsCache：httpTTS / httpTTS_cache 两目录）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/utils/TTSCacheUtils.ets#TTSCacheUtils",
+      "mergeTarget": "entry/src/main/ets/utils/TTSCacheUtils.ets#TTSCacheUtils",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/utils/TTSCacheUtils.kt:7-15（pin 2e2c63c3）；golden 见 cases/utils-u4-string-ext-convert",
+      "deletePlan": null,
+      "aliases": [
+        "TTSCacheUtils",
+        "clearTtsCache",
+        "httpTTS",
+        "httpTTS_cache"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 issue #650 utils 批 U4 登记。appCtx.externalCacheDir ?: cacheDir → 装配层 registerTtsCacheDirs() 注入两个 provider（未注入显式抛错）；File.separator→'/'；上游 String 重载 FileUtils.delete(path)（deleteRootDir 默认 true）→ 本端 utils/FileUtils.ets#deleteByPath。1:1 面待接线死码。"
+    },
+    {
+      "id": "coroutineExtensions",
+      "capability": "协程超时扩展（TimeoutCancellationException / withTimeoutAsync / withTimeoutOrNullAsync）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/utils/CoroutineExtensions.ets#withTimeoutAsync",
+      "mergeTarget": "entry/src/main/ets/utils/CoroutineExtensions.ets#withTimeoutAsync",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/utils/CoroutineExtensions.kt:11-37（pin 2e2c63c3）；golden 见 cases/utils-u4-string-ext-convert",
+      "deletePlan": null,
+      "aliases": [
+        "CoroutineExtensions",
+        "TimeoutCancellationException",
+        "withTimeoutAsync",
+        "withTimeoutOrNullAsync",
+        "协程超时"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 issue #650 utils 批 U4 登记。kotlinx 协程 → Promise + setTimeout（超时后不再等待 block，不中止已发出的异步工作；与 data/repository/BookSourceCheckRepository.ets 的 CheckTimeoutError 同口径但不合并，后者自带 timeoutMillis 字段与提示文案，属上游 kotlinx TimeoutCancellationException 的另一次别名承载）；block 的 CoroutineScope 接收者 → 无参 () => Promise<T>。"
     }
   ],
-
   "exempt": [
     {
       "id": "casePrepareEntry",

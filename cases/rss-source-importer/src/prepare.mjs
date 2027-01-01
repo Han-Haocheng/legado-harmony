@@ -16,7 +16,11 @@ const TREE = join(HERE, '..', '.tmp', 'tree');
 
 // 产品文件钉（check-case-pin-drift --changed 判据；产品再改必须重跑本 case 并刷新钉值）
 const PRODUCT_PIN_SHA = [
-  ['entry/src/main/ets/data/repository/RssSourceImporter.ets', '1d8e2e57522bd1ce6073d4b67b3e351f9c772faad06b7256c0d0dfb0e521938b'],
+  ['entry/src/main/ets/data/repository/RssSourceImporter.ets', '014933536c490ba05f791422b9408b288a6532f97c1d239efe46d4573a3e1bdd'],
+  ['entry/src/main/ets/data/entities/RssSource.ets', 'adee434d929d696b3fdcf03167b5ba42daad877869e3bd85e81794872f1ac110'],
+  ['entry/src/main/ets/utils/StringExtensions.ets', 'cb9e2e59d5ae29aeb47287503773897b0b02e904a51bb866b3a70c749d9b55d4'],
+  ['entry/src/main/ets/utils/kt/KtText.ets', '05b469193656e4b65046a24143160b7877b553aec605ef3f220f99c7e7d815e3'],
+  ['entry/src/main/ets/utils/Charsets.ets', 'ee5aa622b47b5334dfb61e0b981701ec2e2d3816e31873ebe28e42eabbff287a'],
   ['entry/src/main/ets/data/repository/RssSourceJson.ets', '9705fa4c9e6ed74b4f051b3d326b428c7e9ce23cd068231264ad96936b1f88d4'],
 ];
 function sha256(text) {
@@ -29,6 +33,9 @@ const COPY_SET = [
   ['entry/src/main/ets/data/entities/RssSource.ets', 'entry/src/main/ets/data/entities/RssSource.ts'],
   ['entry/src/main/ets/data/dao/RssSourceDao.ets', 'entry/src/main/ets/data/dao/RssSourceDao.ts'],
   ['entry/src/main/ets/service/localBook/import/Models.ets', 'entry/src/main/ets/service/localBook/import/Models.ts'],
+  ['entry/src/main/ets/utils/StringExtensions.ets', 'entry/src/main/ets/utils/StringExtensions.ts'],
+  ['entry/src/main/ets/utils/Charsets.ets', 'entry/src/main/ets/utils/Charsets.ts'],
+  ['entry/src/main/ets/utils/kt/KtText.ets', 'entry/src/main/ets/utils/kt/KtText.ts'],
 ];
 
 function fail(message) {

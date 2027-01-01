@@ -10,11 +10,11 @@ import { md5Encode16 } from "../../utils/MD5Utils";
 import { compileRuleRegex } from "../../utils/JavaRegexCompat";
 import { hasMatch } from "../../utils/kt/KtRegex";
 import { FileDoc } from "../../service/localBook/import/Models";
+import { ConvertUtils } from "../../utils/ConvertExtensions";
 import { BookType } from "../../constant/BookType";
 import {
   distinctStrings,
   endsWithIgnoreCase,
-  formatFileSize,
   isBlank,
   matchesRegex,
   splitNotBlank,
@@ -244,7 +244,7 @@ export function upKind(book: Book): void {
     try {
       const size = FileDoc.fromFile(book.bookUrl).size;
       if (size > 0) {
-        kinds.push(formatFileSize(size));
+        kinds.push(ConvertUtils.formatFileSize(size));
       }
     } catch (error) {
       // ignore

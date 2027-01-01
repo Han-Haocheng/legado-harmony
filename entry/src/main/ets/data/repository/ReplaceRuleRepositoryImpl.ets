@@ -21,6 +21,8 @@ import { ReplaceRuleRepository } from './ReplaceRuleRepository';
  * 另：TextUtils.join(",", set) → 本地 joinGroups()；splitNotBlank(",") → 本地 splitGroups()
  *   （按逗号切、去空白、丢空项，与上游扩展一致）。
  */
+import { splitNotBlank } from '../../utils/StringExtensions';
+
 export class ReplaceRuleRepositoryImpl implements ReplaceRuleRepository {
   private readonly dao: ReplaceRuleDao;
 
@@ -268,13 +270,13 @@ export class ReplaceRuleRepositoryImpl implements ReplaceRuleRepository {
     return await this.dao.minOrder();
   }
 
-  /** 上游 String?.splitNotBlank(",") 的等价：按逗号切、去空白、丢空项 */
+  /** 上游 String?.splitNotBlank(",")：调用 utils/StringExtensions.ets#splitNotBlank（canonical），再收成 Set */
   private static splitGroups(group: string | null): Set<string> {
     const result: Set<string> = new Set<string>();
     if (group === null) return result;
-    for (const part of group.split(',')) {
-      const trimmed: string = part.trim();
-      if (trimmed.length > 0) result.add(trimmed);
+    const parts: string[] = splitNotBlank(group, ',');
+    for (let i: number = 0; i < parts.length; i++) {
+      result.add(parts[i]);
     }
     return result;
   }

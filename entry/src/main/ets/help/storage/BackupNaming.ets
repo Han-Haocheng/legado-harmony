@@ -8,7 +8,7 @@
  * 从 OhosHttpEngine.ets 抽出的既有先例）。抽取本身不改判定，只是把纯函数挪到可重放的边界。
  */
 
-import { normalizeFileName } from '../webdav/WebDavUtils';
+import { normalizeFileName } from '../../utils/StringExtensions';
 
 /** 上游 getNowZipFileName()：nowMillis 显式传入，便于按固定时间基准断言。 */
 export function backupZipFileName(deviceName: string, nowMillis: number): string {

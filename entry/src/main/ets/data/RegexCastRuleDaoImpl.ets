@@ -41,8 +41,13 @@ export class RegexCastRuleDaoImpl implements RegexCastRuleDao {
     }
   }
 
+  /**
+   * 上游 @Insert(onConflict = OnConflictStrategy.REPLACE) + @PrimaryKey(autoGenerate = true)：
+   * Room KSP 生成的插入语句把主键写成 `nullif(?, 0)`（id=0 落 NULL 由 SQLite 发号，非 0 原样落库），
+   * 返回新 rowid。不能把 0 直接写进 id 列：那会固定落 id=0，后续按 id=0 再 save 就顶掉同一行。
+   */
   async insert(rule: RegexCastRule): Promise<number> {
-    return RegexCastRuleDaoImpl.execRowId(this.store, "INSERT OR REPLACE INTO regex_cast_rules(id, name, pattern, useRegex, poolKind, poolId, itemId, voiceEffect, groupId, enabled, `order`, scope, excludeScope, createdAt, updatedAt) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", RegexCastRuleDaoImpl.valuesRegexCastRule(rule));
+    return RegexCastRuleDaoImpl.execRowId(this.store, "INSERT OR REPLACE INTO regex_cast_rules(id, name, pattern, useRegex, poolKind, poolId, itemId, voiceEffect, groupId, enabled, `order`, scope, excludeScope, createdAt, updatedAt) VALUES(nullif(?, 0),?,?,?,?,?,?,?,?,?,?,?,?,?,?)", RegexCastRuleDaoImpl.valuesRegexCastRule(rule));
   }
 
   async update(rule: RegexCastRule): Promise<void> {

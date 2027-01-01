@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "id": "domain-b5",
+  "title": "domain 批 5：B 档 5 件（AiTextFactory/CleanSelectedText/GenerateBookshelfAutoGroupPlan/ExportBookshelf/CacheBookChapters；上游 Kotlin 真身 golden + 产品 .ets 重放）",
+  "lang": "jvm",
+  "mode": "stages",
+  "layer": "logic",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/usecase/AiTextFactoryUseCase.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/usecase/CleanSelectedTextUseCase.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/usecase/GenerateBookshelfAutoGroupPlanUseCase.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/usecase/ExportBookshelfUseCase.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/usecase/CacheBookChaptersUseCase.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/usecase/AiToolAwareGenerationUseCase.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/usecase/BookshelfAutoGroupPlanParser.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/model/AiModels.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/model/BookshelfAutoGroup.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/model/BookshelfAutoGroupPromptText.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/model/ContentChunker.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/gateway/AiTextGateway.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/gateway/AiToolGateway.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/gateway/BookshelfAutoGroupGateway.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/gateway/BookshelfAutoGroupPromptGateway.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/gateway/BookCacheDownloadGateway.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/model/cache/CacheDownloadModels.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "上游 pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd。闭包 = 显式 17 文件（5 目标 usecase + AiToolAwareGenerationUseCase / BookshelfAutoGroupPlanParser / AiModels / BookshelfAutoGroup / BookshelfAutoGroupPromptText / ContentChunker / 5 个 gateway / CacheDownloadModels），由 prepare.mjs 从 pin commit 的 git blob 就位到 ${refs}/domain-b5/closure；Gson/JsonParser/JsonWriter 用 cases/_shared-stubs/gson，coroutines 调度用 cases/_shared-stubs/coroutines/Scheduler.kt，其余边界 stub（AiTaskManager/AiProfileGateway/AiArtifactGateway/Android Context/Uri/GSON bridge/FileUtils/MD5Utils/TranslationConstants/Flow）见 manual-extractions.json 与 stubs/。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "产品 sha 钉 + 上游闭包（pin commit 的 git blob）+ 产品 .ets→.ts 重放树 + 结构守卫",
+      "argv": [
+        "node",
+        "cases/domain-b5/src/prepare.mjs",
+        "--refs",
+        "${refs}"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "重放 8 场景（52 项：缓存请求 / 导出 JSON+URI+File / AiTextFactory execute+stream+start / CleanSelectedText execute+stream+start / 自动分组 preflight+generate+revise）",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/domain-b5/src/scenarios.ts"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（52/52 项、8/8 场景）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/domain-b5/golden.json",
+        "--actual",
+        "out/case/domain-b5/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "fidelityPct": 100,
+          "missingScenarios": 0,
+          "sameItems": 52,
+          "totalItems": 52
+        }
+      }
+    }
+  ],
+  "expected": {
+    "scenarios": 8,
+    "items": 52,
+    "note": "判据：verdict=PASS、fidelityPct=100、missingScenarios=0、totalItems=52；8 场景 / 52 项。"
+  }
+}
