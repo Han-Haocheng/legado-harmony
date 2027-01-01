@@ -51,6 +51,12 @@ extension BusClientTyped on BusClient {
   /// bookmark.list  params=limit:int?, cursor:string?  returns=object(items:Bookmark[],total,nextCursor)
   Future<Map<String, Object?>> bookmarkList({int? limit, String? cursor}) =>
       call("bookmark.list", <String, Object?>{'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// backup.export  params=  returns=object(cancelled,uri,fileName,bytes,writtenFiles,skippedEmptyFiles,unsupportedFiles)
+  Future<Map<String, Object?>> backupExport() =>
+      call("backup.export", const <String, Object?>{}).then((value) => BusClient.asMap(value));
+  /// backup.import  params=  returns=object(cancelled,format,files,skipped,unsupportedFiles,counts,version,exportedAt)
+  Future<Map<String, Object?>> backupImport() =>
+      call("backup.import", const <String, Object?>{}).then((value) => BusClient.asMap(value));
   /// remoteServer.list  params=limit:int?, cursor:string?  returns=object(items:Server[],total,nextCursor)
   Future<Map<String, Object?>> remoteServerList({int? limit, String? cursor}) =>
       call("remoteServer.list", <String, Object?>{'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
@@ -60,6 +66,12 @@ extension BusClientTyped on BusClient {
   /// remoteServer.delete  params=server:object  returns=object(removed)
   Future<Map<String, Object?>> remoteServerDelete({Map<String, Object?>? server}) =>
       call("remoteServer.delete", <String, Object?>{'server': server}).then((value) => BusClient.asMap(value));
+  /// book.importLocal  params=uris:string[]?  returns=Book[]
+  Future<List<Map<String, Object?>>> bookImportLocal({List<String>? uris}) =>
+      call("book.importLocal", <String, Object?>{'uris': uris}).then((value) => BusClient.asMapList(value));
+  /// book.export  params=bookUrl:string, format:string, uri:string?  returns=object(cancelled,uri,fileName,format,bytes)
+  Future<Map<String, Object?>> bookExport({String? bookUrl, String? format, String? uri}) =>
+      call("book.export", <String, Object?>{'bookUrl': bookUrl, 'format': format, 'uri': uri}).then((value) => BusClient.asMap(value));
   /// bus.ping  params=  returns=object(pong,ts)
   Future<Map<String, Object?>> busPing() =>
       call("bus.ping", const <String, Object?>{}).then((value) => BusClient.asMap(value));
@@ -144,6 +156,9 @@ extension BusClientTyped on BusClient {
   /// multitts.inspect  params=filePath:string  returns=object(sources,unsupported,fatalCodes,skippedExisting,speakerCount,unmappedVars)
   Future<Map<String, Object?>> multittsInspect({String? filePath}) =>
       call("multitts.inspect", <String, Object?>{'filePath': filePath}).then((value) => BusClient.asMap(value));
+  /// multitts.import  params=filePath:string  returns=object(inserted,skippedExisting,speakerCount,unsupported,unmappedVars)
+  Future<Map<String, Object?>> multittsImport({String? filePath}) =>
+      call("multitts.import", <String, Object?>{'filePath': filePath}).then((value) => BusClient.asMap(value));
   /// audio.playlist.get  params=bookUrl:string  returns=object(chapters,urls)
   Future<Map<String, Object?>> audioPlaylistGet({String? bookUrl}) =>
       call("audio.playlist.get", <String, Object?>{'bookUrl': bookUrl}).then((value) => BusClient.asMap(value));
@@ -318,6 +333,9 @@ extension BusClientTyped on BusClient {
   /// search.book.run  params=keyword:string, page:int?, scope:string[]?  returns=object(runId)
   Future<Map<String, Object?>> searchBookRun({String? keyword, int? page, List<String>? scope}) =>
       call("search.book.run", <String, Object?>{'keyword': keyword, 'page': page, 'scope': scope}).then((value) => BusClient.asMap(value));
+  /// search.book.addShelf  params=book:object  returns=object(bookUrl,added,status)
+  Future<Map<String, Object?>> searchBookAddShelf({Map<String, Object?>? book}) =>
+      call("search.book.addShelf", <String, Object?>{'book': book}).then((value) => BusClient.asMap(value));
   /// searchContent.run  params=bookUrl:string, keyword:string  returns=SearchHit[]
   Future<List<Map<String, Object?>>> searchContentRun({String? bookUrl, String? keyword}) =>
       call("searchContent.run", <String, Object?>{'bookUrl': bookUrl, 'keyword': keyword}).then((value) => BusClient.asMapList(value));
