@@ -1,7 +1,7 @@
 // reader_page.dart —— 文本阅读器（issue #540 B2 批一 + 批二；命名路由 /reader，参数 = bookUrl 字符串）。
 //
 // 批一（已并 #547）：进度恢复 / 目录 / 章节导航 / 章节粒度进度上行 / 样式消费 / reader.progress 事件读数。
-// 批二（本提交）：页级分页引擎 + 页级进度真实上报（还批一页级三参欠账）：
+// 批二（已并 #574）：页级分页引擎 + 页级进度真实上报（还批一页级三参欠账）：
 //   - 方案 a 纯 Dart 自绘分页（3c 探针证据与选择理由见 PR 正文）：TextPainter 按 viewport 高度
 //     逐段测量、行级二分切片、贪心装页；翻页 = 左右 swipe + 点击左右缘；页码指示 + 读数行。
 //   - style.get 22 字段参与排版：fontSize/lineHeight(倍数)/letterSpacing(fp 绝对字距)/
@@ -13,6 +13,10 @@
 // 数据化句柄：readerChapterBanner / readerPageReadout / readerStyleReadout / readerPageView /
 //   readerPageIndicator / btnReaderPrev / btnReaderNext / btnReaderToc / readerTocSheet /
 //   readerTocItem<i>（设备点检断言面；分页正确性断言归 gate 批）。
+// 批三（本提交，#527）：阅读器样式调节面板（btnReaderStyle 进入 → reader.style.get 初值 →
+//   面板只把改动字段组成 patch → reader.style.set → 回包全量写回 _style，布局键变化触发重排；
+//   句柄：readerStylePanel / style* 控件 / btnReaderStyleApply / readerStylePanelReadout /
+//   readerStylePanelError / readerStyleReadout（含 persisted 读数））。
 // boot 门沿用 B1 口径：app.bootstrap.status ready 之前不调任何其它能力（BusHub.ensureConnected）。
 
 import 'dart:async';
@@ -37,20 +41,34 @@ class _TocEntry {
   final bool isVolume;
 }
 
-/// 排版投影（reader.style.get 消费面；语义证据 .tmp-work/refs/b2-design.md §3）。
+/// 排版投影（reader.style.get / reader.style.set 同一出参形状；22 字段全量）。
+/// 字段口径以归属契约 entry/src/main/ets/bridge/methods/ReaderMethods.ets:152-178 为准：
+/// textBold 是 number（上游字重 0 常规 / 1 粗体 / 2 细体 / 100..900 直取），不是布尔；
+/// lineHeight 是 lineSpacingExtra / 10 的别名；showChapterTitle 是 titleMode != 2 的别名。
+/// 写路径只用可写别名：lineHeight（不写 lineSpacingExtra）、showChapterTitle（不写 titleMode）。
 class _ReaderStyle {
-  const _ReaderStyle({
+  _ReaderStyle({
     this.styleSelect = 0,
-    this.fontSize = 18,
+    this.shareLayout = false,
+    this.name = '',
+    this.fontSize = 20,
     this.lineHeight = 1.2,
     this.pagePadding = 16,
     this.showChapterTitle = true,
-    this.textColor = '',
-    this.textColorNight = '',
-    this.textBold = false,
+    this.textColor = '#3E3D3B',
+    this.textColorNight = '#ADADAD',
+    this.textFont = '',
+    this.titleFont = '',
+    this.textBold = 500,
     this.textItalic = false,
     this.letterSpacing = 0.1,
-    this.paragraphSpacing = 0,
+    this.lineSpacingExtra = 12,
+    this.paragraphSpacing = 2,
+    this.headerFontSize = 12,
+    this.footerFontSize = 12,
+    this.titleMode = 0,
+    this.pageAnim = 0,
+    this.pageAnimSpeed = 2,
     this.theme = 0,
   });
 
@@ -61,41 +79,158 @@ class _ReaderStyle {
         (map[key] is num) ? (map[key]! as num).toDouble() : fallback;
     bool asBool(String key, bool fallback) =>
         (map[key] is bool) ? map[key]! as bool : fallback;
-    String asText(String key) => (map[key] is String) ? map[key]! as String : '';
+    String asText(String key, String fallback) =>
+        (map[key] is String) ? map[key]! as String : fallback;
     return _ReaderStyle(
       styleSelect: asInt('styleSelect', 0),
-      fontSize: asInt('fontSize', 18),
+      shareLayout: asBool('shareLayout', false),
+      name: asText('name', ''),
+      fontSize: asInt('fontSize', 20),
       lineHeight: asDouble('lineHeight', 1.2),
       pagePadding: asInt('pagePadding', 16),
       showChapterTitle: asBool('showChapterTitle', true),
-      textColor: asText('textColor'),
-      textColorNight: asText('textColorNight'),
-      textBold: asBool('textBold', false),
+      textColor: asText('textColor', '#3E3D3B'),
+      textColorNight: asText('textColorNight', '#ADADAD'),
+      textFont: asText('textFont', ''),
+      titleFont: asText('titleFont', ''),
+      textBold: asInt('textBold', 500),
       textItalic: asBool('textItalic', false),
       letterSpacing: asDouble('letterSpacing', 0.1),
-      paragraphSpacing: asDouble('paragraphSpacing', 0),
+      lineSpacingExtra: asDouble('lineSpacingExtra', 12),
+      paragraphSpacing: asDouble('paragraphSpacing', 2),
+      headerFontSize: asInt('headerFontSize', 12),
+      footerFontSize: asInt('footerFontSize', 12),
+      titleMode: asInt('titleMode', 0),
+      pageAnim: asInt('pageAnim', 0),
+      pageAnimSpeed: asInt('pageAnimSpeed', 2),
       theme: asInt('theme', 0),
     );
   }
 
-  final int styleSelect;
-  final int fontSize;
-  final double lineHeight;
-  final int pagePadding;
-  final bool showChapterTitle;
-  final String textColor;
-  final String textColorNight;
-  final bool textBold;
-  final bool textItalic;
-  final double letterSpacing;
-  final double paragraphSpacing;
-  final int theme;
+  // 只读上下文（不在 STYLE_WRITABLE 里，patch 永不上送）。
+  int styleSelect;
+  bool shareLayout;
+  // 可写字段（reader.style.set 部分补丁面；面板草稿与回包共形）。
+  String name;
+  int fontSize;
+  double lineHeight;
+  int pagePadding;
+  bool showChapterTitle;
+  String textColor;
+  String textColorNight;
+  String textFont;
+  String titleFont;
+  int textBold;
+  bool textItalic;
+  double letterSpacing;
+  double lineSpacingExtra;
+  double paragraphSpacing;
+  int headerFontSize;
+  int footerFontSize;
+  int titleMode;
+  int pageAnim;
+  int pageAnimSpeed;
+  int theme;
 
   /// theme=ReadTheme：0=LIGHT / 1=DARK / 2=EYE（Constants.ets:16-20）；1 走夜间色，0/2 白天色。
   bool get isNight => theme == 1;
 
   /// 段距（逻辑 px）= 行高 px × paragraphSpacing / 10（ReaderParagraphStyleFactory.ets:154-155 同式）。
   double paragraphGap() => fontSize * lineHeight * paragraphSpacing / 10;
+
+  /// 上游 resolveWeight()：1 粗体→900 / 2 细体→300 / 100..900 直取 / 其余常规 400。
+  int get resolvedTextWeight {
+    if (textBold == 1) {
+      return 900;
+    }
+    if (textBold == 2) {
+      return 300;
+    }
+    if (textBold >= 100 && textBold <= 900) {
+      return textBold;
+    }
+    return 400;
+  }
+
+  /// 只把有改动的字段组成 reader.style.set 的 patch（部分补丁，未改字段不上送）。
+  Map<String, Object?> patchAgainst(_ReaderStyle base) {
+    final Map<String, Object?> patch = <String, Object?>{};
+    if (name != base.name) {
+      patch['name'] = name;
+    }
+    if (fontSize != base.fontSize) {
+      patch['fontSize'] = fontSize;
+    }
+    if ((lineHeight - base.lineHeight).abs() > 1e-9) {
+      patch['lineHeight'] = lineHeight;
+    }
+    if (pagePadding != base.pagePadding) {
+      patch['pagePadding'] = pagePadding;
+    }
+    if (showChapterTitle != base.showChapterTitle) {
+      patch['showChapterTitle'] = showChapterTitle;
+    }
+    if (textColor != base.textColor) {
+      patch['textColor'] = textColor;
+    }
+    if (textColorNight != base.textColorNight) {
+      patch['textColorNight'] = textColorNight;
+    }
+    if (textFont != base.textFont) {
+      patch['textFont'] = textFont;
+    }
+    if (titleFont != base.titleFont) {
+      patch['titleFont'] = titleFont;
+    }
+    if (textBold != base.textBold) {
+      patch['textBold'] = textBold;
+    }
+    if (textItalic != base.textItalic) {
+      patch['textItalic'] = textItalic;
+    }
+    if ((letterSpacing - base.letterSpacing).abs() > 1e-9) {
+      patch['letterSpacing'] = letterSpacing;
+    }
+    if ((paragraphSpacing - base.paragraphSpacing).abs() > 1e-9) {
+      patch['paragraphSpacing'] = paragraphSpacing;
+    }
+    if (headerFontSize != base.headerFontSize) {
+      patch['headerFontSize'] = headerFontSize;
+    }
+    if (footerFontSize != base.footerFontSize) {
+      patch['footerFontSize'] = footerFontSize;
+    }
+    if (pageAnim != base.pageAnim) {
+      patch['pageAnim'] = pageAnim;
+    }
+    if (pageAnimSpeed != base.pageAnimSpeed) {
+      patch['pageAnimSpeed'] = pageAnimSpeed;
+    }
+    if (theme != base.theme) {
+      patch['theme'] = theme;
+    }
+    return patch;
+  }
+}
+
+/// 字重数字（100..900）→ Flutter FontWeight（w100..w900）。
+FontWeight _fontWeightOf(int weight) {
+  int index = (weight / 100).round() - 1;
+  if (index < 0) {
+    index = 0;
+  }
+  if (index > 8) {
+    index = 8;
+  }
+  return FontWeight.values[index];
+}
+
+/// reader.style.set 回包与提交 patch 对账（number 按数值比较；persisted 读数判据）。
+bool _styleValueEquals(Object? left, Object? right) {
+  if (left is num && right is num) {
+    return (left.toDouble() - right.toDouble()).abs() < 1e-9;
+  }
+  return left == right;
 }
 
 /// 分页装订单元：一段正文切片（通常是排版后的一行）或标题行或段间距。
@@ -286,7 +421,10 @@ class _ReaderPageState extends State<ReaderPage> {
 
   Map<String, Object?>? _content;
   List<_TocEntry> _toc = const <_TocEntry>[];
-  _ReaderStyle _style = const _ReaderStyle();
+  _ReaderStyle _style = _ReaderStyle();
+  // 批三样式调节：reader.style.set 回包与提交 patch 对账结果（persisted 读数判据）与错误提示。
+  bool _stylePersisted = false;
+  String _styleError = '';
 
   // 分页状态（批二）：pages 与页指针；_pagesKey 记录当前有效排页的布局键（变更即重排）。
   List<_PagedPage> _pages = const <_PagedPage>[];
@@ -569,7 +707,7 @@ class _ReaderPageState extends State<ReaderPage> {
       height: _style.lineHeight,
       letterSpacing: _style.letterSpacing,
       color: parsed,
-      fontWeight: _style.textBold ? FontWeight.bold : null,
+      fontWeight: _fontWeightOf(_style.resolvedTextWeight),
       fontStyle: _style.textItalic ? FontStyle.italic : null,
     );
   }
@@ -698,10 +836,16 @@ class _ReaderPageState extends State<ReaderPage> {
         ' skip=$_skippedVolume up=$_lastUpPersisted pub=$_lastUpPublished'
         ' exit=$_exitUpFired ev=$_progressEvents';
     final String styleReadout = 'style=${_style.styleSelect} fs=${_style.fontSize}'
-        ' lh=${_style.lineHeight} ls=${_style.letterSpacing}'
-        ' ps=${_style.paragraphSpacing} pad=${_style.pagePadding}'
-        ' theme=${_style.theme} bold=${_style.textBold}'
-        ' italic=${_style.textItalic} sct=${_style.showChapterTitle}';
+        ' lh=${_style.lineHeight} lse=${_style.lineSpacingExtra}'
+        ' ls=${_style.letterSpacing} ps=${_style.paragraphSpacing}'
+        ' pad=${_style.pagePadding} theme=${_style.theme}'
+        ' bold=${_style.textBold} italic=${_style.textItalic}'
+        ' sct=${_style.showChapterTitle} tm=${_style.titleMode}'
+        ' hfs=${_style.headerFontSize} ffs=${_style.footerFontSize}'
+        ' anim=${_style.pageAnim} speed=${_style.pageAnimSpeed}'
+        ' name=${_style.name} tcol=${_style.textColor}'
+        ' tnight=${_style.textColorNight} tfont=${_style.textFont}'
+        ' titleFont=${_style.titleFont} persisted=$_stylePersisted';
     return Scaffold(
       appBar: AppBar(
         title: Text(title.isEmpty ? '阅读器' : title),
@@ -711,6 +855,12 @@ class _ReaderPageState extends State<ReaderPage> {
             icon: const Icon(Icons.menu_book_outlined),
             tooltip: '目录（reader.chapters.list）',
             onPressed: () => unawaited(_openToc()),
+          ),
+          IconButton(
+            key: const Key('btnReaderStyle'),
+            icon: const Icon(Icons.tune),
+            tooltip: '样式调节（reader.style.get/set）',
+            onPressed: () => unawaited(_openStylePanel()),
           ),
         ],
       ),
@@ -800,6 +950,13 @@ class _ReaderPageState extends State<ReaderPage> {
               Text(styleReadout,
                   key: const Key('readerStyleReadout'),
                   style: Theme.of(context).textTheme.bodySmall),
+              if (_styleError.isNotEmpty)
+                Text(_styleError,
+                    key: const Key('readerStyleError'),
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodySmall
+                        ?.copyWith(color: Theme.of(context).colorScheme.error)),
               Row(
                 children: <Widget>[
                   Expanded(
@@ -834,6 +991,75 @@ class _ReaderPageState extends State<ReaderPage> {
         ),
       ),
     );
+  }
+
+  /// 样式调节面板入口（批三）：进入面板前先 reader.style.get 取全量初值（改前先 get 一次）。
+  Future<void> _openStylePanel() async {
+    final BusClient bus = BusHub.instance.client;
+    Map<String, Object?>? initial;
+    try {
+      initial = await bus.readerStyleGet();
+    } on BusException catch (error) {
+      if (mounted) {
+        setState(() {
+          _styleError = '样式读取失败：${error.arktsCode} · ${error.message}';
+        });
+      }
+      return;
+    }
+    if (!mounted) {
+      return;
+    }
+    final Map<String, Object?> style = initial;
+    setState(() {
+      _styleError = '';
+    });
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (BuildContext sheetContext) {
+        return _ReaderStylePanel(
+          initialStyle: style,
+          onApply: _applyStylePatch,
+        );
+      },
+    );
+  }
+
+  /// reader.style.set：只上送改动字段（面板 patch）；回包与 get 同形全量，
+  /// 写回本地 _style（布局键变化由 _ensurePages 自动触发重排）并刷新 persisted 读数。
+  Future<Map<String, Object?>> _applyStylePatch(Map<String, Object?> patch) async {
+    final BusClient bus = BusHub.instance.client;
+    try {
+      final Map<String, Object?> result = await bus.readerStyleSet(patch: patch);
+      final bool matched = _stylePatchMatches(result, patch);
+      if (mounted) {
+        setState(() {
+          _style = _ReaderStyle.fromMap(result);
+          _stylePersisted = matched;
+          _styleError = matched ? '' : '样式回包与提交补丁不一致';
+        });
+      }
+      return result;
+    } on BusException catch (error) {
+      if (mounted) {
+        setState(() {
+          _stylePersisted = false;
+          _styleError = '样式写入失败：${error.arktsCode} · ${error.message}';
+        });
+      }
+      rethrow;
+    }
+  }
+
+  bool _stylePatchMatches(Map<String, Object?> result, Map<String, Object?> patch) {
+    for (final MapEntry<String, Object?> entry in patch.entries) {
+      if (!result.containsKey(entry.key) ||
+          !_styleValueEquals(result[entry.key], entry.value)) {
+        return false;
+      }
+    }
+    return true;
   }
 
   /// 目录抽屉（chapters.list 全量懒加载；当前章高亮；卷章=不可跳 header 行）。
@@ -895,6 +1121,637 @@ class _ReaderPageState extends State<ReaderPage> {
               ],
             );
           },
+        );
+      },
+    );
+  }
+}
+
+// ── 批三：样式调节面板（reader.style.get/set）──────────────────────────────
+
+/// 翻页动画 pageAnim 取值（上游 constant/PageAnim.kt 顺序，同 view/SettingsSheet.ets:68-78）。
+const Map<int, String> _kPageAnimLabels = <int, String>{
+  0: '覆盖',
+  1: '滑动',
+  2: '仿真',
+  3: '滚动',
+  4: '淡入淡出',
+  5: '无动画',
+  6: 'iOS 卷曲',
+  7: '谷歌卷曲',
+  8: '视差',
+};
+
+/// 翻页动画速度挡位（ReadBookConfig.ets:189-191 注释：0 极速240ms … 3 优雅540ms）。
+const Map<int, String> _kPageAnimSpeedLabels = <int, String>{
+  0: '极速',
+  1: '快速',
+  2: '适中',
+  3: '优雅',
+};
+
+/// 正文字重档位（view/SettingsSheet.ets:61-63 TEXT_WEIGHT_VALUES：2 细体 / 0 常规 / 500 中粗 / 1 粗体）。
+const List<int> _kTextWeightValues = <int>[2, 0, 500, 1];
+
+/// 主题三态（Constants.ets:16-20 ReadTheme）：0 亮 / 1 暗 / 2 护眼。
+const List<int> _kThemeValues = <int>[0, 1, 2];
+const Map<int, String> _kThemeLabels = <int, String>{0: '浅色', 1: '深色', 2: '护眼'};
+
+String _textWeightLabel(int value) {
+  switch (value) {
+    case 2:
+      return '细体';
+    case 0:
+      return '常规';
+    case 500:
+      return '中粗';
+    case 1:
+      return '粗体';
+    default:
+      return '$value';
+  }
+}
+
+/// 样式调节面板（批三）：消费 reader.style.get/set。
+/// 初值 = 进入面板时父页 reader.style.get 全量回包；面板内仅持编辑草稿（_draft）与
+/// 基线（_baseline），「应用」只把有改动字段组成 patch 交给父页 reader.style.set，
+/// 父页以回包全量刷新 _style（排版布局键变化自动触发 _ensurePages 重排）。
+class _ReaderStylePanel extends StatefulWidget {
+  const _ReaderStylePanel({
+    required this.initialStyle,
+    required this.onApply,
+  });
+
+  final Map<String, Object?> initialStyle;
+  final Future<Map<String, Object?>> Function(Map<String, Object?> patch) onApply;
+
+  @override
+  State<_ReaderStylePanel> createState() => _ReaderStylePanelState();
+}
+
+class _ReaderStylePanelState extends State<_ReaderStylePanel> {
+  late _ReaderStyle _draft;
+  late _ReaderStyle _baseline;
+  late final TextEditingController _nameController;
+  late final TextEditingController _textColorController;
+  late final TextEditingController _textColorNightController;
+  late final TextEditingController _textFontController;
+  late final TextEditingController _titleFontController;
+  bool _busy = false;
+  String _errorText = '';
+  String _resultText = '';
+
+  static final RegExp _hexColorPattern = RegExp(r'^#[0-9a-fA-F]{6}$');
+
+  @override
+  void initState() {
+    super.initState();
+    _baseline = _ReaderStyle.fromMap(widget.initialStyle);
+    _draft = _ReaderStyle.fromMap(widget.initialStyle);
+    _nameController = TextEditingController(text: _draft.name);
+    _textColorController = TextEditingController(text: _draft.textColor);
+    _textColorNightController = TextEditingController(text: _draft.textColorNight);
+    _textFontController = TextEditingController(text: _draft.textFont);
+    _titleFontController = TextEditingController(text: _draft.titleFont);
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _textColorController.dispose();
+    _textColorNightController.dispose();
+    _textFontController.dispose();
+    _titleFontController.dispose();
+    super.dispose();
+  }
+
+  String get _draftReadout => 'draft fs=${_draft.fontSize} lh=${_draft.lineHeight}'
+      ' ps=${_draft.paragraphSpacing} ls=${_draft.letterSpacing}'
+      ' pad=${_draft.pagePadding} theme=${_draft.theme}'
+      ' bold=${_draft.textBold} italic=${_draft.textItalic}'
+      ' sct=${_draft.showChapterTitle} hfs=${_draft.headerFontSize}'
+      ' ffs=${_draft.footerFontSize} anim=${_draft.pageAnim}'
+      ' speed=${_draft.pageAnimSpeed} name=${_draft.name}'
+      ' tcol=${_draft.textColor} tnight=${_draft.textColorNight}'
+      ' tfont=${_draft.textFont} titleFont=${_draft.titleFont}';
+
+  void _setControllerText(TextEditingController controller, String text) {
+    if (controller.text == text) {
+      return;
+    }
+    controller.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+  }
+
+  void _syncFieldsFromDraft() {
+    _setControllerText(_nameController, _draft.name);
+    _setControllerText(_textColorController, _draft.textColor);
+    _setControllerText(_textColorNightController, _draft.textColorNight);
+    _setControllerText(_textFontController, _draft.textFont);
+    _setControllerText(_titleFontController, _draft.titleFont);
+  }
+
+  Future<void> _apply() async {
+    setState(() {
+      _draft.textColor = _draft.textColor.trim();
+      _draft.textColorNight = _draft.textColorNight.trim();
+    });
+    _syncFieldsFromDraft();
+    if (_draft.textColor != _baseline.textColor &&
+        !_hexColorPattern.hasMatch(_draft.textColor)) {
+      setState(() {
+        _errorText = 'textColor 须为 #RRGGBB 格式（收到：${_draft.textColor}）';
+        _resultText = '';
+      });
+      return;
+    }
+    if (_draft.textColorNight != _baseline.textColorNight &&
+        !_hexColorPattern.hasMatch(_draft.textColorNight)) {
+      setState(() {
+        _errorText = 'textColorNight 须为 #RRGGBB 格式（收到：${_draft.textColorNight}）';
+        _resultText = '';
+      });
+      return;
+    }
+    final Map<String, Object?> patch = _draft.patchAgainst(_baseline);
+    if (patch.isEmpty) {
+      setState(() {
+        _errorText = '没有改动的字段，空 patch 不上送';
+        _resultText = '';
+      });
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _errorText = '';
+      _resultText = '';
+    });
+    try {
+      final Map<String, Object?> result = await widget.onApply(patch);
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _busy = false;
+        _baseline = _ReaderStyle.fromMap(result);
+        _draft = _ReaderStyle.fromMap(result);
+        _resultText = '已应用：${patch.keys.join(', ')}';
+      });
+      _syncFieldsFromDraft();
+    } on BusException catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _busy = false;
+        _errorText = '写入失败：${error.arktsCode} · ${error.message}';
+      });
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _busy = false;
+        _errorText = '写入失败：$error';
+      });
+    }
+  }
+
+  Widget _sectionTitle(BuildContext context, String text) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 12, bottom: 4),
+      child: Text(text, style: Theme.of(context).textTheme.titleSmall),
+    );
+  }
+
+  Widget _sliderTile(
+    BuildContext context, {
+    required Key key,
+    required String label,
+    required String valueText,
+    required double value,
+    required double min,
+    required double max,
+    required int divisions,
+    required ValueChanged<double> onChanged,
+  }) {
+    final ThemeData theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            Expanded(child: Text(label, style: theme.textTheme.labelLarge)),
+            Text(valueText, style: theme.textTheme.bodyMedium),
+          ],
+        ),
+        Slider(
+          key: key,
+          value: value.clamp(min, max).toDouble(),
+          min: min,
+          max: max,
+          divisions: divisions,
+          label: valueText,
+          onChanged: onChanged,
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final double bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.85,
+      maxChildSize: 0.95,
+      builder: (BuildContext sheetInner, ScrollController controller) {
+        final ThemeData sheetTheme = Theme.of(sheetInner);
+        final List<DropdownMenuItem<int>> animItems = _kPageAnimLabels.entries
+            .map((MapEntry<int, String> entry) => DropdownMenuItem<int>(
+                  value: entry.key,
+                  child: Text('${entry.key} · ${entry.value}'),
+                ))
+            .toList();
+        if (!_kPageAnimLabels.containsKey(_draft.pageAnim)) {
+          animItems.add(DropdownMenuItem<int>(
+            value: _draft.pageAnim,
+            child: Text('${_draft.pageAnim} · 未知'),
+          ));
+        }
+        return Padding(
+          padding: EdgeInsets.only(bottom: bottomInset),
+          child: Column(
+            key: const Key('readerStylePanel'),
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text('样式调节', style: sheetTheme.textTheme.titleMedium),
+                    ),
+                    Text('styleSelect=${_draft.styleSelect}',
+                        style: sheetTheme.textTheme.bodySmall),
+                  ],
+                ),
+              ),
+              const Divider(height: 1),
+              Expanded(
+                child: ListView(
+                  controller: controller,
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                  children: <Widget>[
+                    _sliderTile(
+                      sheetInner,
+                      key: const Key('styleFontSizeSlider'),
+                      label: '字号 fontSize',
+                      valueText: '${_draft.fontSize}',
+                      value: _draft.fontSize.toDouble(),
+                      min: 12,
+                      max: 40,
+                      divisions: 28,
+                      onChanged: (double value) {
+                        setState(() {
+                          _draft.fontSize = value.round();
+                        });
+                      },
+                    ),
+                    _sliderTile(
+                      sheetInner,
+                      key: const Key('styleLineHeightSlider'),
+                      label: '行距 lineHeight',
+                      valueText: _draft.lineHeight.toStringAsFixed(1),
+                      value: _draft.lineHeight,
+                      min: 1.0,
+                      max: 3.0,
+                      divisions: 20,
+                      onChanged: (double value) {
+                        setState(() {
+                          _draft.lineHeight = (value * 10).round() / 10;
+                        });
+                      },
+                    ),
+                    _sliderTile(
+                      sheetInner,
+                      key: const Key('styleParagraphSpacingSlider'),
+                      label: '段距 paragraphSpacing',
+                      valueText: _draft.paragraphSpacing.toStringAsFixed(1),
+                      value: _draft.paragraphSpacing,
+                      min: 0,
+                      max: 10,
+                      divisions: 20,
+                      onChanged: (double value) {
+                        setState(() {
+                          _draft.paragraphSpacing = (value * 2).round() / 2;
+                        });
+                      },
+                    ),
+                    _sliderTile(
+                      sheetInner,
+                      key: const Key('styleLetterSpacingSlider'),
+                      label: '字距 letterSpacing',
+                      valueText: _draft.letterSpacing.toStringAsFixed(1),
+                      value: _draft.letterSpacing,
+                      min: 0,
+                      max: 2,
+                      divisions: 20,
+                      onChanged: (double value) {
+                        setState(() {
+                          _draft.letterSpacing = (value * 10).round() / 10;
+                        });
+                      },
+                    ),
+                    _sliderTile(
+                      sheetInner,
+                      key: const Key('stylePagePaddingSlider'),
+                      label: '页边距 pagePadding',
+                      valueText: '${_draft.pagePadding}',
+                      value: _draft.pagePadding.toDouble(),
+                      min: 0,
+                      max: 64,
+                      divisions: 64,
+                      onChanged: (double value) {
+                        setState(() {
+                          _draft.pagePadding = value.round();
+                        });
+                      },
+                    ),
+                    _sectionTitle(sheetInner, '主题 theme'),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: _kThemeValues.map((int value) {
+                        return ChoiceChip(
+                          key: Key('styleTheme$value'),
+                          label: Text(_kThemeLabels[value] ?? '$value'),
+                          selected: _draft.theme == value,
+                          onSelected: (bool selected) {
+                            if (!selected) {
+                              return;
+                            }
+                            setState(() {
+                              _draft.theme = value;
+                            });
+                          },
+                        );
+                      }).toList(),
+                    ),
+                    _sectionTitle(sheetInner, '加粗 textBold（当前 ${_draft.textBold}）'),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: _kTextWeightValues.map((int value) {
+                        return ChoiceChip(
+                          key: Key('styleTextBold$value'),
+                          label: Text(_textWeightLabel(value)),
+                          selected: _draft.textBold == value,
+                          onSelected: (bool selected) {
+                            if (!selected) {
+                              return;
+                            }
+                            setState(() {
+                              _draft.textBold = value;
+                            });
+                          },
+                        );
+                      }).toList(),
+                    ),
+                    SwitchListTile(
+                      key: const Key('styleTextItalicSwitch'),
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('斜体 textItalic'),
+                      value: _draft.textItalic,
+                      onChanged: (bool value) {
+                        setState(() {
+                          _draft.textItalic = value;
+                        });
+                      },
+                    ),
+                    _sliderTile(
+                      sheetInner,
+                      key: const Key('styleHeaderFontSizeSlider'),
+                      label: '页眉字号 headerFontSize',
+                      valueText: '${_draft.headerFontSize}',
+                      value: _draft.headerFontSize.toDouble(),
+                      min: 6,
+                      max: 32,
+                      divisions: 26,
+                      onChanged: (double value) {
+                        setState(() {
+                          _draft.headerFontSize = value.round();
+                        });
+                      },
+                    ),
+                    _sliderTile(
+                      sheetInner,
+                      key: const Key('styleFooterFontSizeSlider'),
+                      label: '页脚字号 footerFontSize',
+                      valueText: '${_draft.footerFontSize}',
+                      value: _draft.footerFontSize.toDouble(),
+                      min: 6,
+                      max: 32,
+                      divisions: 26,
+                      onChanged: (double value) {
+                        setState(() {
+                          _draft.footerFontSize = value.round();
+                        });
+                      },
+                    ),
+                    SwitchListTile(
+                      key: const Key('styleShowChapterTitleSwitch'),
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('章节标题 showChapterTitle'),
+                      value: _draft.showChapterTitle,
+                      onChanged: (bool value) {
+                        setState(() {
+                          _draft.showChapterTitle = value;
+                        });
+                      },
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
+                        children: <Widget>[
+                          Text('翻页动画 pageAnim',
+                              style: sheetTheme.textTheme.labelLarge),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: DropdownButton<int>(
+                              key: const Key('stylePageAnimDropdown'),
+                              value: _draft.pageAnim,
+                              isExpanded: true,
+                              items: animItems,
+                              onChanged: (int? value) {
+                                if (value == null) {
+                                  return;
+                                }
+                                setState(() {
+                                  _draft.pageAnim = value;
+                                });
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    _sectionTitle(sheetInner, '动画速度 pageAnimSpeed'),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: _kPageAnimSpeedLabels.entries
+                          .map((MapEntry<int, String> entry) => ChoiceChip(
+                                key: Key('stylePageAnimSpeed${entry.key}'),
+                                label: Text('${entry.key} · ${entry.value}'),
+                                selected: _draft.pageAnimSpeed == entry.key,
+                                onSelected: (bool selected) {
+                                  if (!selected) {
+                                    return;
+                                  }
+                                  setState(() {
+                                    _draft.pageAnimSpeed = entry.key;
+                                  });
+                                },
+                              ))
+                          .toList(),
+                    ),
+                    _sectionTitle(sheetInner, '文本与颜色（可选，hex 须 #RRGGBB）'),
+                    TextField(
+                      key: const Key('styleNameField'),
+                      controller: _nameController,
+                      decoration: const InputDecoration(
+                        labelText: '样式名 name',
+                        isDense: true,
+                      ),
+                      onChanged: (String value) {
+                        setState(() {
+                          _draft.name = value;
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      key: const Key('styleTextColorField'),
+                      controller: _textColorController,
+                      decoration: const InputDecoration(
+                        labelText: '正文颜色 textColor（#RRGGBB）',
+                        isDense: true,
+                      ),
+                      onChanged: (String value) {
+                        setState(() {
+                          _draft.textColor = value;
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      key: const Key('styleTextColorNightField'),
+                      controller: _textColorNightController,
+                      decoration: const InputDecoration(
+                        labelText: '夜间正文颜色 textColorNight（#RRGGBB）',
+                        isDense: true,
+                      ),
+                      onChanged: (String value) {
+                        setState(() {
+                          _draft.textColorNight = value;
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      key: const Key('styleTextFontField'),
+                      controller: _textFontController,
+                      decoration: const InputDecoration(
+                        labelText: '正文字体 textFont',
+                        isDense: true,
+                      ),
+                      onChanged: (String value) {
+                        setState(() {
+                          _draft.textFont = value;
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      key: const Key('styleTitleFontField'),
+                      controller: _titleFontController,
+                      decoration: const InputDecoration(
+                        labelText: '标题字体 titleFont',
+                        isDense: true,
+                      ),
+                      onChanged: (String value) {
+                        setState(() {
+                          _draft.titleFont = value;
+                        });
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 1),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      _draftReadout,
+                      key: const Key('readerStylePanelReadout'),
+                      style: sheetTheme.textTheme.bodySmall,
+                    ),
+                    if (_errorText.isNotEmpty) ...<Widget>[
+                      const SizedBox(height: 4),
+                      Text(
+                        _errorText,
+                        key: const Key('readerStylePanelError'),
+                        style: sheetTheme.textTheme.bodySmall
+                            ?.copyWith(color: sheetTheme.colorScheme.error),
+                      ),
+                    ],
+                    if (_resultText.isNotEmpty) ...<Widget>[
+                      const SizedBox(height: 4),
+                      Text(
+                        _resultText,
+                        key: const Key('readerStylePanelResult'),
+                        style: sheetTheme.textTheme.bodySmall
+                            ?.copyWith(color: sheetTheme.colorScheme.primary),
+                      ),
+                    ],
+                    const SizedBox(height: 8),
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: FilledButton.tonal(
+                            key: const Key('btnReaderStyleClose'),
+                            onPressed: _busy
+                                ? null
+                                : () {
+                                    Navigator.of(sheetInner).pop();
+                                  },
+                            child: const Text('关闭'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: FilledButton(
+                            key: const Key('btnReaderStyleApply'),
+                            onPressed: _busy
+                                ? null
+                                : () {
+                                    unawaited(_apply());
+                                  },
+                            child: const Text('应用'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         );
       },
     );

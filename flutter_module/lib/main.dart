@@ -23,10 +23,12 @@ import 'package:flutter/material.dart';
 
 import 'bus/bus_hub.dart';
 import 'pages/book_page.dart';
+import 'pages/crash_report_page.dart';
 import 'pages/pending_page.dart';
 import 'pages/reader_page.dart';
 import 'pages/settings_page.dart';
 import 'pages/shelf_page.dart';
+import 'pages/widget_gallery_page.dart';
 import 'theme/theme_provider.dart';
 import 'widgets/bus_gate.dart';
 import 'widgets/bus_state.dart';
@@ -83,6 +85,10 @@ class _LegadoFlutterAppState extends State<LegadoFlutterApp> {
         '/pending': (BuildContext context) => const PendingPage(),
         // issue #540 B2 批一：/reader 文本阅读器（arguments=bookUrl），纵向滚动渲染闭环。
         '/reader': (BuildContext context) => const ReaderPage(),
+        // 零契约屏提前迁批：/debug/widget_gallery 组件画廊（纯前端自检，零 bus 依赖）。
+        '/debug/widget_gallery': (BuildContext context) => const WidgetGalleryPage(),
+        // 零契约屏提前迁批：/about/crashReport 崩溃报告（errorText 路由参数直传，零 bus 依赖）。
+        '/about/crashReport': (BuildContext context) => const CrashReportPage(),
       },
     );
   }
