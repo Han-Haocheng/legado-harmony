@@ -10,7 +10,7 @@
  *  - model/analyzeRule/AnalyzeRule.ets 的 RuleData（上游 model/analyzeRule/RuleData.kt）
  *  - data/entities/{Book, BookChapter, BookSource, BookSourcePart, SearchBook}.ets
  *  - help/book/BookExtensions.ets 的 addType
- *  - service/localBook/import/Models.ets 的 NoStackTraceException
+ *  - exception/NoStackTraceException.ets 的 NoStackTraceException
  *
  * 未移植（方法体显式抛错，不返回空、不造假成功）：
  *  - model/analyzeRule/AnalyzeUrl.ets 只有「建请求」（forSearch / forUrl -> UrlRequest），没有上游的
@@ -46,7 +46,7 @@ import { addType } from '../../help/book/BookExtensions';
 import { StrResponse } from '../../help/http/StrResponse';
 import { AnalyzeRule } from '../analyzeRule/AnalyzeRule';
 import { RuleData } from '../analyzeRule/RuleData';
-import { NoStackTraceException } from '../../service/localBook/import/Models';
+import { NoStackTraceException } from '../../exception/NoStackTraceException';
 import { AnalyzeUrl } from '../analyzeRule/AnalyzeUrl';
 import { Debug } from '../Debug';
 import { BookList } from './BookList';

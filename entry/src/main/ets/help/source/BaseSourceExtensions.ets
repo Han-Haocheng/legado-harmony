@@ -1,6 +1,7 @@
 import { BookSource } from '../../data/entities/BookSource';
 import { RssSource } from '../../data/entities/RssSource';
 import { SourceScopeEvaluator } from '../../service/jsengine/SourceScopeEvaluator';
+import { SourceType } from '../../constant/SourceType';
 
 /**
  * 上游：app/src/main/java/io/legado/app/help/source/BaseSourceExtensions.kt（21 行）
@@ -17,11 +18,8 @@ import { SourceScopeEvaluator } from '../../service/jsengine/SourceScopeEvaluato
  *    可证范围：null/非空二值契约 + jsLib 透传；失效范围：返回句柄不可用于 Rhino 式求值（求值走 SourceScopeEvaluator）。
  *  - 上游 getSourceType 的 is BookSource / is RssSource → instanceof；error(...) → 抛 Error；
  *    上游报错文本含 this::class.simpleName，本端不承诺逐字。
- *  - 上游 constant/SourceType.kt 的 book=0 / rss=1：本端 constant/ 尚无 SourceType.ets，先就地承载，
- *    待该常量文件落地后改引。
+ *  - 上游 constant/SourceType.kt 的 book=0 / rss=1 → 引用 constant/SourceType.ets（单源）。
  */
-const SOURCE_TYPE_BOOK: number = 0;
-const SOURCE_TYPE_RSS: number = 1;
 
 /** 共享 scope 可用句柄（平台替身，语义仅「非空 = scope 已就绪」）。 */
 export class SharedScopeHandle {
@@ -45,10 +43,10 @@ export function getShareScope(source: BookSource | RssSource,
 /** 上游 fun BaseSource.getSourceType(): Int（book=0 / rss=1 / 其它抛错） */
 export function getSourceType(source: BookSource | RssSource): number {
   if (source instanceof BookSource) {
-    return SOURCE_TYPE_BOOK;
+    return SourceType.book;
   }
   if (source instanceof RssSource) {
-    return SOURCE_TYPE_RSS;
+    return SourceType.rss;
   }
   throw new Error('unknown source type.');
 }

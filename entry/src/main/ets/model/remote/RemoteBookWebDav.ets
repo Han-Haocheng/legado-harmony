@@ -20,7 +20,8 @@
 import { Authorization } from '../../help/webdav/Authorization';
 import { WebDav } from '../../help/webdav/WebDav';
 import { WebDavFile } from '../../help/webdav/WebDavFile';
-import { AppPattern, NoStackTraceException } from '../../service/localBook/import/Models';
+import { AppPattern } from '../../service/localBook/import/Models';
+import { NoStackTraceException } from '../../exception/NoStackTraceException';
 import { Book } from '../../data/entities/Book';
 import { BookType } from '../../constant/BookType';
 import { CustomUrl } from '../analyzeRule/CustomUrl';

@@ -2889,7 +2889,7 @@
         "updateConcurrentRate"
       ],
       "enforceTargetCmd": "",
-      "note": "2027-01-02 issue #715 help 批 H2 登记。上游 AnalyzeUrl.ConcurrentRecord 与 exception.ConcurrentException 尚未各自落点，按 H1 的 TagColorPair 先例在本文件承载并导出，待对应文件落地改引。"
+      "note": "2027-01-02 issue #715 help 批 H2 登记；2027-01-02 issue #727 M-2 更新：exception/ConcurrentException 已落点 exception/ConcurrentException.ets（本文件改 import，不再承载 ConcurrentException 副本）；上游 AnalyzeUrl.ConcurrentRecord 仍在文件内承载待改引。"
     },
     {
       "id": "ruleBigDataHelp",
@@ -2927,6 +2927,142 @@
       ],
       "enforceTargetCmd": "",
       "note": "2027-01-02 issue #715 help 批 H2 登记。上游 variableMap['danmaku'] → 解析产品 BookChapter.variable JSON 区分 null/空串，保证空串命中不回落。"
+    },
+    {
+      "id": "readTipType",
+      "capability": "页眉/页脚信息类型常量表 ReadTipType（上游 constant/ReadTipType.kt 21 个 Int 常量 0..20）：全仓唯一常量源",
+      "canonical": "entry/src/main/ets/constant/ReadTipType.ets#ReadTipType",
+      "mergeTarget": "entry/src/main/ets/constant/ReadTipType.ets#ReadTipType",
+      "status": "canonical",
+      "callers": 2,
+      "upstream": "app/src/main/java/io/legado/app/constant/ReadTipType.kt:1-36（pin 2e2c63c3）；golden 见 cases/misc-m2-logic-roots",
+      "deletePlan": "",
+      "aliases": [
+        "ReadTipType",
+        "ReadTipType.kt",
+        "tipHeaderLeft",
+        "tipFooterRight"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #727 其余逻辑根批 M-2 登记。同 PR 删除 help/config/ReadBookConfig.ets 内联 ReadTipType 类（原 :6-32），ReadBookConfig 与 view/ReaderView.ets 改引本文件。"
+    },
+    {
+      "id": "sourceType",
+      "capability": "源类型常量表 SourceType（上游 constant/SourceType.kt：book=0 / rss=1；@IntDef Type 注解不落）：全仓唯一常量源",
+      "canonical": "entry/src/main/ets/constant/SourceType.ets#SourceType",
+      "mergeTarget": "entry/src/main/ets/constant/SourceType.ets#SourceType",
+      "status": "canonical",
+      "callers": 3,
+      "upstream": "app/src/main/java/io/legado/app/constant/SourceType.kt:1-16（pin 2e2c63c3）；golden 见 cases/misc-m2-logic-roots",
+      "deletePlan": "",
+      "aliases": [
+        "SourceType",
+        "SourceType.kt",
+        "SOURCE_TYPE_BOOK",
+        "SOURCE_TYPE_RSS"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #727 其余逻辑根批 M-2 登记。同 PR 删除 help/source/BaseSourceExtensions.ets 的 SOURCE_TYPE_BOOK/RSS 内联常量与 data/repository/manga/{MangaReaderDataRepository,MangaReaderActionRepository}.ets 的内联 SOURCE_TYPE_BOOK，统一引用本文件。"
+    },
+    {
+      "id": "themeEnum",
+      "capability": "应用主题枚举 Theme（上游 constant/Theme.kt：Dark/Light/Auto，ordinal 0/1/2）：全仓唯一枚举源（与 view/Theme.ets 同名异物无关）",
+      "canonical": "entry/src/main/ets/constant/Theme.ets#Theme",
+      "mergeTarget": "entry/src/main/ets/constant/Theme.ets#Theme",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/constant/Theme.kt:1-4（pin 2e2c63c3）；golden 见 cases/misc-m2-logic-roots",
+      "deletePlan": "",
+      "aliases": [
+        "Theme",
+        "constant/Theme",
+        "Theme.kt"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #727 其余逻辑根批 M-2 登记。同名异物纠正：view/Theme.ets 是本端主题色板类（AppTheme/ThemeColors），不是上游 constant/Theme.kt；本文件只承载 Kotlin enum Theme（Dark/Light/Auto），当前暂无消费点。"
+    },
+    {
+      "id": "legacyUiConfiguration",
+      "capability": "旧版 UI 配置策略枚举 LegacyUiConfigurationPolicy + hasPlatformNightModeChanged 夜间模式位掩码判定：全仓唯一出口",
+      "canonical": "entry/src/main/ets/base/LegacyUiConfiguration.ets#hasPlatformNightModeChanged",
+      "mergeTarget": "entry/src/main/ets/base/LegacyUiConfiguration.ets",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/base/LegacyUiConfiguration.kt:1-18（pin 2e2c63c3）；golden 见 cases/misc-m2-logic-roots",
+      "deletePlan": "",
+      "aliases": [
+        "LegacyUiConfiguration",
+        "LegacyUiConfigurationPolicy",
+        "hasPlatformNightModeChanged"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #727 其余逻辑根批 M-2 登记。android.content.res.Configuration.UI_MODE_NIGHT_MASK 复用 canonical utils/ConfigurationExtensions.ets#UI_MODE_NIGHT_MASK，不另写第二份常量。"
+    },
+    {
+      "id": "noStackTraceException",
+      "capability": "不录堆栈异常基类 NoStackTraceException（message + 空 stack + fillInStackTrace 返回 this）：全仓唯一异常基类",
+      "canonical": "entry/src/main/ets/exception/NoStackTraceException.ets#NoStackTraceException",
+      "mergeTarget": "entry/src/main/ets/exception/NoStackTraceException.ets",
+      "status": "canonical",
+      "callers": 24,
+      "upstream": "app/src/main/java/io/legado/app/exception/NoStackTraceException.kt:1-16（pin 2e2c63c3）；golden 见 cases/misc-m2-logic-roots",
+      "deletePlan": "",
+      "aliases": [
+        "NoStackTraceException",
+        "NoStackTraceException.kt",
+        "fillInStackTrace"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #727 其余逻辑根批 M-2 登记。同 PR 删除 service/localBook/import/Models.ets 内联副本（原 NoStackTraceException/EmptyFileException 两段）与 service/localBook/Utils.ets 内联 EmptyFileException，全仓 import 改指 exception/。平台替身口径（Error 基类 + stack='' + 同名 fillInStackTrace 方法）见文件头注；四档登记待 d-deviation 车道补 known-deviations。"
+    },
+    {
+      "id": "emptyFileException",
+      "capability": "文件为空异常 EmptyFileException（继承 NoStackTraceException）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/exception/EmptyFileException.ets#EmptyFileException",
+      "mergeTarget": "entry/src/main/ets/exception/EmptyFileException.ets",
+      "status": "canonical",
+      "callers": 2,
+      "upstream": "app/src/main/java/io/legado/app/exception/EmptyFileException.kt:1-5（pin 2e2c63c3）；golden 见 cases/misc-m2-logic-roots",
+      "deletePlan": "",
+      "aliases": [
+        "EmptyFileException",
+        "EmptyFileException.kt"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #727 其余逻辑根批 M-2 登记。同 PR 删除 service/localBook/import/Models.ets 与 service/localBook/Utils.ets 两处内联副本，model/localBook/{LocalBook,TextFile}.ets 改引本文件。"
+    },
+    {
+      "id": "invalidBooksDirException",
+      "capability": "无效书籍目录异常 InvalidBooksDirException（继承 NoStackTraceException）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/exception/InvalidBooksDirException.ets#InvalidBooksDirException",
+      "mergeTarget": "entry/src/main/ets/exception/InvalidBooksDirException.ets",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/exception/InvalidBooksDirException.kt:1-3（pin 2e2c63c3）；golden 见 cases/misc-m2-logic-roots",
+      "deletePlan": "",
+      "aliases": [
+        "InvalidBooksDirException",
+        "InvalidBooksDirException.kt"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #727 其余逻辑根批 M-2 登记。产品树此前 grep 0 命中，新落点暂无消费点。"
+    },
+    {
+      "id": "concurrentException",
+      "capability": "并发限流异常 ConcurrentException（msg + waitTime，继承 NoStackTraceException）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/exception/ConcurrentException.ets#ConcurrentException",
+      "mergeTarget": "entry/src/main/ets/exception/ConcurrentException.ets",
+      "status": "canonical",
+      "callers": 2,
+      "upstream": "app/src/main/java/io/legado/app/exception/ConcurrentException.kt:1-7（pin 2e2c63c3）；golden 见 cases/misc-m2-logic-roots",
+      "deletePlan": "",
+      "aliases": [
+        "ConcurrentException",
+        "ConcurrentException.kt",
+        "waitTime"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #727 其余逻辑根批 M-2 登记。同 PR 删除 help/ConcurrentRateLimiter.ets 内联 ConcurrentException 类，model/CacheBookModel.ets 的 error.name 判定改 instanceof 本类；help 批 H2 的 concurrentRateLimiter 族只保留 ConcurrentRateLimiter 本体。"
     }
   ],
   "exempt": [

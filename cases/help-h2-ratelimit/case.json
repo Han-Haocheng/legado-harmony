@@ -26,7 +26,7 @@
   "stages": [
     {
       "name": "prepare",
-      "title": "产品 sha 钉 + 上游闭包（pin commit git blob）+ 产品 .ets→.ts 重放树（Models/BaseSource 为同形边界替身）",
+      "title": "产品 sha 钉 + 上游闭包（pin commit git blob）+ 产品 .ets→.ts 重放树（BaseSource 为同形边界替身；ConcurrentException/NoStackTraceException 为产品真身）",
       "argv": [
         "node",
         "cases/help-h2-ratelimit/src/prepare.mjs",
