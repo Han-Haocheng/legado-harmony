@@ -16,6 +16,8 @@ const TREE = join(HERE, '..', '.tmp', 'tree');
 function sha256(text) { return createHash('sha256').update(text, 'utf8').digest('hex'); }
 
 const PRODUCT_PIN_SHA = [
+  ['entry/src/main/ets/data/entities/Book.ets', 'a5a847b4596133f08fa0cd8ecd3897d47e1514a695619b40308fb3bdb11a3581'],
+  ['entry/src/main/ets/constant/PageAnim.ets', '0b557b05864d8915f71362067bd2f5df6a6a2c315ee1fe3272dff243cb7e3f40'],
   ['entry/src/main/ets/data/entities/BookSource.ets', '01c581cf6e23f9985bac52344fc717edfdc555dda29fe1b2bd6c7d5c6e62fd40'],
   ['entry/src/main/ets/help/readaloud/bgm/BgmPoolStore.ets', '597ad8bc9016153e03bb72e010f5670e5a57231791c717ad3d95cdfe0fc9861f'],
   ['entry/src/main/ets/help/readaloud/bgm/BgmPoolTransfer.ets', '05b46d3f891e6e38dd5243566a2a01a93149c9f4fdbfbc0d3978bc326f259f84'],
@@ -53,6 +55,7 @@ const COPY_SET = [
   ['entry/src/main/ets/data/entities/BgmTrackEntity.ets', 'entry/src/main/ets/data/entities/BgmTrackEntity.ts'],
   ['entry/src/main/ets/data/entities/BgmSceneMark.ets', 'entry/src/main/ets/data/entities/BgmSceneMark.ts'],
   ['entry/src/main/ets/data/entities/Book.ets', 'entry/src/main/ets/data/entities/Book.ts'],
+  ['entry/src/main/ets/constant/PageAnim.ets', 'entry/src/main/ets/constant/PageAnim.ts'],
   ['entry/src/main/ets/data/entities/BookShelfItem.ets', 'entry/src/main/ets/data/entities/BookShelfItem.ts'],
   ['entry/src/main/ets/data/entities/BookSource.ets', 'entry/src/main/ets/data/entities/BookSource.ts'],
   ['entry/src/main/ets/data/entities/CacheableBook.ets', 'entry/src/main/ets/data/entities/CacheableBook.ts'],
