@@ -1,5 +1,5 @@
 // cache_maintenance_page.dart —— 缓存维护屏（#527；消费 cache.maintenance.run 四 action，
-// registry 125 的批 3c 写路径）。
+// registry 129 的批 3c 写路径）。
 //
 // 真源（只读）：
 //   entry/src/main/ets/ui/book/cache/manage/CacheMaintenanceScreen.ets

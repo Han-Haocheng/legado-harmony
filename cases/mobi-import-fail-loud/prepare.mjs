@@ -16,10 +16,10 @@ assertProductPins({
     ['entry/src/main/ets/service/ImportService.ets',
      '380390a91b1b431e4fde10801261260d8d5f2c1284075f7ab906a05c8923426a'],
     ['entry/src/main/ets/help/book/BookExtensions.ets',
-     '642f9c8efbb11ac4b6425514d94a8419073c63bfa7035715dee0fefd27f31b28'],
+     '300f2597ff5ef85dc16827f4fb4b3d8a4605cd0108e49a31a6be456fe81ee92b'],
     ['entry/src/main/ets/service/localBook/import/Models.ets',
      '41b353e58b21e62414f93ae37f43f3decf40e4a28e9c3f3a68d7c99c48ec0d5a'],
     ['entry/src/main/ets/service/localBook/import/Utils.ets',
-     'f6bd5870e8377c994ac794822ed02af651faddcc6ccff77424168ee7585bd3c6'],
+     'ff3e4a65939addedf35a3288db68ba8b9652692d837dd2b1fecc4cc8e9b9777d'],
   ],
 });

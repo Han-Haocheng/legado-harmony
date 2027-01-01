@@ -196,7 +196,8 @@ export class LatestChapterTaskScheduler<K, B> {
     } else {
       const previous: TaskRequest<B> | null = entry.pending;
       if (previous !== null) {
-        previous.result.cancel(new CancellationException('Replaced by a newer chapter task'));
+        // ArkTS 不隐式做结构类型兼容：显式上转到 cancel 形参的 Error 类型。
+        previous.result.cancel(new CancellationException('Replaced by a newer chapter task') as Error);
       }
       entry.pending = request;
     }
