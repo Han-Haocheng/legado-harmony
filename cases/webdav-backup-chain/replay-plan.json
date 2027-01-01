@@ -16,10 +16,6 @@
       ]
     },
     {
-      "src": "entry/src/main/ets/help/webdav/WebDavUtils.ets",
-      "out": "WebDavUtils.ts"
-    },
-    {
       "src": "entry/src/main/ets/utils/StringExtensions.ets",
       "out": "StringExtensions.ts",
       "replaces": [
