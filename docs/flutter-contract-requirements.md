@@ -2,10 +2,10 @@
 
 - 基线：`origin/main` = `b1970dd3dda3ae5d0115d84f77b19765e4e516d2`（2026-12-25T23:50:30Z，Merge PR #568）；盘点日期 2026-12-27（Asia/Shanghai）
 - 状态：**实测**（读数全部来自 `git show origin/main:<file>` 与 grep 现算；出处逐行标注；本盘点只读，未改 entry/**、flutter_module/**、scripts/**，未构建、未联网）
-- 交付现状（截至 `origin/main` @`87bce1d`，2027-01-02）：registry **77** 点（`gen-flutter-bus.mjs --check` OK registry=77）——批 1a/1b/1c 的 a 类 37 条（PR #578/#584/#589）+ 批 2 的 b 类 11 条（PR #602）已落；未落地项（c 类 + a 类投影扩展 + 表漏方法）见 issue #599。
+- 交付现状（截至 `origin/main` @`ad75248`，2027-01-02）：registry **99** 点（`gen-flutter-bus.mjs --check` OK registry=99）——批 1a/1b/1c 的 a 类 37 条（PR #578/#584/#589）+ 批 2 的 b 类 11 条（PR #602）+ 批 3a 的 c 类 22 条（PR #617）已落；未落地项（剩余 c 类 + a 类投影扩展 + 表漏方法）见 issue #599。
 - 路由全集口径：`entry/src/main/ets/ui/main/MainNavKey.ets` 的 `ROUTE_*` 常量**实测 53 条**（`grep -c "export const ROUTE_"` = 53，常量位于 :13-:298）。交接口径「79 条」与实测不符、差额 26 条无出处可引，**以实测 53 为准**。
-- 已迁屏（Flutter 已承载，本次不盘点）：`main`（书架）、`settings`、`book/info`（详情）、`book/read`（Flutter 仅文本 `/reader`）、pending 清单承载页 —— 共 4 条路由；`book/read/manga`、`book/read/video` **未迁**（Flutter 仅文本 `/reader`，`pending_page.dart:28-29` 仍列迁移中，不计入已迁）；下表按原 47 条盘点面列示（未含 manga/video 两条），未迁屏合计 **49 条**（53 − 4）。
-- 现有 bus 面（盘点基线 `b1970dd`）：**28 点** = bus 4 + app 1 + shelf 8 + settings 10 + reader 5（`entry/src/main/ets/bridge/methods/*.ets`，与 `scripts/gen-flutter-bus.mjs` 解析的注册表同一数组）；当前 registry 77 见上「交付现状」。
+- 已迁屏（Flutter 已承载，本次不盘点）：按 merge 后 `flutter_module/lib/main.dart` routes 表对 `MainNavKey.ets` 53 条实测复核（`origin/main` @`ad75248`，2027-01-02）= **已迁 11 / 未迁 42**（53 − 11）；已迁 11 条 = `main`（`/`→书架）、`settings`（`/settings`）、`settings/read`、`settings/theme`、`settings/other`、`book/info`（`/book` 详情）、`book/read`（Flutter 仅文本 `/reader`）、`read_record`（`/read_record`，#611 新增）、`about`（`/about`）、`about/crashReport`（`/about/crashReport`）、`debug/widget_gallery`（`/debug/widget_gallery`）；`/pending` 是清单承载页不是 MainNavKey 路由。`pending_page.dart` 的 7 条迁移中清单项（9 条路由）仍属未迁（`book/read/manga`、`book/read/video` 见 :28-29）；盘点基线 `b1970dd` 口径为已迁 4 / 未迁 49（53 − 4），`87bce1d` 口径为已迁 10 / 未迁 43（无 `read_record`）。下表仍按 `b1970dd` 47 条盘点面列示（未含 manga/video 两条）。
+- 现有 bus 面（盘点基线 `b1970dd`）：**28 点** = bus 4 + app 1 + shelf 8 + settings 10 + reader 5（`entry/src/main/ets/bridge/methods/*.ets`，与 `scripts/gen-flutter-bus.mjs` 解析的注册表同一数组）；当前 registry 99 见上「交付现状」。
 - 依赖深度：**a** = 纯投影（现有 Repository/DAO 单调用投影即可）；**b** = 需组合（多 Repository/多表编排，纯读）；**c** = 需新写路径（持久化写 / 文件 / 网络流式 / webview / 长连接会话）。写类（insert/update/delete）按任务书口径一律 c。
 - 命名风格：沿用 reader 域的点分小写（`域.对象.动作`）；参数/返回只列契约字段，BusMap 信封与三态错误复用 B0 既有规范（`docs/facts/flutter-bus-b0.md`）。
 
@@ -58,7 +58,7 @@
 | 关于/崩溃 | about、about/crashReport | ui/main/routes/AboutRouteScreen.ets；ui/about/CrashReportScreen.ets（errorText 直传） | 真实屏（无/可选契约） |
 | 组件自检 | debug/widget_gallery | ui/widget/WidgetGalleryScreen.ets（鸿蒙独有自检页，MainNavKey.ets:245-248 注明正式版应移除） | 无契约需求 |
 
-剩余路由 49 条（下表列 47 条，另 2 条 `book/read/manga`、`book/read/video` 未迁未列）、归并 17 个功能域。以下逐域列契约方法需求。
+剩余路由 42 条（按最新 main 口径；下表为 `b1970dd` 盘点面 47 条，其中 `settings/read`、`settings/theme`、`settings/other`、`read_record`、`about`、`about/crashReport`、`debug/widget_gallery` 7 条已迁；另 2 条 `book/read/manga`、`book/read/video` 未迁未列）、归并 17 个功能域。以下逐域列契约方法需求。
 
 ### 书源管理/编辑/调试
 
