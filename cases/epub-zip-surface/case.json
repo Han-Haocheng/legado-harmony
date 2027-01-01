@@ -1,0 +1,119 @@
+{
+  "schemaVersion": 1,
+  "id": "epub-zip-surface",
+  "title": "EPUB zip 读包面（modules/book 批次 2 切片 5：8 文件闭包 / AndroidZipFile 族 6 文件 + PfdHelper / 6 场景）",
+  "lang": "jvm",
+  "mode": "stages",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/modules/book/src/main/java/me/ag2s/epublib/util/zip/AndroidZipFile.java",
+      "/mnt/d/Project/legado-with-MD3/modules/book/src/main/java/me/ag2s/epublib/util/zip/AndroidZipEntry.java",
+      "/mnt/d/Project/legado-with-MD3/modules/book/src/main/java/me/ag2s/base/PfdHelper.java"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": true,
+    "note": "上游 Java 源码在库内 :modules:book（namespace me.ag2s）。闭包 = 8 文件（zip 族 6 + PfdHelper/ThrowableUtils）；Android PFD/Os/OsConstants/ErrnoException/StructStat 与 androidx NonNull 经 manual-extractions 平台替身提供。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "闭包与 harness 就位（8 文件闭包 + Main.java，闭包内无 stub）",
+      "argv": [
+        "node",
+        "cases/epub-zip-surface/prepare.mjs",
+        "--refs",
+        "${refs}"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "golden",
+      "title": "golden 稳定（javac；6 场景，manual-extractions=PFD/Os/NonNull 平台替身）",
+      "argv": [
+        "apk2hap",
+        "gen-golden",
+        "--lang",
+        "jvm",
+        "--src",
+        "${refs}/closure",
+        "--main",
+        "${refs}/closure/Main.java",
+        "--manual-extractions",
+        "cases/epub-zip-surface/manual-extractions.json",
+        "--out",
+        "out/case/epub-zip-surface/golden",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "重放 6 场景",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/epub-zip-surface/src/replay.ts"
+      ],
+      "stdoutFile": "out/case/epub-zip-surface/actual.json",
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（0 MISSING）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/epub-zip-surface/golden.json",
+        "--actual",
+        "out/case/epub-zip-surface/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "fidelityPct": 100,
+          "missingScenarios": 0
+        }
+      }
+    },
+    {
+      "name": "adapt",
+      "title": "适配残留 0（只喂 src/store-only）",
+      "argv": [
+        "apk2hap",
+        "adapt-arkts",
+        "--src",
+        "cases/epub-zip-surface/src/store-only",
+        "--out",
+        "out/case/epub-zip-surface/ets",
+        "--ets",
+        "--report",
+        "out/case/epub-zip-surface/logs/adapt-report.json",
+        "--fail-on-residual"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    }
+  ]
+}
