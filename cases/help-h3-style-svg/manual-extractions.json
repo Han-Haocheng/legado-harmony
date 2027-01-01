@@ -1,0 +1,162 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "androidx.annotation.Keep",
+    "android.content.Context",
+    "android.content.SharedPreferences",
+    "android.content.InMemorySharedPreferences",
+    "android.content.res.Configuration",
+    "android.graphics.Bitmap",
+    "android.graphics.BitmapFactory",
+    "android.graphics.Typeface",
+    "android.graphics.Color",
+    "android.graphics.drawable.Drawable",
+    "androidx.core.graphics.drawable.toDrawable",
+    "androidx.core.graphics.toColorInt",
+    "com.google.android.material.color.MaterialColors",
+    "com.google.android.material.R",
+    "io.legado.app.domain.gateway.AppShellSettingsGateway",
+    "io.legado.app.domain.gateway.ThemeSettingsGateway",
+    "io.legado.app.model.ReadSessionState",
+    "io.legado.app.help.config.ReadBookConfig",
+    "io.legado.app.utils.BitmapUtils",
+    "io.legado.app.utils.FileUtils",
+    "io.legado.app.utils.sysConfiguration",
+    "io.legado.app.utils.isNightMode",
+    "io.legado.app.utils.externalFiles",
+    "io.legado.app.utils.printOnDebug",
+    "io.legado.app.utils.resizeAndRecycle",
+    "io.legado.app.utils.stackBlur",
+    "io.legado.app.utils.SvgUtils",
+    "com.caverock.androidsvg.SVGExternalFileResolver",
+    "splitties.init.appCtx",
+    "org.koin.core.context.GlobalContext"
+  ],
+  "stubs": [
+    {
+      "symbol": "androidx.annotation.Keep",
+      "path": "stubs/androidx/annotation/Keep.kt",
+      "stub": "../_shared-stubs/help-h3/androidx_annotations.kt"
+    },
+    {
+      "symbol": "android.content.Context",
+      "path": "stubs/android/content/Context.java",
+      "stub": "../_shared-stubs/help-h3/android/Context.java"
+    },
+    {
+      "symbol": "android.content.SharedPreferences",
+      "path": "stubs/android/content/SharedPreferences.java",
+      "stub": "../_shared-stubs/help-h3/android/SharedPreferences.java"
+    },
+    {
+      "symbol": "android.content.InMemorySharedPreferences",
+      "path": "stubs/android/content/InMemorySharedPreferences.java",
+      "stub": "../_shared-stubs/help-h3/android/InMemorySharedPreferences.java"
+    },
+    {
+      "symbol": "android.content.res.Configuration",
+      "path": "stubs/android/content/res/Configuration.kt",
+      "stub": "../_shared-stubs/help-h3/configuration.kt"
+    },
+    {
+      "symbol": "android.graphics.Bitmap",
+      "path": "stubs/android/graphics/Bitmap.kt",
+      "stub": "../_shared-stubs/help-h3/android_graphics_stub.kt"
+    },
+    {
+      "symbol": "android.graphics.BitmapFactory",
+      "path": "stubs/android/graphics/BitmapFactory.kt",
+      "stub": "../_shared-stubs/help-h3/bitmap_factory_stub.kt"
+    },
+    {
+      "symbol": "android.graphics.Typeface",
+      "path": "stubs/android/graphics/Typeface.kt",
+      "stub": "../_shared-stubs/help-h3/typeface_stub.kt"
+    },
+    {
+      "symbol": "android.graphics.Color",
+      "path": "stubs/android/graphics/Color.kt",
+      "stub": "../_shared-stubs/help-h3/android_graphics_color_stub.kt"
+    },
+    {
+      "symbol": "android.graphics.drawable.Drawable",
+      "path": "stubs/android/graphics/drawable/Drawable.kt",
+      "stub": "../_shared-stubs/help-h3/drawable_stub.kt"
+    },
+    {
+      "symbol": "androidx.core.graphics.drawable.toDrawable",
+      "path": "stubs/androidx/core/graphics/drawable/ToDrawable.kt",
+      "stub": "../_shared-stubs/help-h3/to_drawable_stub.kt"
+    },
+    {
+      "symbol": "androidx.core.graphics.toColorInt",
+      "path": "stubs/androidx/core/graphics/ColorInt.kt",
+      "stub": "../_shared-stubs/help-h3/to_color_int_stub.kt"
+    },
+    {
+      "symbol": "com.google.android.material.color.MaterialColors",
+      "path": "stubs/com/google/android/material/color/MaterialColors.kt",
+      "stub": "../_shared-stubs/help-h3/material_stub.kt"
+    },
+    {
+      "symbol": "com.google.android.material.R",
+      "path": "stubs/com/google/android/material/R.kt",
+      "stub": "../_shared-stubs/help-h3/material_r_stub.kt"
+    },
+    {
+      "symbol": "io.legado.app.domain.gateway.AppShellSettingsGateway",
+      "path": "stubs/io/legado/app/domain/gateway/Gateways.kt",
+      "stub": "../_shared-stubs/help-h3/gateways_stub.kt"
+    },
+    {
+      "symbol": "io.legado.app.model.ReadSessionState",
+      "path": "stubs/io/legado/app/model/ReadSessionState.kt",
+      "stub": "../_shared-stubs/help-h3/read_session_state_stub.kt"
+    },
+    {
+      "symbol": "io.legado.app.utils.BitmapUtils",
+      "path": "stubs/io/legado/app/utils/BitmapUtils.kt",
+      "stub": "../_shared-stubs/help-h3/bitmap_utils_stub.kt"
+    },
+    {
+      "symbol": "io.legado.app.utils.FileUtils",
+      "path": "stubs/io/legado/app/utils/FileUtils.kt",
+      "stub": "../_shared-stubs/help-h3/file_utils_stub.kt"
+    },
+    {
+      "symbol": "io.legado.app.utils.sysConfiguration",
+      "path": "stubs/io/legado/app/utils/ContextExtensions.kt",
+      "stub": "../_shared-stubs/help-h3/context_extensions.kt"
+    },
+    {
+      "symbol": "io.legado.app.utils.printOnDebug",
+      "path": "stubs/io/legado/app/utils/MiscUtils.kt",
+      "stub": "../_shared-stubs/help-h3/misc_utils_stub.kt"
+    },
+    {
+      "symbol": "io.legado.app.utils.SvgUtils",
+      "path": "stubs/io/legado/app/utils/SvgUtils.kt",
+      "stub": "../_shared-stubs/help-h3/svg_utils_stub.kt"
+    },
+    {
+      "symbol": "com.caverock.androidsvg.SVGExternalFileResolver",
+      "path": "stubs/com/caverock/androidsvg/SVGExternalFileResolver.kt",
+      "stub": "../_shared-stubs/help-h3/svg_external_resolver_stub.kt"
+    },
+    {
+      "symbol": "splitties.init.appCtx",
+      "path": "stubs/splitties/init/AppCtx.kt",
+      "stub": "../_shared-stubs/help-h3/splitties_init.kt"
+    },
+    {
+      "symbol": "org.koin.core.context.GlobalContext",
+      "path": "stubs/org/koin/core/context/GlobalContext.kt",
+      "stub": "../_shared-stubs/help-h3/koin_context_stub.kt"
+    },
+    {
+      "symbol": "io.legado.app.help.config.ReadBookConfig",
+      "path": "stubs/io/legado/app/help/config/ReadBookConfig.kt",
+      "stub": "../_shared-stubs/help-h3/read_style_config_stub.kt"
+    }
+  ]
+}
