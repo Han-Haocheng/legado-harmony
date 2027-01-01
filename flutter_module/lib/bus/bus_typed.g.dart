@@ -27,6 +27,15 @@ extension BusClientTyped on BusClient {
   /// app.bootstrap.status  params=  returns=object(phase,ready,detail)
   Future<Map<String, Object?>> appBootstrapStatus() =>
       call("app.bootstrap.status", const <String, Object?>{}).then((value) => BusClient.asMap(value));
+  /// app.info  params=  returns=object(versionName,versionCode)
+  Future<Map<String, Object?>> appInfo() =>
+      call("app.info", const <String, Object?>{}).then((value) => BusClient.asMap(value));
+  /// bookmark.list  params=limit:int?, cursor:string?  returns=object(items:Bookmark[],total,nextCursor)
+  Future<Map<String, Object?>> bookmarkList({int? limit, String? cursor}) =>
+      call("bookmark.list", <String, Object?>{'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// remoteServer.list  params=limit:int?, cursor:string?  returns=object(items:Server[],total,nextCursor)
+  Future<Map<String, Object?>> remoteServerList({int? limit, String? cursor}) =>
+      call("remoteServer.list", <String, Object?>{'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
   /// bus.ping  params=  returns=object(pong,ts)
   Future<Map<String, Object?>> busPing() =>
       call("bus.ping", const <String, Object?>{}).then((value) => BusClient.asMap(value));
@@ -39,6 +48,15 @@ extension BusClientTyped on BusClient {
   /// bus.unsubscribe  params=topics:string[]  returns=object(removed,subscribed)
   Future<Map<String, Object?>> busUnsubscribe({List<String>? topics}) =>
       call("bus.unsubscribe", <String, Object?>{'topics': topics}).then((value) => BusClient.asMap(value));
+  /// cache.chapters  params=bookUrl:string, limit:int?, cursor:string?  returns=object(items:BookChapterCacheInfo[],total,nextCursor)
+  Future<Map<String, Object?>> cacheChapters({String? bookUrl, int? limit, String? cursor}) =>
+      call("cache.chapters", <String, Object?>{'bookUrl': bookUrl, 'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// explore.kinds  params=bookSourceUrl:string, limit:int?, cursor:string?  returns=object(items:ExploreKind[],total,nextCursor)
+  Future<Map<String, Object?>> exploreKinds({String? bookSourceUrl, int? limit, String? cursor}) =>
+      call("explore.kinds", <String, Object?>{'bookSourceUrl': bookSourceUrl, 'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// knowledge.list  params=bookUrl:string, kind:string, limit:int?, cursor:string?  returns=object(items:BookKnowledgeEntry[],total,nextCursor)
+  Future<Map<String, Object?>> knowledgeList({String? bookUrl, String? kind, int? limit, String? cursor}) =>
+      call("knowledge.list", <String, Object?>{'bookUrl': bookUrl, 'kind': kind, 'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
   /// readaloud.capability  params=  returns=object(ready,engines)
   Future<Map<String, Object?>> readaloudCapability() =>
       call("readaloud.capability", const <String, Object?>{}).then((value) => BusClient.asMap(value));

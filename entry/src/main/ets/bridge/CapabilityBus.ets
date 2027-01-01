@@ -20,6 +20,11 @@ import { searchMethodSpecs } from './methods/SearchMethods';
 import { ruleMethodSpecs } from './methods/RuleMethods';
 import { aiMethodSpecs } from './methods/AiMethods';
 import { readAloudMethodSpecs } from './methods/ReadAloudMethods';
+import { exploreMethodSpecs } from './methods/ExploreMethods';
+import { cacheMethodSpecs } from './methods/CacheMethods';
+import { bookMethodSpecs } from './methods/BookMethods';
+import { knowledgeMethodSpecs } from './methods/KnowledgeMethods';
+import { backupMethodSpecs } from './methods/BackupMethods';
 
 const DOMAIN: number = 0x0000;
 const TAG: string = 'LegadoBus';
@@ -58,6 +63,11 @@ export class CapabilityBus {
     CapabilityBus.register(ruleMethodSpecs());
     CapabilityBus.register(aiMethodSpecs());
     CapabilityBus.register(readAloudMethodSpecs());
+    CapabilityBus.register(exploreMethodSpecs());
+    CapabilityBus.register(cacheMethodSpecs());
+    CapabilityBus.register(bookMethodSpecs());
+    CapabilityBus.register(knowledgeMethodSpecs());
+    CapabilityBus.register(backupMethodSpecs());
     hilog.info(DOMAIN, TAG, 'registry installed: %{public}d methods', CapabilityBus.specs.length);
   }
 
