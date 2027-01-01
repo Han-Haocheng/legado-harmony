@@ -11,6 +11,11 @@
 //      （Key('settingsReadout')），一致/不一致明示；
 //   4. 单本面板可写键 = SettingsMethods.applyReadConfigPatch 实际处理的键
 //      （kBookConfigWritableKeys）；信封元数据 present 与未被 patch 处理的键只读展示。
+//
+// 路由入口（#527 settings 子路由深链）：/settings = 五面板总览（section=all，行为不变）；
+// /settings/read、/settings/theme、/settings/other = SettingsPage(section: …) 单 section 页，
+// 复用本文件既有面板（_GeneralPanel 固定实体 / _ThemePanel），只追加「当前端未开放」缺项提示，
+// 不复制第二套设置 UI。
 
 import 'dart:async';
 
@@ -69,11 +74,77 @@ class _NoChange {
 
 const _NoChange _kNoChange = _NoChange();
 
+/// 设置命名路由 section（#527 settings 子路由深链）。
+/// all = /settings 五面板总入口（默认，行为不变）；
+/// read/theme/other = /settings/read、/settings/theme、/settings/other 三个深链页。
+enum SettingsSection { all, read, theme, other }
+
+/// 深链页缺项（只列 ArkTS 真源页面存在、但 Flutter 端无对应实体/专用能力的项，如实标注不硬造）。
+const List<String> _kReadUnavailableItems = <String>[
+  '护眼模式设置（护眼计划/时段，专用弹层）',
+  '点击区域设置（九宫格点击动作分配，专用子页）',
+  '自定义翻页按键（专用按键录入子页）',
+];
+const String _kReadUnavailableNote =
+    'ArkTS 端这三项同样只是未移植占位（AppToast）；其余 ReadSettings 键位由上方 read 实体泛化面板完整读写（写后回读）。';
+
+const List<String> _kThemeUnavailableItems = <String>[
+  '自定义主题颜色（12 个颜色槽位专用编辑页）',
+  '主题管理（主题设置快照导出/导入）',
+];
+const String _kThemeUnavailableNote =
+    'appShell 其余外观键（导航动画、预见性返回手势、阅读界面共享元素动画、字体大小、显示状态栏、'
+    '启用滑动时动画、导航布局、多栏布局、沉浸光感导航栏顶栏）本页无专用控件；'
+    'Flutter 侧已有 appShell 实体读写，可在 /settings「通用」面板选 appShell 泛化编辑。';
+
+const List<String> _kOtherUnavailableItems = <String>[
+  '语言（界面多语言切换，无对应设置实体）',
+  '规则订阅（独立规则订阅页）',
+  '书籍保存位置（目录选择器）',
+  '后台保活与电池优化（电池优化引导）',
+  '直链上传规则（底部弹层）',
+  '清除 WebView 数据（内置浏览器数据清除）',
+];
+const String _kOtherUnavailableNote =
+    '全程响应耳机按键 / 耳机按键启动朗读 / 忽略音频焦点 属 readAloud 实体，对应 /settings「朗读」面板；'
+    'defaultBookTreeUri 键可在上方 other 实体泛化面板直接读值，但无目录选择器。';
+
 class SettingsPage extends StatelessWidget {
-  const SettingsPage({super.key});
+  const SettingsPage({super.key, this.section = SettingsSection.all});
+
+  /// 深链 section；默认 all 保持 /settings 五面板行为不变。
+  final SettingsSection section;
 
   @override
   Widget build(BuildContext context) {
+    switch (section) {
+      case SettingsSection.all:
+        return _buildTabs();
+      case SettingsSection.read:
+        return _SectionPage(
+          title: '阅读界面',
+          unavailableItems: _kReadUnavailableItems,
+          unavailableNote: _kReadUnavailableNote,
+          child: const _GeneralPanel(initialEntity: 'read', lockEntity: true),
+        );
+      case SettingsSection.theme:
+        return _SectionPage(
+          title: '外观',
+          unavailableItems: _kThemeUnavailableItems,
+          unavailableNote: _kThemeUnavailableNote,
+          child: const _ThemePanel(),
+        );
+      case SettingsSection.other:
+        return _SectionPage(
+          title: '高级',
+          unavailableItems: _kOtherUnavailableItems,
+          unavailableNote: _kOtherUnavailableNote,
+          child: const _GeneralPanel(initialEntity: 'other', lockEntity: true),
+        );
+    }
+  }
+
+  Widget _buildTabs() {
     return DefaultTabController(
       length: 5,
       child: Scaffold(
@@ -110,6 +181,79 @@ class SettingsPage extends StatelessWidget {
             ),
             const _BookConfigPanel(),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 深链 section 页壳：标题 + 缺项提示（如有）+ 既有面板（复用，不另造设置 UI）。
+class _SectionPage extends StatelessWidget {
+  const _SectionPage({
+    required this.title,
+    required this.child,
+    required this.unavailableItems,
+    required this.unavailableNote,
+  });
+
+  final String title;
+  final Widget child;
+  final List<String> unavailableItems;
+  final String unavailableNote;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(title)),
+      body: Column(
+        children: <Widget>[
+          if (unavailableItems.isNotEmpty)
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 200),
+              child: _SettingsUnavailableNotice(
+                items: unavailableItems,
+                note: unavailableNote,
+              ),
+            ),
+          Expanded(child: child),
+        ],
+      ),
+    );
+  }
+}
+
+/// 深链页缺项提示：如实标注「当前端未开放」并列出缺项，不硬造、不假装。
+class _SettingsUnavailableNotice extends StatelessWidget {
+  const _SettingsUnavailableNotice({required this.items, required this.note});
+
+  final List<String> items;
+  final String note;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    return SingleChildScrollView(
+      child: Card(
+        margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                '当前端未开放（${items.length} 项）',
+                key: const Key('settingsUnavailable'),
+                style: theme.textTheme.labelLarge,
+              ),
+              const SizedBox(height: 4),
+              for (final String item in items)
+                Text('· $item', style: theme.textTheme.bodySmall),
+              if (note.isNotEmpty) ...<Widget>[
+                const SizedBox(height: 4),
+                Text(note, style: theme.textTheme.bodySmall),
+              ],
+            ],
+          ),
         ),
       ),
     );
@@ -181,45 +325,58 @@ Map<String, Object?> _valuesOf(Map<String, Object?> ack) {
 // ── 面板 1：通用设置（settings.read / settings.update，17 实体字面量）──────
 
 class _GeneralPanel extends StatefulWidget {
-  const _GeneralPanel();
+  const _GeneralPanel({this.initialEntity = 'read', this.lockEntity = false});
+
+  /// 初始实体：/settings 通用面板默认 'read'；深链 read/other section 固定到对应实体。
+  final String initialEntity;
+
+  /// true 时隐藏实体下拉（section 页只读写该实体）；false 保持 /settings 通用面板切换行为。
+  final bool lockEntity;
 
   @override
   State<_GeneralPanel> createState() => _GeneralPanelState();
 }
 
 class _GeneralPanelState extends State<_GeneralPanel> {
-  String _entity = 'read';
+  late String _entity;
+
+  @override
+  void initState() {
+    super.initState();
+    _entity = widget.initialEntity;
+  }
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: <Widget>[
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-          child: Row(
-            children: <Widget>[
-              Text('实体', style: Theme.of(context).textTheme.labelLarge),
-              const SizedBox(width: 12),
-              Expanded(
-                child: DropdownButton<String>(
-                  value: _entity,
-                  isExpanded: true,
-                  items: kSettingEntities
-                      .map((String entity) => DropdownMenuItem<String>(
-                            value: entity,
-                            child: Text(entity),
-                          ))
-                      .toList(),
-                  onChanged: (String? entity) {
-                    if (entity != null && entity != _entity) {
-                      setState(() => _entity = entity);
-                    }
-                  },
+        if (!widget.lockEntity)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Row(
+              children: <Widget>[
+                Text('实体', style: Theme.of(context).textTheme.labelLarge),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: DropdownButton<String>(
+                    value: _entity,
+                    isExpanded: true,
+                    items: kSettingEntities
+                        .map((String entity) => DropdownMenuItem<String>(
+                              value: entity,
+                              child: Text(entity),
+                            ))
+                        .toList(),
+                    onChanged: (String? entity) {
+                      if (entity != null && entity != _entity) {
+                        setState(() => _entity = entity);
+                      }
+                    },
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
         Expanded(
           child: _BusValuesPanel(
             key: ValueKey<String>('general-$_entity'),

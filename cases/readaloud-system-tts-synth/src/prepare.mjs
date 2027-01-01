@@ -16,7 +16,7 @@ const TREE = join(HERE, '..', '.tmp', 'tree');
 
 const PRODUCT_PIN_SHA = [
   ['entry/src/main/ets/help/readaloud/playback/SystemTtsFileSynthesizer.ets', '822548eade24ba8f3371adbcee8be5bcb46de72d2ab666859c6e9660ae7254dd'],
-  ['entry/src/main/ets/help/readaloud/playback/SystemTtsFilePlatform.ets', '9c15d6878626476887272815a46de617ccc41e0fc33c8b3aade2e87e7066f5a2'],
+  ['entry/src/main/ets/help/readaloud/playback/SystemTtsFilePlatform.ets', '1d4e92c9518f17a6101adc1ca04a713ad41f1687f519029e1f18dd9518de61bb'],
   ['entry/src/main/ets/utils/AppLog.ets', '0b6d9853306690e82390bf74da99458f3519d6bf93b9a5a8dfa090e0a174a382'],
   ['entry/src/main/ets/utils/FileUtils.ets', '4b1628256768358017d7e78584c0013a728fb984d126220f119050366e12e6ec'],
 ];

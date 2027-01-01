@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "id": "readaloud-local-resolver",
+  "title": "本地说话人解析（LocalCharacterSpeakerResolver 产品真身：15 场景 / 29 项，#592 批 11）",
+  "lang": "js-ts",
+  "mode": "stages",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/readaloud/resolve/LocalCharacterSpeakerResolver.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "上游 1 文件为 1:1 语义锚（pin 2e2c63c3：2e2c63c3a7d2786719919fd0b11a197af9cf29bd）；golden 向量沿用 cases/local-character-resolver/golden.json（真实上游 Kotlin 经 kotlinc 执行产出，15 场景 / 29 项），本 case 只把重放对象换成产品真身 LocalCharacterSpeakerResolver.ets（见 README §3）。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "被测真身复制为 .ts 语料（含 ReadAloudTypes/SettingsEnums/ResolveLocalSpeakersUseCase 依赖）",
+      "argv": [
+        "node",
+        "cases/readaloud-local-resolver/src/prepare.mjs"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "15 场景重放（解析分支矩阵）",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/readaloud-local-resolver/src/scenarios.ts"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/readaloud-local-resolver/golden.json",
+        "--actual",
+        "out/case/readaloud-local-resolver/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "fidelityPct": 100,
+          "missingScenarios": 0
+        }
+      }
+    }
+  ]
+}

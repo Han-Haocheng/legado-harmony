@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "androidx.core.util"
+  ],
+  "stubs": [
+    {
+      "symbol": "androidx/core/util/Pools",
+      "path": "stubs/androidx/core/util/Pools.kt",
+      "content": "package androidx.core.util\n\n// 边界替身（仅 golden 闭包编译用）：AndroidX Pools.SynchronizedPool 只做输出缓冲复用，\n// 不改变 Lz77Decompressor.decompress 的输出字节；这里 acquire 恒 null、release 恒 true，\n// 让 golden 只证明算法输出，不把池行为当成证据。\nclass Pools {\n    class SynchronizedPool<T>(maxPoolSize: Int) {\n        fun acquire(): T? = null\n        fun release(instance: T): Boolean = true\n    }\n}\n"
+    }
+  ]
+}

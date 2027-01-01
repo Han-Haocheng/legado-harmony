@@ -25,6 +25,8 @@ import { cacheMethodSpecs } from './methods/CacheMethods';
 import { bookMethodSpecs } from './methods/BookMethods';
 import { knowledgeMethodSpecs } from './methods/KnowledgeMethods';
 import { backupMethodSpecs } from './methods/BackupMethods';
+import { recordMethodSpecs } from './methods/RecordMethods';
+import { debugMethodSpecs } from './methods/DebugMethods';
 
 const DOMAIN: number = 0x0000;
 const TAG: string = 'LegadoBus';
@@ -68,6 +70,8 @@ export class CapabilityBus {
     CapabilityBus.register(bookMethodSpecs());
     CapabilityBus.register(knowledgeMethodSpecs());
     CapabilityBus.register(backupMethodSpecs());
+    CapabilityBus.register(recordMethodSpecs());
+    CapabilityBus.register(debugMethodSpecs());
     hilog.info(DOMAIN, TAG, 'registry installed: %{public}d methods', CapabilityBus.specs.length);
   }
 

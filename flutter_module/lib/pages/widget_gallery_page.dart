@@ -1,7 +1,7 @@
 // widget_gallery_page.dart —— 组件画廊（零契约屏提前迁批；命名路由 /debug/widget_gallery）。
 //
 // 对应 ArkTS 侧 entry/src/main/ets/ui/widget/WidgetGalleryScreen.ets 的自检页定位
-// （MainNavKey.ets:245-248 注明鸿蒙独有开发调试页、正式版应移除）：每个组件实例化一次 +
+// （MainNavKey.ets:244-248 注明鸿蒙独有开发调试页、正式版应移除）：每个组件实例化一次 +
 // 点检句柄，兼作「按文档传参能编译」的样例与后续接线抄写面。
 //
 // Flutter 侧覆盖面（零 bus 依赖：不 import bus_hub / bus_client，不触发任何桥接调用）：
@@ -10,8 +10,8 @@
 //   - P3 主题色板：12 套静态预设（theme/color_presets.dart）逐套映射明/暗 M3 ColorScheme
 //     （colorSchemeOfRoles 与 MaterialApp 主题同源，顺带自检 12 套 × 47 角色映射不抛错）。
 //
-// 设备点检句柄：galleryEmptyState / galleryLoadingView / galleryErrorView / galleryBusGate /
-// galleryPalette_<预设名>（12 套）+ 读数行 galleryReadout。
+// 设备点检句柄：btnGalleryBack / galleryEmptyState / galleryLoadingView / galleryErrorView /
+// galleryBusGate / galleryPalette_<预设名>（12 套）+ 读数行 galleryReadout。
 
 import 'package:flutter/material.dart';
 
@@ -36,7 +36,13 @@ class WidgetGalleryPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('组件画廊')),
+      appBar: AppBar(
+        leading: BackButton(
+          key: const Key('btnGalleryBack'),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+        title: const Text('组件画廊'),
+      ),
       body: Builder(
         builder: (BuildContext bodyContext) => ListView(
           padding: const EdgeInsets.all(12),
