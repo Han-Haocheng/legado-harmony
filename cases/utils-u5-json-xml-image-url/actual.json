@@ -1,0 +1,951 @@
+[
+  {
+    "scenario": "s01_map_fix_read",
+    "pages": [
+      {
+        "text": "c01={\n  \"a\": 3,\n  \"b\": 3,\n  \"c\": 1.5,\n  \"d\": -1,\n  \"e\": true,\n  \"f\": \"s\"\n}"
+      },
+      {
+        "text": "c02=[\n  1,\n  2.5,\n  0,\n  {\n    \"k\": 4\n  }\n]"
+      },
+      {
+        "text": "c03=\"hello\""
+      },
+      {
+        "text": "c04=3"
+      },
+      {
+        "text": "c05=-1"
+      },
+      {
+        "text": "c06=null"
+      }
+    ]
+  },
+  {
+    "scenario": "s02_map_fix_deserialize",
+    "pages": [
+      {
+        "text": "c01={\n  \"a\": 1\n}"
+      },
+      {
+        "text": "c02=null"
+      },
+      {
+        "text": "c03=null"
+      },
+      {
+        "text": "c04=null"
+      }
+    ]
+  },
+  {
+    "scenario": "s03_string_deserializer",
+    "pages": [
+      {
+        "text": "c01=[abc]"
+      },
+      {
+        "text": "c02=[123]"
+      },
+      {
+        "text": "c03=[1.5]"
+      },
+      {
+        "text": "c04=[true]"
+      },
+      {
+        "text": "c05=<null>"
+      },
+      {
+        "text": "c06=[{\\\"k\\\":1}]"
+      },
+      {
+        "text": "c07=[[1,2]]"
+      }
+    ]
+  },
+  {
+    "scenario": "s04_int_deserializer",
+    "pages": [
+      {
+        "text": "c01=5"
+      },
+      {
+        "text": "c02=-7"
+      },
+      {
+        "text": "c03=3"
+      },
+      {
+        "text": "c04=-3"
+      },
+      {
+        "text": "c05=<null>"
+      },
+      {
+        "text": "c06=<null>"
+      },
+      {
+        "text": "c07=<null>"
+      },
+      {
+        "text": "c08=<null>"
+      },
+      {
+        "text": "c09=<null>"
+      }
+    ]
+  },
+  {
+    "scenario": "s05_from_json_object_map",
+    "pages": [
+      {
+        "text": "c01=ok:{\n  \"a\": 2,\n  \"b\": 2,\n  \"c\": 2.5,\n  \"d\": \"x\",\n  \"e\": true,\n  \"g\": [\n    1,\n    2\n  ],\n  \"h\": {\n    \"k\": 3\n  }\n}"
+      },
+      {
+        "text": "c02=ok:{}"
+      },
+      {
+        "text": "c03=fail:other"
+      },
+      {
+        "text": "c04=fail:empty-str"
+      },
+      {
+        "text": "c05=fail:other"
+      }
+    ]
+  },
+  {
+    "scenario": "s06_from_json_array",
+    "pages": [
+      {
+        "text": "c01=ok:[\n  {\n    \"a\": \"x\"\n  },\n  {\n    \"b\": \"y\"\n  },\n  {\n    \"c\": \"z\"\n  }\n]"
+      },
+      {
+        "text": "c02=ok:[]"
+      },
+      {
+        "text": "c03=ok:[\n  \"x\",\n  \"y\"\n]"
+      },
+      {
+        "text": "c04=fail:other"
+      },
+      {
+        "text": "c05=fail:other"
+      },
+      {
+        "text": "c06=fail:empty-str"
+      }
+    ]
+  },
+  {
+    "scenario": "s07_stream_object",
+    "pages": [
+      {
+        "text": "c01=ok:{\n  \"a\": 1\n}"
+      },
+      {
+        "text": "c02=fail:other"
+      },
+      {
+        "text": "c03=fail:empty-stream"
+      }
+    ]
+  },
+  {
+    "scenario": "s08_stream_array",
+    "pages": [
+      {
+        "text": "c01=ok:[\n  {\n    \"a\": \"x\"\n  }\n]"
+      },
+      {
+        "text": "c02=fail:other"
+      },
+      {
+        "text": "c03=fail:empty-stream"
+      }
+    ]
+  },
+  {
+    "scenario": "s09_write_to_output_stream",
+    "pages": [
+      {
+        "text": "c01=[\\u000a  \\\"a\\\",\\u000a  \\\"b\\\"\\u000a]"
+      },
+      {
+        "text": "c02=[\\u000a  \\\"a\\\",\\u000a  \\\"b\\\"\\u000a]"
+      },
+      {
+        "text": "c03=[]"
+      },
+      {
+        "text": "c04=[\\u000a  {\\u000a    \\\"k\\\": 1,\\u000a    \\\"s\\\": \\\"v\\\"\\u000a  },\\u000a  {}\\u000a]"
+      },
+      {
+        "text": "c05={\\u000a  \\\"a\\\": \\\"x\\\",\\u000a  \\\"b\\\": 2,\\u000a  \\\"c\\\": {\\u000a    \\\"d\\\": true,\\u000a    \\\"e\\\": [\\u000a      1,\\u000a      2\\u000a    ]\\u000a  }\\u000a}"
+      },
+      {
+        "text": "c06=\\\"hello\\\""
+      },
+      {
+        "text": "c07=42"
+      }
+    ]
+  },
+  {
+    "scenario": "s10_strict_gson",
+    "pages": [
+      {
+        "text": "c01=ok:{\n  \"a\": 1\n}"
+      },
+      {
+        "text": "c01s=ok:{\n  \"a\": 1\n}"
+      },
+      {
+        "text": "c02=fail:other"
+      },
+      {
+        "text": "c02s=fail:other"
+      },
+      {
+        "text": "c03=fail:other"
+      },
+      {
+        "text": "c03s=fail:other"
+      },
+      {
+        "text": "c04=fail:other"
+      },
+      {
+        "text": "c04s=fail:other"
+      },
+      {
+        "text": "c05=fail:other"
+      },
+      {
+        "text": "c05s=fail:other"
+      }
+    ]
+  },
+  {
+    "scenario": "s11_initial_vs_gson",
+    "pages": [
+      {
+        "text": "init=ok:{\n  \"n\": 1,\n  \"d\": 2.5,\n  \"x\": \"y\"\n}"
+      },
+      {
+        "text": "gson=ok:{\n  \"n\": 1,\n  \"d\": 2.5,\n  \"x\": \"y\"\n}"
+      }
+    ]
+  },
+  {
+    "scenario": "s12_read_string",
+    "pages": [
+      {
+        "text": "c01 $.name=[\\u9605\\u8bfb]"
+      },
+      {
+        "text": "c02 $.speed=[5]"
+      },
+      {
+        "text": "c03 $.rate=[1.5]"
+      },
+      {
+        "text": "c04 $.ok=[true]"
+      },
+      {
+        "text": "c05 $.no=[false]"
+      },
+      {
+        "text": "c06 $.nil=<null>"
+      },
+      {
+        "text": "c07 $.missing=<null>"
+      },
+      {
+        "text": "c08 $.arr[0]=[1]"
+      },
+      {
+        "text": "c09 $.nested.a=[b]"
+      },
+      {
+        "text": "c10 $['name']=[\\u9605\\u8bfb]"
+      },
+      {
+        "text": "c11 $.arr=<null>"
+      },
+      {
+        "text": "c12 $.nested=<null>"
+      },
+      {
+        "text": "c13 $.obj=<null>"
+      }
+    ]
+  },
+  {
+    "scenario": "s13_read_bool",
+    "pages": [
+      {
+        "text": "c01 $.ok=true"
+      },
+      {
+        "text": "c02 $.no=false"
+      },
+      {
+        "text": "c03 $.nil=<null>"
+      },
+      {
+        "text": "c04 $.missing=<null>"
+      }
+    ]
+  },
+  {
+    "scenario": "s14_read_int",
+    "pages": [
+      {
+        "text": "c01 $.speed=5"
+      },
+      {
+        "text": "c02 $.rate=1"
+      },
+      {
+        "text": "c03 $.neg=-3"
+      },
+      {
+        "text": "c04 $.strnum=42"
+      },
+      {
+        "text": "c05 $.nil=<null>"
+      },
+      {
+        "text": "c06 $.missing=<null>"
+      },
+      {
+        "text": "c07 $['speed']=5"
+      }
+    ]
+  },
+  {
+    "scenario": "s15_read_int_bad",
+    "pages": [
+      {
+        "text": "c01 $.name=throws"
+      },
+      {
+        "text": "c02 $.ok=throws"
+      },
+      {
+        "text": "c03 $.strbad=throws"
+      }
+    ]
+  },
+  {
+    "scenario": "s16_read_long",
+    "pages": [
+      {
+        "text": "c01 $.speed=5"
+      },
+      {
+        "text": "c02 $.rate=1"
+      },
+      {
+        "text": "c03 $.neg=-3"
+      },
+      {
+        "text": "c04 $.strnum=42"
+      },
+      {
+        "text": "c05 $.missing=<null>"
+      }
+    ]
+  },
+  {
+    "scenario": "s17_parse_and_json_string",
+    "pages": [
+      {
+        "text": "c01=ok:{\\\"a\\\":1,\\\"b\\\":[2,3]}"
+      },
+      {
+        "text": "c02=ok:[1,2]"
+      },
+      {
+        "text": "c03=throws"
+      },
+      {
+        "text": "c04=throws"
+      },
+      {
+        "text": "c05=<null>"
+      }
+    ]
+  },
+  {
+    "scenario": "s19_jsonobject_get_string",
+    "pages": [
+      {
+        "text": "name=[n]"
+      },
+      {
+        "text": "num=[5]"
+      },
+      {
+        "text": "rate=[1.5]"
+      },
+      {
+        "text": "bool=<null>"
+      },
+      {
+        "text": "nil=<null>"
+      },
+      {
+        "text": "missing=<null>"
+      },
+      {
+        "text": "obj=<null>"
+      },
+      {
+        "text": "missingDef=[def]"
+      },
+      {
+        "text": "boolDef=[def]"
+      },
+      {
+        "text": "numDef=[5]"
+      }
+    ]
+  },
+  {
+    "scenario": "s20_jsonobject_get_int",
+    "pages": [
+      {
+        "text": "num=5"
+      },
+      {
+        "text": "rate=1"
+      },
+      {
+        "text": "num9=5"
+      },
+      {
+        "text": "strnum=0"
+      },
+      {
+        "text": "missing9=9"
+      },
+      {
+        "text": "bool7=7"
+      },
+      {
+        "text": "nil3=3"
+      }
+    ]
+  },
+  {
+    "scenario": "s21_jsonobject_get_float",
+    "pages": [
+      {
+        "text": "num=40a00000"
+      },
+      {
+        "text": "rate=3fc00000"
+      },
+      {
+        "text": "pi=40490fd0"
+      },
+      {
+        "text": "big=4b800000"
+      },
+      {
+        "text": "missing=00000000"
+      },
+      {
+        "text": "missingDef=40200000"
+      },
+      {
+        "text": "strnum=00000000"
+      }
+    ]
+  },
+  {
+    "scenario": "s22_jsonobject_get_boolean",
+    "pages": [
+      {
+        "text": "bool=true"
+      },
+      {
+        "text": "num=false"
+      },
+      {
+        "text": "missing=false"
+      },
+      {
+        "text": "missingTrue=true"
+      },
+      {
+        "text": "nilTrue=true"
+      },
+      {
+        "text": "str=false"
+      }
+    ]
+  },
+  {
+    "scenario": "s23_infomap_load",
+    "pages": [
+      {
+        "text": "a size=5 needSave=false log=get:infoMap_https://a"
+      },
+      {
+        "text": "a entry k=v"
+      },
+      {
+        "text": "a entry n=1"
+      },
+      {
+        "text": "a entry b=true"
+      },
+      {
+        "text": "a entry o={\"x\":\"y\"}"
+      },
+      {
+        "text": "a entry arr=[1,2]"
+      },
+      {
+        "text": "missing size=0 isEmpty=true log=get:infoMap_missing"
+      },
+      {
+        "text": "bad size=0 isEmpty=true"
+      },
+      {
+        "text": "arr size=0 isEmpty=true"
+      },
+      {
+        "text": "null size=0 isEmpty=true"
+      }
+    ]
+  },
+  {
+    "scenario": "s24_infomap_mutations",
+    "pages": [
+      {
+        "text": "c01 isEmpty=true size=0"
+      },
+      {
+        "text": "c02 putA=<null>"
+      },
+      {
+        "text": "c03 putA2=[1]"
+      },
+      {
+        "text": "c04 getA=[2] getZ=<null>"
+      },
+      {
+        "text": "c05 hasA=true hasZ=false"
+      },
+      {
+        "text": "c06 hasVal2=true hasVal9=false"
+      },
+      {
+        "text": "c07 size=3 keys=a,x,y values=2,1,2"
+      },
+      {
+        "text": "c08 entries=a=2,x=1,y=2"
+      },
+      {
+        "text": "c09 size=1 m=[z] a=<null>"
+      },
+      {
+        "text": "c10 q=[w]"
+      },
+      {
+        "text": "c11 removeM=<null> removeAgain=<null>"
+      },
+      {
+        "text": "c12 isEmpty=true size=0"
+      }
+    ]
+  },
+  {
+    "scenario": "s25_infomap_save",
+    "pages": [
+      {
+        "text": "c01 needSave=true"
+      },
+      {
+        "text": "c02 needSave=false log=get:infoMap_https://s || put:infoMap_https://s|30|{\n  \"a\": \"1\",\n  \"b\": \"two\"\n}"
+      },
+      {
+        "text": "c03 needSave=true"
+      },
+      {
+        "text": "c04 needSave=false log=get:infoMap_https://s2 || put:infoMap_https://s2|0|{\n  \"k\": \"v\"\n}"
+      },
+      {
+        "text": "c05 needSave=false"
+      },
+      {
+        "text": "c06 needSave=false log=get:infoMap_https://s2 || put:infoMap_https://s2|0|{\n  \"k\": \"v\"\n} || put:infoMap_https://s2|0|{\n  \"k\": \"v\"\n}"
+      }
+    ]
+  },
+  {
+    "scenario": "s26_textarray_html",
+    "pages": [
+      {
+        "text": "doc=2:[a b c d],[e f g h]"
+      },
+      {
+        "text": "div=2:[a b c d],[e f g]"
+      }
+    ]
+  },
+  {
+    "scenario": "s27_textarray_xml",
+    "pages": [
+      {
+        "text": "doc=2:[Hello world],[line2blockpara it end]"
+      }
+    ]
+  },
+  {
+    "scenario": "s28_preserve_whitespace",
+    "pages": [
+      {
+        "text": "html=1:[a  b  x  t]"
+      },
+      {
+        "text": "xml=1:[a b  c  d e  f g]"
+      }
+    ]
+  },
+  {
+    "scenario": "s29_find_ns",
+    "pages": [
+      {
+        "text": "d=d:response"
+      },
+      {
+        "text": "dx=d:response,x:response"
+      },
+      {
+        "text": "DAV=0"
+      },
+      {
+        "text": "href=d:href"
+      },
+      {
+        "text": "self=d:response"
+      },
+      {
+        "text": "none=0"
+      }
+    ]
+  },
+  {
+    "scenario": "s29_find_ns_prefix",
+    "pages": [
+      {
+        "text": "dav=d,y"
+      },
+      {
+        "text": "urnx=x"
+      },
+      {
+        "text": "urnnone="
+      },
+      {
+        "text": "bug=throws"
+      }
+    ]
+  },
+  {
+    "scenario": "s30_to_elements",
+    "pages": [
+      {
+        "text": "c01 size=2 tags=a,b sameFirst=true"
+      }
+    ]
+  },
+  {
+    "scenario": "s31_decode_bytes",
+    "pages": [
+      {
+        "text": "c01 out=6869 calls=1 logs=0 keys=book,result,src src=[cover.jpg] result=0102 book=[b1]"
+      },
+      {
+        "text": "c02 out=000102ff calls=1 logs=0 keys=book,result,src src=[body.jpg] result=0102 book=<null>"
+      },
+      {
+        "text": "c03 out=aa calls=1 logs=0 keys=book,result,src src=[rss.jpg] result=0102 book=<null>"
+      },
+      {
+        "text": "c04 out=aa calls=1 logs=0 keys=book,result,src src=[rss-cover.jpg] result=0102 book=<null>"
+      },
+      {
+        "text": "c05 out=0102 calls=0 logs=0 nobind"
+      },
+      {
+        "text": "c06 out=0102 calls=0 logs=0 nobind"
+      },
+      {
+        "text": "c07 out=0102 calls=0 logs=0 nobind"
+      },
+      {
+        "text": "c08 out=0102 calls=1 logs=0 keys=book,result,src src=[e.jpg] result=0102 book=[b1]"
+      },
+      {
+        "text": "c09 out=030201 calls=1 logs=0 keys=book,result,src src=[r.jpg] result=010203 book=<null>"
+      },
+      {
+        "text": "c10 out=<null> calls=1 logs=1 keys=book,result,src src=[t.jpg] result=0102 book=<null>"
+      },
+      {
+        "text": "c11 out=<null> calls=1 logs=1 keys=book,result,src src=[n.jpg] result=0102 book=<null>"
+      },
+      {
+        "text": "c12 out=<null> calls=1 logs=1 keys=book,result,src src=[s.jpg] result=0102 book=<null>"
+      },
+      {
+        "text": "c13 out=<empty> calls=1 logs=0 keys=book,result,src src=[empty.jpg] result=0102 book=<null>"
+      }
+    ]
+  },
+  {
+    "scenario": "s32_decode_stream",
+    "pages": [
+      {
+        "text": "c01 out=6869 same=false calls=1 logs=0 keys=book,result,src src=[stream.jpg] result=0102 book=[b1]"
+      },
+      {
+        "text": "c02 out=0102 same=true calls=0 logs=0 nobind"
+      },
+      {
+        "text": "c03 out=0102 same=true calls=0 logs=0 nobind"
+      },
+      {
+        "text": "c04 out=<empty> same=false calls=1 logs=0 keys=book,result,src src=[s4.jpg] result=0102 book=<null>"
+      },
+      {
+        "text": "c05 out=<null> same=false calls=1 logs=1 keys=book,result,src src=[s5.jpg] result=0102 book=<null>"
+      },
+      {
+        "text": "c06 out=6869 same=false calls=1 logs=0 keys=book,result,src src=[s6.jpg] result=0102 book=<null>"
+      },
+      {
+        "text": "c07 out=000102ff same=false calls=1 logs=0 keys=book,result,src src=[s7.jpg] result=0102 book=<null>"
+      },
+      {
+        "text": "c08 out=aa same=false calls=1 logs=0 keys=book,result,src src=[s8.jpg] result=0102 book=<null>"
+      }
+    ]
+  },
+  {
+    "scenario": "s33_skip_decode",
+    "pages": [
+      {
+        "text": "c01=true"
+      },
+      {
+        "text": "c02=true"
+      },
+      {
+        "text": "c03=true"
+      },
+      {
+        "text": "c04=false"
+      },
+      {
+        "text": "c05=true"
+      },
+      {
+        "text": "c06=true"
+      },
+      {
+        "text": "c07=false"
+      },
+      {
+        "text": "c08=false"
+      },
+      {
+        "text": "c09=true"
+      },
+      {
+        "text": "c10=true"
+      }
+    ]
+  },
+  {
+    "scenario": "s34_replace_reserved_char",
+    "pages": [
+      {
+        "text": "c01 in=[a b] out=[a%20b]"
+      },
+      {
+        "text": "c02 in=[a/b?c=d&e#f] out=[a%2Fb%3Fc%3Dd%26e%23f]"
+      },
+      {
+        "text": "c03 in=[%20+(),:;<>@\\\\|] out=[%2520%2B%28%29%2C%3A%3B%3C%3E%40%5C%7C]"
+      },
+      {
+        "text": "c04 in=[\\u4e2d\\u6587 \\u540d.json] out=[\\u4e2d\\u6587%20\\u540d.json]"
+      },
+      {
+        "text": "c05 in=[] out=[]"
+      },
+      {
+        "text": "c06 in=[abcXYZ012] out=[abcXYZ012]"
+      }
+    ]
+  },
+  {
+    "scenario": "s35_get_suffix",
+    "pages": [
+      {
+        "text": "c01 d=<null> [txt] logs=0"
+      },
+      {
+        "text": "c02 d=<null> [TXT] logs=0"
+      },
+      {
+        "text": "c03 d=<null> [php] logs=0"
+      },
+      {
+        "text": "c04 d=<null> [ext] logs=1"
+      },
+      {
+        "text": "c05 d=[] [] logs=0"
+      },
+      {
+        "text": "c06 d=[bin] [bin] logs=0"
+      },
+      {
+        "text": "c07 d=<null> [txt] logs=0"
+      },
+      {
+        "text": "c08 d=<null> [txt] logs=0"
+      },
+      {
+        "text": "c09 d=<null> [txt] logs=0"
+      },
+      {
+        "text": "c10 d=<null> [gz] logs=0"
+      },
+      {
+        "text": "c11 d=<null> [ext] logs=1"
+      },
+      {
+        "text": "c12 d=<null> [ext] logs=1"
+      },
+      {
+        "text": "c13 d=<null> [pdf] logs=0"
+      },
+      {
+        "text": "c14 d=<null> [txt] logs=0"
+      },
+      {
+        "text": "c15 d=<null> [ext] logs=1"
+      },
+      {
+        "text": "c16 d=<null> [ext] logs=1"
+      },
+      {
+        "text": "c17 d=<null> [ext] logs=1"
+      },
+      {
+        "text": "c18 d=<null> [abcde] logs=0"
+      }
+    ]
+  },
+  {
+    "scenario": "s36_get_filename_path",
+    "pages": [
+      {
+        "text": "c01 [file.txt] logs=0 req="
+      },
+      {
+        "text": "c02 [file.txt] logs=0 req="
+      },
+      {
+        "text": "c03 [file.TXT] logs=0 req="
+      },
+      {
+        "text": "c04 [file.txt] logs=0 req="
+      },
+      {
+        "text": "c05 [file.txt] logs=0 req="
+      },
+      {
+        "text": "c06 [%E4%B8%AD.txt] logs=0 req="
+      },
+      {
+        "text": "c07 [file.pdf] logs=0 req="
+      },
+      {
+        "text": "c08 <null> logs=0 req="
+      }
+    ]
+  },
+  {
+    "scenario": "s37_get_filename_head",
+    "pages": [
+      {
+        "text": "c01 [book.txt] logs=1 req="
+      },
+      {
+        "text": "c02 [plain.epub] logs=1 req="
+      },
+      {
+        "text": "c03 [\\u4e2d\\u6587.txt] logs=1 req="
+      },
+      {
+        "text": "c04 [fallback.epub] logs=1 req="
+      },
+      {
+        "text": "c05 <null> logs=1 req="
+      },
+      {
+        "text": "c06 <null> logs=1 req="
+      },
+      {
+        "text": "c07 <null> logs=1 req="
+      },
+      {
+        "text": "c08 [x.txt] logs=1 req="
+      },
+      {
+        "text": "c09 [file.pdf] logs=1 req="
+      },
+      {
+        "text": "c10 [\\u4e2d\\u6587.pdf] logs=1 req="
+      },
+      {
+        "text": "c11 <null> logs=2 req="
+      },
+      {
+        "text": "c12 [raw.txt] logs=1 req="
+      },
+      {
+        "text": "c13 <null> logs=2 req="
+      },
+      {
+        "text": "hdr=[book.txt] logs=1 req=User-Agent=ua,X-Test=abc"
+      },
+      {
+        "text": "logon=[book.txt] logs=2 req="
+      }
+    ]
+  },
+  {
+    "scenario": "s38_get_filename_analyze_url",
+    "pages": [
+      {
+        "text": "c01=[x.epub] logs=0 req="
+      },
+      {
+        "text": "c02=[book.txt] logs=2 req=X-A=1"
+      }
+    ]
+  }
+]

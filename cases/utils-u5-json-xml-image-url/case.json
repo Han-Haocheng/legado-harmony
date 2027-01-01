@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 1,
+  "id": "utils-u5-json-xml-image-url",
+  "title": "utils 批 U5：JSON/XML/图片/URL 6 文件（GsonExtensions / JsonExtensions / InfoMap / JsoupExtensions / ImageUtils / UrlUtil；上游 Kotlin 真身 golden + 产品 .ets 重放）",
+  "lang": "jvm",
+  "mode": "stages",
+  "layer": "logic",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/utils/GsonExtensions.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/utils/JsonExtensions.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/utils/InfoMap.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/utils/JsoupExtensions.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/utils/ImageUtils.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/utils/UrlUtil.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/model/analyzeRule/CustomUrl.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "上游 pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd。闭包 = 6 个目标文件 + CustomUrl.kt（prepare.mjs 从 pin commit 用 git show 读 blob，逐文件 sha256 断言：dac867da…/711d0fce…/d43f7afd…/1d377e2a…/cd8850a7…/b631d1c5…/3a3d4dc9…）+ harness/Main.kt；外部库与平台边界（com.google.gson 共享替身 / com.jayway.jsonpath / org.jsoup / org.koin / com.script / io.legado.app.* 实体与网关 / androidx.annotation.Keep）与 StringExtensions.splitNotBlank 经 manual-extractions 注入，闭包自身不预置 stub。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "产品 sha 钉 + 上游闭包（pin commit 的 git blob）+ 产品 .ets→.ts 重放树（平台边界替换为 __stubs 同形替身）",
+      "argv": [
+        "node",
+        "cases/utils-u5-json-xml-image-url/src/prepare.mjs",
+        "--refs",
+        "${refs}"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "重放 38 场景（253 项：GsonExtensions / JsonExtensions / InfoMap / JsoupExtensions / ImageUtils / UrlUtil）",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/utils-u5-json-xml-image-url/src/scenarios.ts"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（253/253 项、38/38 场景）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/utils-u5-json-xml-image-url/golden.json",
+        "--actual",
+        "out/case/utils-u5-json-xml-image-url/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "fidelityPct": 100,
+          "missingScenarios": 0,
+          "sameItems": 253,
+          "totalItems": 253
+        }
+      }
+    }
+  ],
+  "expected": {
+    "scenarios": 38,
+    "items": 253,
+    "note": "判据：verdict=PASS、fidelityPct=100、missingScenarios=0、totalItems=253；38 场景 / 253 项。"
+  }
+}

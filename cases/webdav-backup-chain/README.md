@@ -64,9 +64,9 @@ node cases/_shared/runner.mjs --case webdav-backup-chain
 ```text
 c5f936d0be4f3cc49f9a7d268f06c3e52485a90009c301ab0d3c6145aa42895e  entry/src/main/ets/help/storage/BackupRestoreLock.ets
 7526d2d17d8afdce18d22c90651829bd29b3d3d9315e4912e21fff4409c0a448  entry/src/main/ets/help/storage/BackupNaming.ets
-6399fb65505c910cf8453df47126f016a61b8c36e3089903d6d84675035edfdf  entry/src/main/ets/help/webdav/WebDavUtils.ets
+e8b8e04c66ac85af8d561888e9fd62205610ca84e5a4a95dc43e5ba5dcaff5fe  entry/src/main/ets/help/webdav/WebDavUtils.ets
 b5da6bed96c7edb99eeca5fae5c9cbc84a1a9d18c21883156f55e66c1a2dbfa9  cases/webdav-backup-chain/check.ts
-7d9926fddc4cf40f43e3a39fa306777b47546f96362fdec9e0c38aa8dd8e4646  cases/webdav-backup-chain/replay-plan.json
+6d64215f0da30b5e0adab651fc5ff2d47f61bb3d433cf3aec35c4f3e19149334  cases/webdav-backup-chain/replay-plan.json
 a807d4f24a8175b2b86008287a028506d370c425f2e98ecbaef421752c7ef100  cases/webdav-backup-chain/fixtures.json
 95958e887d0b7d019c6a6178db370698092febeb3089de216e4893a8f3678ed8  cases/webdav-backup-chain/golden.json
 eb589854e6fe9acfed1666fb30e11bf5b7e4b39ef72e91cb6d5a1ad48ef51f14  cases/webdav-backup-chain/case.json
