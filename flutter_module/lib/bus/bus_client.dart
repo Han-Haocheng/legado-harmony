@@ -2,7 +2,8 @@
 //
 // 单 MethodChannel('legado/bus')，method='call'，argument = call 信封；
 // 回包 = ok/err 信封（都走 success，业务错误不落 PlatformException）；
-// 单 EventChannel('legado/bus/events')，payload = { topic, seq, payload }。
+// 单 EventChannel('legado/bus/events')，帧 = { topic, seq, payload, done?, error? }
+// （issue #571 批 4a：bridge 原生 topic 恒带 done/error；旧帧缺省按 done=false / error=null 解析）。
 
 import 'dart:async';
 
@@ -15,14 +16,26 @@ const String kBusChannelName = 'legado/bus';
 const String kBusEventChannelName = 'legado/bus/events';
 
 class BusEvent {
-  BusEvent(this.topic, this.seq, this.payload);
+  BusEvent(this.topic, this.seq, this.payload, {this.done = false, this.error});
 
   final String topic;
   final int seq;
   final Map<String, Object?> payload;
 
+  /// 帧级终态：整 run 结束为 true（多 run 用 payload 内 runId/sessionId 区分）。
+  final bool done;
+
+  /// 帧级失败原因（done=true 时的可读串；不替代 RPC err 信封）；null 表示无失败。
+  final String? error;
+
   @override
-  String toString() => 'BusEvent(' + topic + ' #' + seq.toString() + ')';
+  String toString() => 'BusEvent(' +
+      topic +
+      ' #' +
+      seq.toString() +
+      (done ? ' done' : '') +
+      (error == null ? '' : ' error=' + error!) +
+      ')';
 }
 
 class BusClient {
@@ -101,6 +114,8 @@ class BusClient {
           (frame['topic'] as String?) ?? '',
           (frame['seq'] as num?)?.toInt() ?? 0,
           asMap(frame['payload']),
+          done: (frame['done'] as bool?) ?? false,
+          error: frame['error'] as String?,
         );
       });
 

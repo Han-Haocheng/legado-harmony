@@ -7,7 +7,7 @@
 //   3. substringAfter：找不到分隔符返回原串。
 //   4. \s 的正则方言：Java \s = [ \t\n\x0B\f\r]；JS \s 还含 U+3000/U+00A0 等，故 padRegex 显式展开。
 //   5. MD5：JVM MessageDigest("MD5") 的 UTF-8 取字节 + 小写十六进制，孤立代理项写 '?'。
-//   6. wordCountFormat：words * 1.0f 先按 float32 取整，再 /10000.0，DecimalFormat("#.#") 默认 HALF_EVEN。
+//   6. wordCountFormat 已收口到 utils/StringUtils.ets（§5.1 替换即删除）。
 
 import { utf8Encode } from "../../utils/Charsets";
 
@@ -159,36 +159,6 @@ export function substringAfter(s: string, delimiter: string): string {
   return s.substring(idx + delimiter.length);
 }
 
-/** StringUtils.wordCountFormat(words: Int) */
-export function wordCountFormat(words: number): string {
-  let wordsS = "";
-  if (words > 0) {
-    if (words > 10000) {
-      wordsS = formatWordCount(Math.fround(words) / 10000) + "万字";
-    } else {
-      wordsS = words.toString() + "字";
-    }
-  }
-  return wordsS;
-}
-
-/** DecimalFormat("#.#")：最多 1 位小数、HALF_EVEN、无分组、locale 无关。 */
-function formatWordCount(v: number): string {
-  const scaled = v * 10;
-  const lower = Math.floor(scaled);
-  const frac = scaled - lower;
-  let n: number;
-  if (frac > 0.5) {
-    n = lower + 1;
-  } else if (frac < 0.5) {
-    n = lower;
-  } else {
-    n = lower % 2 === 0 ? lower : lower + 1;
-  }
-  const whole = Math.floor(n / 10);
-  const digit = n % 10;
-  return digit === 0 ? whole.toString() : whole.toString() + "." + digit.toString();
-}
 
 const MD5_S: number[] = [
   7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22,
