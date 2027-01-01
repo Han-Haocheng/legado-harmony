@@ -14,7 +14,7 @@ import {
 } from '../../domain/model/CacheMaintenanceIssue';
 import { BookCacheMaintenanceGateway } from '../../domain/gateway/BookCacheMaintenanceGateway';
 import { FileUtils } from '../../utils/FileUtils';
-import { wordCountFormat } from '../../service/localBook/Utils';
+import { StringUtils } from '../../utils/StringUtils';
 import { NoStackTraceException } from '../../service/localBook/import/Models';
 import { Logger } from '../../utils/AppLog';
 
@@ -291,7 +291,7 @@ export class BookCacheMaintenanceRepositoryImpl implements BookCacheMaintenanceR
         unsolved++;
         continue;
       }
-      await this.upChapterWordCount(book.bookUrl, chapter.url, wordCountFormat(length));
+      await this.upChapterWordCount(book.bookUrl, chapter.url, StringUtils.wordCountFormat(length));
       resolved.set(chapter.url, length);
       recounted++;
     }
@@ -302,7 +302,7 @@ export class BookCacheMaintenanceRepositoryImpl implements BookCacheMaintenanceR
         values.push(length);
       });
       const total: number = CacheMaintenanceRules.sumWordCounts(values);
-      await this.bookDao.upWordCount(book.bookUrl, wordCountFormat(total));
+      await this.bookDao.upWordCount(book.bookUrl, StringUtils.wordCountFormat(total));
     }
     return new RecountResult(recounted, unsolved, bookUpdated);
   }

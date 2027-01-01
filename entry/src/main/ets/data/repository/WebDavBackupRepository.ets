@@ -1,6 +1,6 @@
 import { WebDavBackup } from '../../domain/model/WebDavBackup';
 import { BackupSettingsGateway } from '../../domain/gateway/BackupSettingsGateway';
-import { WebDavBackupGateway } from '../../domain/usecase/WebDavBackupUseCase';
+import { WebDavBackupGateway } from '../../domain/gateway/WebDavBackupGateway';
 import { AppWebDav } from '../../help/AppWebDav';
 import { WebDavFile } from '../../help/webdav/WebDavFile';
 import { Backup } from '../../help/storage/Backup';
@@ -24,9 +24,8 @@ import { AppModule } from '../../di/AppModule';
  * 形态差异：上游靠 Koin 注入 BackupSettingsGateway、AppWebDav 是 object 单例；本端构造函数注入
  * gateway，AppWebDav.of() 保证进程内单例（与 WebDavReadingProgressRepository 同一口径）。
  *
- * TODO(1:1)：上游 domain/gateway/WebDavBackupGateway.kt 未单独落文件，端口声明在
- *   domain/usecase/WebDavBackupUseCase.ets，本类 implements 它（与 ExploreRepository 引入
- *   ExploreBooksGateway 的既有先例一致）；补 domain/gateway 文件时把 import 换过去即可。
+ * 网关形态：网关接口在 canonical domain/gateway/WebDavBackupGateway.ets（上游 domain/gateway/WebDavBackupGateway.kt），
+ *   本类 implements 它；WebDavBackupUseCase 侧同源 import。
  */
 export class WebDavBackupRepository implements WebDavBackupGateway {
   private readonly appWebDav: AppWebDav;

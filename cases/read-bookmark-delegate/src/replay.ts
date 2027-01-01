@@ -8,7 +8,6 @@ import {
   R,
   ReaderBookmarkBadge,
   ReadBookmarkDelegate,
-  ReaderBookmarkState,
   ReaderPageContext,
   appCtx,
   readBook,
@@ -18,6 +17,7 @@ import {
   type ReadBookEffect,
   type ReadBookSheet,
 } from "./readBookmarkDelegate.ts";
+import { ReaderBookmarkState } from "../.tmp/tree/entry/src/main/ets/model/ReaderBookmarkState.ts";
 
 type Page = { text: string };
 type Scenario = { scenario: string; pages: Page[] };

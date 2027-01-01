@@ -17,8 +17,8 @@ import {
   isNullOrBlank,
   md5Encode16,
   substringAfter,
-  wordCountFormat,
 } from "../../service/localBook/Utils";
+import { StringUtils } from "../../utils/StringUtils";
 import { MIN_TXT_TOC_CHAPTER_MATCHES, selectTxtTocRule } from "./TxtTocRuleSelector";
 
 /** Kotlin Pair<ArrayList<BookChapter>, Int> 的等价物 */
@@ -114,7 +114,7 @@ export class TextFile {
     const volumePattern = this.getVolumePattern(this.book.tocUrl);
     const analyzed = this.analyze(new KRegex(this.book.tocUrl, "m"), volumePattern);
     const toc = analyzed.toc;
-    this.book.wordCount = wordCountFormat(analyzed.wordCount);
+    this.book.wordCount = StringUtils.wordCountFormat(analyzed.wordCount);
     // 上游：book.upKind() —— 只改 book.kind 展示串，不影响目录/正文，已剥离
     for (let index = 0; index < toc.length; index++) {
       const bookChapter = toc[index];
@@ -264,7 +264,7 @@ export class TextFile {
                 qyChapter.title = "前言";
                 qyChapter.start = curOffset;
                 qyChapter.end = curOffset + chapterLength;
-                qyChapter.wordCount = wordCountFormat(chapterContent.length);
+                qyChapter.wordCount = StringUtils.wordCountFormat(chapterContent.length);
                 toc.push(qyChapter);
                 this.book.intro = chapterContent.length <= 500
                   ? chapterContent
@@ -287,7 +287,7 @@ export class TextFile {
               //将当前段落添加上一章去
               lastChapter2.end = lastChapter2.end! + chapterLength;
               lastChapterWordCount += chapterContent.length;
-              lastChapter2.wordCount = wordCountFormat(lastChapterWordCount);
+              lastChapter2.wordCount = StringUtils.wordCountFormat(lastChapterWordCount);
               //创建当前章节
               const curChapter = new BookChapter();
               curChapter.title = m.value;
@@ -307,7 +307,7 @@ export class TextFile {
                 lastChapter3.isVolume = volumePattern.containsMatchIn(lastChapter3.title);
               }
               lastChapter3.end = lastChapter3.start! + chapterLength;
-              lastChapter3.wordCount = wordCountFormat(chapterContent.length);
+              lastChapter3.wordCount = StringUtils.wordCountFormat(chapterContent.length);
               //创建当前章节
               const curChapter = new BookChapter();
               curChapter.title = m.value;
@@ -319,7 +319,7 @@ export class TextFile {
               curChapter.title = m.value;
               curChapter.start = curOffset;
               curChapter.end = curOffset;
-              curChapter.wordCount = wordCountFormat(chapterContent.length);
+              curChapter.wordCount = StringUtils.wordCountFormat(chapterContent.length);
               toc.push(curChapter);
             }
             bookWordCount += chapterContent.length;
@@ -337,7 +337,7 @@ export class TextFile {
         const tail = lastOrNull(toc);
         if (tail !== null) {
           tail.end = curOffset;
-          tail.wordCount = wordCountFormat(lastChapterWordCount);
+          tail.wordCount = StringUtils.wordCountFormat(lastChapterWordCount);
         }
       }
       // 检查最后一章是否为分卷（循环中无法检测到最后一章），并处理长章节拆分
@@ -437,7 +437,7 @@ export class TextFile {
             const prev = lastOrNull(toc);
             chapter.start = prev !== null && prev.end !== null ? prev.end : curOffset;
             chapter.end = chapter.start! + end - chapterOffset;
-            chapter.wordCount = wordCountFormat(content.length);
+            chapter.wordCount = StringUtils.wordCountFormat(content.length);
             toc.push(chapter);
             //减去已经被分配的长度
             strLength -= (end - chapterOffset);
@@ -462,14 +462,14 @@ export class TextFile {
         const prev = lastOrNull(toc);
         chapter.start = prev !== null && prev.end !== null ? prev.end : curOffset;
         chapter.end = chapter.start! + bufferStart;
-        chapter.wordCount = wordCountFormat(content.length);
+        chapter.wordCount = StringUtils.wordCountFormat(content.length);
         toc.push(chapter);
       } else {
         const wordCount = lastChapterWordCount + content.length;
         const last = lastOrNull(toc);
         if (last !== null) {
           last.end = last.end! + bufferStart;
-          last.wordCount = wordCountFormat(wordCount);
+          last.wordCount = StringUtils.wordCountFormat(wordCount);
         }
       }
     } finally {

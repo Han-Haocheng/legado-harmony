@@ -4,7 +4,6 @@ import {
   SyncReadAloudVoicesResult,
   SyncReadAloudVoicesUseCase
 } from './SyncReadAloudVoicesUseCase';
-import { ReadAloudVoiceEntity } from '../../data/entities/ReadAloudVoiceEntity';
 import { ReadAloudVoice, VoiceCatalogEntry } from '../model/readaloud/ReadAloudSpeechModels';
 import { HttpTtsCatalogDraft } from '../model/readaloud/HttpTtsCatalogDraft';
 
@@ -64,7 +63,7 @@ export class SyncHttpTtsCatalogUseCase {
       entries,
       new Set<string>([ReadAloudVoice.MANAGED_BY_HTTP_SOURCE_CATALOG]),
       new Set<string>([ReadAloudVoice.ENGINE_HTTP]),
-      (voice: ReadAloudVoiceEntity): boolean => voice.engineId === engineId,
+      (voice: ReadAloudVoice): boolean => voice.engineId === engineId,
     );
   }
 }

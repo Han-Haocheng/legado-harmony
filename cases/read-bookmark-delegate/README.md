@@ -4,6 +4,10 @@
 > BookmarkRepository、ReadBook、ReadBookEffect/Sheet、`io.legado.app.R`、`splitties.init.appCtx`）。
 > 它证明「TS 转写与**替身语义**逐项一致」，**不等于**与真实协程/DataStore/Room 等价。
 > 真实 `flowByBook` 的冷流重订阅与取消、`finally` 清理时机、Room SQL 都未验证。
+>
+> **model 批 M-4（#651）续接**：`ReaderBookmarkState.kt` 的转写体已从 case 内 TS 改为产品 canonical `entry/src/main/ets/model/ReaderBookmarkState.ets`；
+> `src/readBookmarkDelegate.ts` 与 `src/replay.ts` 现在 import 产品 `.ets` 复制出的 `.ts`（prepare 落在 `.tmp/tree`），不再在本 case 内保留第二份状态实现。
+> 产品文件实行 sha 钉（`prepare.mjs`）；证明范围仍止于替身语义——**不等于**真实 BookmarkRepository/Room 行为。
 
 ## 范围
 
@@ -15,25 +19,17 @@
 | 边界 stub | **10 个**：kotlinx.coroutines / flow / sync、Bookmark、Book、BookmarkRepository、ReadBook、ReadBookEffect+ReadBookSheet、R、appCtx |
 | 注解剥离 | `ReaderBookmarkBadge.kt` 的 `androidx.compose.runtime.Stable` 属 `removableImports`（annotation-only）→ `--manual-extractions.replacements` 2 条剥离（导入行 + `@Stable`） |
 | 场景 | **12 个场景 / 15 项** |
-| 转写产物 | `src/readBookmarkDelegate.ts`（554 行）+ `src/replay.ts` |
+| 转写产物 | `src/readBookmarkDelegate.ts`（delegate/badge/页面上下文）+ `src/replay.ts`；`ReaderBookmarkState` 走产品 `entry/src/main/ets/model/ReaderBookmarkState.ets`(70 行) 真身重放 |
 | 期望数字 | fidelity **100%（15/15 项、12/12 场景）**；adapt 残留 **0**；diff-gate `needs-review=0` |
 
 ## 复现
 
 ```bash
-cd /mnt/d/Project/legado-with-MD3/harmony
-
-# 1. 闭包（一次性，落 .tmp-work/refs；root 缩到 app）
-"$APK2HAP_BIN" extract-closure --root /mnt/d/Project/legado-with-MD3/app \
-  --entry src/main/java/io/legado/app/ui/book/read/ReadBookmarkDelegate.kt \
-  --out .tmp-work/refs/b2/read-bookmark-delegate/closure-min \
-  --report .tmp-work/refs/b2/read-bookmark-delegate/closure-report.json --json
-
-# 2. case 全量（prepare → golden → replay → fidelity → adapt）
-"$APK2HAP_BIN" case --case "cases/read-bookmark-delegate" --refs .tmp-work/refs --timeout 180000 --json
+# case 全量（prepare 钉产品 sha + 复制产品 .ets→.ts → golden → replay → fidelity → adapt；闭包取仓内 refs/）
+apk2hap case --case cases/read-bookmark-delegate --refs refs --timeout 180000 --json
 # 期望 pass=true counts={pass:5,warn:0,fail:0,skip:0}
 
-node scripts/gate-harmony-slice.mjs --case read-bookmark-delegate --refs .tmp-work/refs --json   # 一键门禁（conventions + case.ts + adapt）
+node scripts/gate-harmony-slice.mjs --case read-bookmark-delegate --refs refs --json
 ```
 
 复现环境与 CLI 说明见 `docs/facts/case-readme-standard.md` §1。
@@ -72,9 +68,10 @@ mapped **1** / manual-only **0** / unmapped **6**。
 | 文件 | sha256 |
 |---|---|
 | `golden.json` | `45f141c9186c50558eee84bcfddd9fda63025e333de37071e2238eaacca31b4d` |
-| `actual.json` | `45f141c9186c50558eee84bcfddd9fda63025e333de37071e2238eaacca31b4d`（逐字节相同） |
-| `src/readBookmarkDelegate.ts` | `2576f1a5dc8bb819e0b8176953397810c5aa3e094fb4946a5e91f30c35bf1801` |
-| `src/replay.ts` | `1f31e4c8d4d4161a0d6f4951086ef34a533a1ad5b3fd4bd398876e8b369a43e2` |
+| `src/readBookmarkDelegate.ts` | `3e9eee43c3dce9a7af5612105eed1b6356bc1502d89cbaeccea55136f56b091c` |
+| `src/replay.ts` | `ca3b82b1c8fdf122678d107b7a6b4e4112ddf2a99bb4992919a350e20f706cef` |
+| `src/store-only/readBookmarkDelegate.ts` | `3e9eee43c3dce9a7af5612105eed1b6356bc1502d89cbaeccea55136f56b091c` |
+| 产品 `entry/src/main/ets/model/ReaderBookmarkState.ets` | `db5467a78f6ec9d76b7434381ee7f32bbf661f6a21b746070c01e533479a3e33` |
 | `harness/Main.kt` | `c52ace03f3deee2087f82f13b2917e283cf473281c5c7897b1b23f9a40a393a4` |
 | `manual-extractions.json` | `c98a229c4a3580f753d9a84780dc6773b998b3a3b6f0ffed4abf65326f9e748b` |
 | `stubs/kotlinx_coroutines.kt` | `767aee8fb80b283d9f13251c132412cc2c8c1e28379c67621cdb4cee324ff479` |
@@ -87,7 +84,7 @@ mapped **1** / manual-only **0** / unmapped **6**。
 | `stubs/io_legado_app_ui_book_read_ReadBookContract.kt` | `147ee9107b5b80d274f577d0b4e4b1e5a2043ed3be3f05f5093cfcba0460ced0` |
 | `stubs/io_legado_app_R.kt` | `227063b81a8da9212cbe4f581b86a0b132ddb2c5614377c8a112df7c928a0046` |
 | `stubs/splitties_init_appCtx.kt` | `77acf5393e9077f1ce2bf1a10d405368f2fa548701769b73559999214f6562da` |
-| `prepare.mjs` | `ecf2f240cfd2a2ca6774197c6adc2e858ac9f1e5096762ef59ec6f0e85b2f598` |
+| `prepare.mjs` | `af3aa3636a15e91a04ab1cf02e0470949f69940b05c66ac5fa0abde11c4e95f6` |
 
 ## 场景清单
 

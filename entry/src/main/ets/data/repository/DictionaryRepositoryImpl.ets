@@ -1,5 +1,5 @@
 import { Book } from '../entities/Book';
-import { DictPair } from '../../domain/model/TranslationModels';
+import { BookDictionary, DictPair } from '../../domain/model/TranslationModels';
 import { TranslationDictionaryPolicy } from '../../domain/model/TranslationDictionaryPolicy';
 import { getBookFolderNameNoCache } from '../../help/book/BookExtensions';
 import { FileUtils } from '../../utils/FileUtils';
@@ -20,11 +20,9 @@ import { FileUtils } from '../../utils/FileUtils';
  * 替身可证范围：目录持久性、私有性、按书散列的子目录布局与上游一致，不随系统低存储清理。
  * 替身失效范围：上游 externalFilesDir 可在「应用卸载而外部存储保留」时残留，本端随应用数据一起清除。
  *
- * TODO(缺 domain/gateway/DictionaryGateway)：上游 domain/gateway/DictionaryGateway.kt 有 3 个方法
- *   （getBookDictionaries / mergeDiscoveredPairs / clearBookDictionary，全部同步返回 BookDictionary）。
- *   产品没有该文件，只有 domain/usecase/TranslateChapterUseCase.ets 里内联的一份**签名不同**的副本
- *   （DictionaryBundle + Promise + mergeDiscoveredPairs 返回 void，缺 clearBookDictionary），
- *   故本类不 implements（按上游语义写，等 Lead 统一收口 gateway 后再挂上）。
+ * 网关形态：上游 domain/gateway/DictionaryGateway.kt 的 3 个方法在 canonical domain/gateway/DictionaryGateway.ets；
+ *   BookDictionary 在 canonical domain/model/TranslationModels.ets。本类方法面与网关逐项一致（3 个方法，同名同参，Promise 化返回）；
+ *   未写 implements 是数据层既有口径（接口挂载不在本批写域）。
  *
  * 形态映射（平台差异，逐条）：
  *   1) 上游同步方法（synchronized + File/Gson）-> Promise。ArkTS 没有 JVM 对象监视器，用「按书键的 FIFO
@@ -36,32 +34,6 @@ import { FileUtils } from '../../utils/FileUtils';
  *      实现差异：上游临时文件名随机（File.createTempFile），本端固定 <目标>.tmp；书级锁保证没有并发写者。
  *   4) java.io.File -> 路径字符串 + @kit.CoreFileKit（本端既有写法见 TranslationCacheRepositoryImpl.ets）。
  */
-
-/**
- * 上游 domain/model/TranslationModels.kt:19 的 data class BookDictionary(bookUrl, pairs, updatedAt)。
- *
- * TODO(缺 domain/model/BookDictionary)：上游该类与 DictPair / TextChunk 同在 TranslationModels.kt，
- *   产品 domain/model/TranslationModels.ets 只落了 TextChunk 与 DictPair，没有 BookDictionary；
- *   这里就地声明（字段名/顺序/默认值与上游一致），等模型补进 TranslationModels.ets 后改 import、
- *   删掉本声明（同 BookDomainRepositoryImpl 收口接口的做法）。
- */
-export class BookDictionary {
-  readonly bookUrl: string;
-  /** 上游 List<DictPair> = emptyList()；Gson 反序列化可能为 null，mergeDiscoveredPairs 里用 ?: 兜底 */
-  readonly pairs: DictPair[];
-  readonly updatedAt: number;
-
-  constructor(bookUrl: string, pairs: DictPair[] = [], updatedAt: number = Date.now()) {
-    this.bookUrl = bookUrl;
-    this.pairs = pairs;
-    this.updatedAt = updatedAt;
-  }
-
-  /** 上游 data class copy(pairs = ..., updatedAt = ...)：bookUrl 不变 */
-  copy(pairs: DictPair[], updatedAt: number): BookDictionary {
-    return new BookDictionary(this.bookUrl, pairs, updatedAt);
-  }
-}
 
 /**
  * 上游 private companion object 里的 ConcurrentHashMap<String, Any> + synchronized(lock) 的等价物。
