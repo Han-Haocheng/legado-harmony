@@ -74,7 +74,7 @@ kotlinx.serialization 的 8 个符号（`Json` / `JsonBuilder.ignoreUnknownKeys`
 | `harness/Main.kt` | `015d3643ac333a126e46e5a7ba75445701ab9ff3b7348a9b6fe52c53652612b3` |
 | `src/aiMessageParts.ts` | `867ab34d5fa468c14a16daae8fdbc3883bff49370f80d3f9ecabe1371064e8d2` |
 | `src/replay.ts` | `005c0a7b36b183d9cdb7dff7f8f3dce66f06a79ff616340d0f276d91b2e2b6c7` |
-| `prepare.mjs` | `bb8a3a61163566ee391f581ab9f87804959e9d3cddd411f4ba6b1b3672120a34` |
+| `prepare.mjs` | `29aeb1e3a89d8257375587947a28905c30e89e835e4522412ef4d29d70f16f8f` |
 | `gen-golden.sh` | `b7068d77fe030e5909a70cce44980c1f9e2b601bed605d04411c15979c34b57e` |
 | `case.json` | `b86cc2f7ee4b895582f05684b4f845499fcc3775283611d8b0464a558185c530` |
 
@@ -125,7 +125,8 @@ kotlinx.serialization 的 8 个符号（`Json` / `JsonBuilder.ignoreUnknownKeys`
   重复键、`\u` 之外非法转义、`U+007F` 的转义策略、以及 `Number`/`Boolean` 出现在字符串字段上的
   报错细节都未逐一取证；手写解析器与真库在这些边界上的分歧属**已知未证伪区**。
 - 依赖真实 jar 意味着本 case 可复现性绑定本机环境：`/usr/share/kotlin/lib/kotlinx-serialization-compiler-plugin.jar`
-  必须存在，且 gradle 缓存里必须有 1.11.0 的 core/json（`prepare.mjs` 缺任一即 exit 2，不会静默降级）。
+  必须存在，且 gradle 缓存里必须有 1.11.0 的 core/json（`prepare.mjs` 按 `CASE_GRADLE_CACHE` → `~/.gradle` →
+  `/opt/android-sdk/gradle` 缓存根顺序解析，缺任一即 exit 2，不会静默降级）。
   换了 kotlinc 版本或 serialization 版本，golden 需重产并重比对 sha256。
 - adapt 残留 0 只表示「adapt-arkts 没有可自动改写的规则命中」，不代表 ArkTS 运行时已验；本 case 没有
   可达性探针（reachability-probe）证据，因为没有产品侧接入点（`entry` 未接入本切片）。
