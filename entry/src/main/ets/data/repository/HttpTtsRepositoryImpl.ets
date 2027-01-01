@@ -3,7 +3,7 @@ import { ReadAloudVoiceDao } from '../dao/ReadAloudVoiceDao';
 import { HttpTTS } from '../entities/HttpTTS';
 import { ReadAloudVoiceEntity } from '../entities/ReadAloudVoiceEntity';
 import { AppDatabase } from '../AppDatabase';
-import { ReadAloudVoice } from '../../model/audio/ReadAloudTypes';
+
 import {
   HttpTtsBackupSnapshot,
   HttpTtsRepository,
@@ -12,6 +12,8 @@ import {
 import { HttpTtsCatalogExporter } from '../../help/readaloud/speech/HttpTtsCatalogExporter';
 import { ReadAloudVoiceRepositoryImpl } from './ReadAloudVoiceRepositoryImpl';
 import { SyncHttpTtsCatalogUseCase } from '../../domain/usecase/SyncHttpTtsCatalogUseCase';
+import { ReadAloudVoice } from '../../domain/model/readaloud/ReadAloudSpeechModels';
+
 
 type SyncHttpTtsCatalogUseCaseRef = SyncHttpTtsCatalogUseCase;
 

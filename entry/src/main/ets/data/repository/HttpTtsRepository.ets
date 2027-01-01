@@ -1,6 +1,8 @@
 import { HttpTTS } from '../entities/HttpTTS';
-import { HttpTtsCatalogDraft } from '../../model/audio/ReadAloudTypes';
+
 import { ReadAloudVoiceEntity } from '../entities/ReadAloudVoiceEntity';
+import { HttpTtsCatalogDraft } from '../../domain/model/readaloud/HttpTtsCatalogDraft';
+
 
 /**
  * HTTP 朗读引擎（TTS 源）仓储契约 —— 上游 app/src/main/java/io/legado/app/data/repository/HttpTtsRepository.kt（102 行）。

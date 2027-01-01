@@ -1,5 +1,6 @@
 import { CloudTtsProviderType } from '../../../domain/model/readaloud/CloudTtsModels';
-import { SpeechRoleType } from '../../../model/audio/ReadAloudTypes';
+import { SpeechRoleType } from '../../../domain/model/readaloud/ReadAloudSpeechModels';
+
 
 /**
  * CloudTtsRoleInstructionMapper —— 上游 help/readaloud/playback/CloudTtsRoleInstructionMapper.kt（20 行）逐项复刻。

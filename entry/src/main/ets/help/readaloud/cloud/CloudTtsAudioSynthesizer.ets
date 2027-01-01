@@ -2,11 +2,17 @@ import { fileIo as fs } from '@kit.CoreFileKit';
 import { CloudTtsEngineGateway } from '../../../domain/gateway/CloudTtsEngineGateway';
 import { CloudTtsEngine, CloudTtsSynthesisRequest, CloudTtsVoiceDescriptor } from '../../../domain/model/readaloud/CloudTtsModels';
 import { CloudTtsVoiceConfig } from '../../../domain/model/readaloud/CloudTtsVoiceConfig';
-import { CharacterPerformanceProfile, ReadAloudVoice, SpeechRoleType } from '../../../model/audio/ReadAloudTypes';
+
 import { CloudTtsProviderRegistry } from './CloudTtsProviderRegistry';
 import { CloudTtsEmotionControl, CloudTtsEmotionMapper } from './CloudTtsEmotionMapper';
 import { CloudTtsRoleInstructionMapper } from './CloudTtsRoleInstructionMapper';
 import { CharacterPerformanceInstructionBuilder, VoicePoolNamesPort } from './CharacterPerformanceInstructionBuilder';
+import {
+  CharacterPerformanceProfile,
+  ReadAloudVoice,
+  SpeechRoleType
+} from '../../../domain/model/readaloud/ReadAloudSpeechModels';
+
 
 /**
  * CloudTtsAudioSynthesizer —— 上游 help/readaloud/playback/CloudTtsAudioSynthesizer.kt（98 行）逐项复刻。

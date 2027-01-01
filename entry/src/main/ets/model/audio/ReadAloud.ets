@@ -20,12 +20,13 @@ import { ReadAloudSettingsAccess } from '../../help/audio/ReadAloudSettingsAcces
 import { SystemTtsEngine } from '../../help/audio/SystemTtsEngine';
 import { TtsCapability } from '../../help/audio/TtsEnginePort';
 import { ReadAloudSessionStore, readAloudSessionStore } from './ReadAloudSessionStore';
+import { ReadAloudSessionStatus } from './ReadAloudTypes';
+import { PlaybackTimer } from '../../help/config/settings/PlaybackTimer';
 import {
   ReadAloudEngineSelection,
-  ReadAloudSessionStatus,
-  ReadAloudVoice,
-} from './ReadAloudTypes';
-import { PlaybackTimer } from '../../help/config/settings/PlaybackTimer';
+  ReadAloudVoice
+} from '../../domain/model/readaloud/ReadAloudSpeechModels';
+
 
 /** 一次起播请求（上游 play() 的参数 + 书籍/章节身份）。 */
 export class ReadAloudPlayRequest {

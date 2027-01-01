@@ -10,9 +10,9 @@ const REPO = join(HERE, '..', '..', '..');
 const TREE = join(HERE, '..', '.tmp', 'tree');
 const ets = 'file://' + TREE + '/entry/src/main/ets';
 
-const TYPES = await import(ets + '/model/audio/ReadAloudTypes.ts');
+const TYPES = await import(ets + '/domain/model/readaloud/ReadAloudSpeechModels.ts');
 const RESOLVER_MOD = await import(ets + '/help/readaloud/resolve/LocalCharacterSpeakerResolver.ts');
-const USE = await import(ets + '/domain/usecase/ResolveLocalSpeakersUseCase.ts');
+const USE = await import(ets + '/domain/model/readaloud/ReadAloudSpeechModels.ts');
 
 const CanonicalSpeechParagraph = TYPES.CanonicalSpeechParagraph;
 const ChapterSpeechSegment = TYPES.ChapterSpeechSegment;
