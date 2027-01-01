@@ -10,11 +10,11 @@
     "repo": "https://github.com/HapeLee/legado-with-MD3",
     "commit": "2e2c63c3a7d2786719919fd0b11a197af9cf29bd",
     "paths": [
-      "app/src/main/java/io/legado/app/help/JsExtensions.kt"
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/JsExtensions.kt"
     ],
     "license": "GPL-3.0",
     "inRepo": false,
-    "note": "上游源码不入库；SKIP-exit-3 局限按 Lead 口径登记（slice-subset 不跑 apk2hap）；golden 按行号人工推导（README §2）"
+    "note": "上游源码不入库；upstream.paths 为绝对路径（指向本机 pin 检出面，避免相对路径恒 SKIP）；golden 按行号人工推导（README §2）"
   },
   "stages": [
     {
