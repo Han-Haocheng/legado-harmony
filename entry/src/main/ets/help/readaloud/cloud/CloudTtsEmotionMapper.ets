@@ -1,5 +1,5 @@
 import { CloudTtsProviderType } from '../../../domain/model/readaloud/CloudTtsModels';
-import { SpeechEmotion, speechEmotionFromStorage } from '../../../domain/model/readaloud/SpeechEmotion';
+import { SpeechEmotion, SpeechEmotionValue, speechEmotionFromStorage } from '../../../domain/model/readaloud/SpeechEmotion';
 
 /**
  * CloudTtsEmotionMapper —— 上游 help/readaloud/playback/CloudTtsEmotionMapper.kt（93 行）逐项复刻。
@@ -42,7 +42,7 @@ export class CloudTtsEmotionMapper {
     }
   }
 
-  private static toNaturalLanguageInstruction(emotion: SpeechEmotion): string {
+  private static toNaturalLanguageInstruction(emotion: SpeechEmotionValue): string {
     switch (emotion) {
       case SpeechEmotion.Cheerful: return 'Speak in a cheerful and lively tone.';
       case SpeechEmotion.Sad: return 'Speak in a sad and subdued tone.';
@@ -56,7 +56,7 @@ export class CloudTtsEmotionMapper {
     }
   }
 
-  private static toMimo(emotion: SpeechEmotion): string {
+  private static toMimo(emotion: SpeechEmotionValue): string {
     switch (emotion) {
       case SpeechEmotion.Cheerful: return '开心';
       case SpeechEmotion.Sad: return '悲伤';
@@ -70,7 +70,7 @@ export class CloudTtsEmotionMapper {
     }
   }
 
-  private static toAzure(emotion: SpeechEmotion): string {
+  private static toAzure(emotion: SpeechEmotionValue): string {
     switch (emotion) {
       case SpeechEmotion.Cheerful: return 'cheerful';
       case SpeechEmotion.Sad: return 'sad';
@@ -84,7 +84,7 @@ export class CloudTtsEmotionMapper {
     }
   }
 
-  private static toAlibabaInstruction(emotion: SpeechEmotion): string {
+  private static toAlibabaInstruction(emotion: SpeechEmotionValue): string {
     switch (emotion) {
       case SpeechEmotion.Cheerful: return '用开心、愉快的情绪朗读';
       case SpeechEmotion.Sad: return '用悲伤、低落的情绪朗读';
@@ -98,7 +98,7 @@ export class CloudTtsEmotionMapper {
     }
   }
 
-  private static toVolcengine(emotion: SpeechEmotion): string {
+  private static toVolcengine(emotion: SpeechEmotionValue): string {
     switch (emotion) {
       case SpeechEmotion.Cheerful: return 'happy';
       case SpeechEmotion.Sad: return 'sad';

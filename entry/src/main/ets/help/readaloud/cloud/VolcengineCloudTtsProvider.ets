@@ -47,20 +47,23 @@ export class VolcengineCloudTtsProvider implements CloudTtsProvider {
       'pitch_ratio': request.pitch as Object,
     };
     if (request.style.trim() !== '') { audio['emotion'] = request.style; }
+    const appPayload: Record<string, Object> = {
+      'appid': engine.appId,
+      'token': engine.apiKey,
+      'cluster': VolcengineCloudTtsProvider.optString(options, 'cluster', 'volcano_tts'),
+    };
+    const userPayload: Record<string, Object> = { 'uid': VolcengineCloudTtsProvider.optString(options, 'uid', 'legado') };
+    const requestPayload: Record<string, Object> = {
+      'reqid': util.generateRandomUUID(true),
+      'text': request.text,
+      'text_type': 'plain',
+      'operation': 'query',
+    };
     const body: Record<string, Object> = {
-      'app': {
-        'appid': engine.appId,
-        'token': engine.apiKey,
-        'cluster': VolcengineCloudTtsProvider.optString(options, 'cluster', 'volcano_tts'),
-      },
-      'user': { 'uid': VolcengineCloudTtsProvider.optString(options, 'uid', 'legado') },
+      'app': appPayload,
+      'user': userPayload,
       'audio': audio,
-      'request': {
-        'reqid': util.generateRandomUUID(true),
-        'text': request.text,
-        'text_type': 'plain',
-        'operation': 'query',
-      },
+      'request': requestPayload,
     };
     const endpoint = engine.baseUrl.trim() !== '' ? engine.baseUrl : VolcengineCloudTtsProvider.DEFAULT_ENDPOINT;
     const httpRequest: CloudTtsHttpRequest = {

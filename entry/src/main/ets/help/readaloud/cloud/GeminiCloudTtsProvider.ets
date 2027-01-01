@@ -38,12 +38,21 @@ export class GeminiCloudTtsProvider implements CloudTtsProvider {
       prompt += '### DIRECTOR\'S NOTES\n' + directions + '\n';
     }
     prompt += '### TRANSCRIPT\n' + request.text;
+    const textPart: Record<string, Object> = { 'text': prompt };
+    const contentParts: Array<Record<string, Object>> = [textPart];
+    const contentPart: Record<string, Object> = { 'parts': contentParts };
+    const contents: Array<Record<string, Object>> = [contentPart];
+    const prebuiltVoiceConfig: Record<string, Object> = { 'voiceName': request.voiceId };
+    const voiceConfig: Record<string, Object> = { 'prebuiltVoiceConfig': prebuiltVoiceConfig };
+    const speechConfig: Record<string, Object> = { 'voiceConfig': voiceConfig };
+    const responseModalities: string[] = ['AUDIO'];
+    const generationConfig: Record<string, Object> = {
+      'responseModalities': responseModalities,
+      'speechConfig': speechConfig,
+    };
     const body: Record<string, Object> = {
-      'contents': [{ 'parts': [{ 'text': prompt }] }],
-      'generationConfig': {
-        'responseModalities': ['AUDIO'],
-        'speechConfig': { 'voiceConfig': { 'prebuiltVoiceConfig': { 'voiceName': request.voiceId } } },
-      },
+      'contents': contents,
+      'generationConfig': generationConfig,
     };
     const rawBaseUrl = engine.baseUrl.trim() === '' ? GeminiCloudTtsProvider.DEFAULT_BASE_URL : engine.baseUrl;
     const baseUrl = rawBaseUrl.replace(/\/+$/, '').replace(/\/openai$/, '');
