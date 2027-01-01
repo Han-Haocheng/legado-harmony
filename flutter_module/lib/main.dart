@@ -107,7 +107,7 @@ class _LegadoFlutterAppState extends State<LegadoFlutterApp> {
             const SettingsPage(section: SettingsSection.other),
         // issue #527 批②：/book 新增（书籍详情，arguments=bookUrl），未动既有两行。
         '/book': (BuildContext context) => const BookPage(),
-        // issue #527 知识屏迁移（消费 knowledge.list/save/delete，registry 125；
+        // issue #527 知识屏迁移（消费 knowledge.list/save/delete，registry 129；
         // MainNavKey.ets:64 ROUTE_BOOK_KNOWLEDGE='book/knowledge'）。
         // arguments = bookUrl（String；兼容 BookKnowledgeParam 形状 Map{bookUrl}）。
         '/book/knowledge': (BuildContext context) => const BookKnowledgePage(),
@@ -158,13 +158,13 @@ class _LegadoFlutterAppState extends State<LegadoFlutterApp> {
         '/book/readaloud/cloudtts': (BuildContext context) =>
             const CloudTtsEnginesPage(),
         // issue #527 缓存管理/维护屏迁移（消费 cache.overview/chapters/deleteChapters/clearBook +
-        // cache.maintenance.run，registry 125；MainNavKey.ets:43 ROUTE_BOOK_CACHE_MANAGE='book/cache/manage'、
+        // cache.maintenance.run，registry 129；MainNavKey.ets:43 ROUTE_BOOK_CACHE_MANAGE='book/cache/manage'、
         // :102 ROUTE_CACHE_MAINTENANCE='book/cache/maintenance'）。
         '/book/cache/manage': (BuildContext context) => const CacheManagePage(),
         '/book/cache/maintenance': (BuildContext context) =>
             const CacheMaintenancePage(),
         // issue #527 远程服务器管理屏迁移（消费 remoteServer.list/save/delete +
-        // settings.read/update(importBook) 当前服务器，registry 125；
+        // settings.read/update(importBook) 当前服务器，registry 129；
         // MainNavKey.ets:39 ROUTE_IMPORT_REMOTE='import/remote'）。
         '/import/remote': (BuildContext context) => const RemoteServersPage(),
       },

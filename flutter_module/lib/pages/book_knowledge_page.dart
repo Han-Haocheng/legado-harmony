@@ -1,5 +1,5 @@
 // book_knowledge_page.dart —— 知识（人物 / 事件 / 知识点）屏（#527 迁移批；消费 knowledge.list /
-// knowledge.save / knowledge.delete，registry 125）。
+// knowledge.save / knowledge.delete，registry 129）。
 //
 // 真源（只读）：
 //   entry/src/main/ets/ui/book/knowledge/BookKnowledgeRouteScreen.ets（路由宿主：tab 人物/事件/知识 × 列表/详情）
