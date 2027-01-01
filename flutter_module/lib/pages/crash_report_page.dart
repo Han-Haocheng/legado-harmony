@@ -2,12 +2,12 @@
 //
 // 真源（只读）：entry/src/main/ets/ui/about/CrashReportScreen.ets（ArkTS 侧同屏）。
 //   - 数据面：无 bus / 文件依赖；errorText 由路由参数直传（ArkTS CrashReportParam.errorText，
-//     结构见 MainNavKey.ets:292）。本仓无 CrashHandler（ArkTS 侧 grep 0 命中），故本页只能经路由
+//     结构见 MainNavKey.ets:292-295）。本仓无 CrashHandler（ArkTS 侧 grep 0 命中），故本页只能经路由
 //     参数进入，与 ArkTS 现状一致（非 faultlog 文件读取，无文件读契约需求）。
 //   - 功能点：展示崩溃文本（空串显示「没有崩溃信息」）；等宽字体保留原始换行；可长按选中；
 //     复制文本到系统剪贴板（空串禁用）；关闭返回；重启入口保留（鸿蒙无自重启公开 API，与 ArkTS
 //     同口径只提示不可用，不假重启）。
-//   - 设备点检句柄：crashErrorText / btnCrashRestart / btnCrashCopy。
+//   - 设备点检句柄：btnCrashBack / crashErrorText / btnCrashRestart / btnCrashCopy。
 
 import 'dart:async';
 
@@ -61,7 +61,13 @@ class CrashReportPage extends StatelessWidget {
     final String errorText = _errorTextOf(context);
     final bool hasError = errorText.trim().isNotEmpty;
     return Scaffold(
-      appBar: AppBar(title: const Text('崩溃日志')),
+      appBar: AppBar(
+        leading: BackButton(
+          key: const Key('btnCrashBack'),
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+        title: const Text('崩溃日志'),
+      ),
       body: Builder(
         builder: (BuildContext bodyContext) => SafeArea(
           child: ListView(

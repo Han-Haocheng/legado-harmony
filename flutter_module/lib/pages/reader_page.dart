@@ -135,7 +135,7 @@ class _ReaderStyle {
   /// theme=ReadTheme：0=LIGHT / 1=DARK / 2=EYE（Constants.ets:16-20）；1 走夜间色，0/2 白天色。
   bool get isNight => theme == 1;
 
-  /// 段距（逻辑 px）= 行高 px × paragraphSpacing / 10（ReaderParagraphStyleFactory.ets:154-155 同式）。
+  /// 段距（逻辑 px）= 行高 px × paragraphSpacing / 10（ReaderParagraphStyleFactory.ets:150-151 同式）。
   double paragraphGap() => fontSize * lineHeight * paragraphSpacing / 10;
 
   /// 上游 resolveWeight()：1 粗体→900 / 2 细体→300 / 100..900 直取 / 其余常规 400。
@@ -231,6 +231,19 @@ bool _styleValueEquals(Object? left, Object? right) {
     return (left.toDouble() - right.toDouble()).abs() < 1e-9;
   }
   return left == right;
+}
+
+/// reader.style.set 回包与提交 patch 逐键对账，返回不一致的键清单（空 = 一致）。
+List<String> _stylePatchMismatches(
+    Map<String, Object?> result, Map<String, Object?> patch) {
+  final List<String> mismatched = <String>[];
+  for (final MapEntry<String, Object?> entry in patch.entries) {
+    if (!result.containsKey(entry.key) ||
+        !_styleValueEquals(result[entry.key], entry.value)) {
+      mismatched.add(entry.key);
+    }
+  }
+  return mismatched;
 }
 
 /// 分页装订单元：一段正文切片（通常是排版后的一行）或标题行或段间距。
@@ -786,6 +799,7 @@ class _ReaderPageState extends State<ReaderPage> {
         return;
       }
       setState(() {
+        _pendingKey = null;
         _paginateError = error.toString();
       });
     }
@@ -867,6 +881,13 @@ class _ReaderPageState extends State<ReaderPage> {
       body: SafeArea(
         child: LayoutBuilder(
           builder: (BuildContext context, BoxConstraints constraints) {
+            // 分页失败优先于旧页/占位：无论 _pages 是否非空都展示失败态与重试入口。
+            if (_paginateError != null) {
+              return ErrorView(
+                message: '分页失败：$_paginateError',
+                onRetry: _retryRepaginate,
+              );
+            }
             final double pad = _style.pagePadding.toDouble();
             final double width = (constraints.maxWidth - pad * 2).clamp(0, double.infinity);
             final double height = (constraints.maxHeight - pad * 2).clamp(0, double.infinity);
@@ -877,13 +898,7 @@ class _ReaderPageState extends State<ReaderPage> {
             final List<_PagedPage> pages =
                 _ensurePages(width, height, bodyStyle, titleStyle, scaler);
             if (pages.isEmpty) {
-              // compute 重排进行中 / 失败：占位防空列表下标越界（排版完成后回填）。
-              if (_paginateError != null) {
-                return ErrorView(
-                  message: '分页失败：$_paginateError',
-                  onRetry: _retryRepaginate,
-                );
-              }
+              // compute 重排进行中：占位防空列表下标越界（排版完成后回填）。
               return GestureDetector(
                 key: const Key('readerPageView'),
                 behavior: HitTestBehavior.opaque,
@@ -1032,7 +1047,7 @@ class _ReaderPageState extends State<ReaderPage> {
     final BusClient bus = BusHub.instance.client;
     try {
       final Map<String, Object?> result = await bus.readerStyleSet(patch: patch);
-      final bool matched = _stylePatchMatches(result, patch);
+      final bool matched = _stylePatchMismatches(result, patch).isEmpty;
       if (mounted) {
         setState(() {
           _style = _ReaderStyle.fromMap(result);
@@ -1050,16 +1065,6 @@ class _ReaderPageState extends State<ReaderPage> {
       }
       rethrow;
     }
-  }
-
-  bool _stylePatchMatches(Map<String, Object?> result, Map<String, Object?> patch) {
-    for (final MapEntry<String, Object?> entry in patch.entries) {
-      if (!result.containsKey(entry.key) ||
-          !_styleValueEquals(result[entry.key], entry.value)) {
-        return false;
-      }
-    }
-    return true;
   }
 
   /// 目录抽屉（chapters.list 全量懒加载；当前章高亮；卷章=不可跳 header 行）。
@@ -1089,7 +1094,7 @@ class _ReaderPageState extends State<ReaderPage> {
                         )
                       : ListView.builder(
                           controller: controller,
-                          // >500 章按可见窗口分段懒构建（不一次性建全量 ListTile）。
+                          // ListView.builder 按可见窗口懒构建（不一次性建全量 ListTile；关闭 keepAlive 不保活离屏项）。
                           addAutomaticKeepAlives: false,
                           itemCount: _toc.length,
                           itemBuilder: (BuildContext itemContext, int i) {
@@ -1129,7 +1134,7 @@ class _ReaderPageState extends State<ReaderPage> {
 
 // ── 批三：样式调节面板（reader.style.get/set）──────────────────────────────
 
-/// 翻页动画 pageAnim 取值（上游 constant/PageAnim.kt 顺序，同 view/SettingsSheet.ets:68-78）。
+/// 翻页动画 pageAnim 取值（上游 constant/PageAnim.kt 顺序，同 view/SettingsSheet.ets:66-76）。
 const Map<int, String> _kPageAnimLabels = <int, String>{
   0: '覆盖',
   1: '滑动',
@@ -1142,7 +1147,7 @@ const Map<int, String> _kPageAnimLabels = <int, String>{
   8: '视差',
 };
 
-/// 翻页动画速度挡位（ReadBookConfig.ets:189-191 注释：0 极速240ms … 3 优雅540ms）。
+/// 翻页动画速度挡位（ReadBookConfig.ets:190-191 注释：0 极速240ms … 3 优雅540ms）。
 const Map<int, String> _kPageAnimSpeedLabels = <int, String>{
   0: '极速',
   1: '快速',
@@ -1150,7 +1155,7 @@ const Map<int, String> _kPageAnimSpeedLabels = <int, String>{
   3: '优雅',
 };
 
-/// 正文字重档位（view/SettingsSheet.ets:61-63 TEXT_WEIGHT_VALUES：2 细体 / 0 常规 / 500 中粗 / 1 粗体）。
+/// 正文字重档位（view/SettingsSheet.ets:63-64 TEXT_WEIGHT_VALUES：2 细体 / 0 常规 / 500 中粗 / 1 粗体）。
 const List<int> _kTextWeightValues = <int>[2, 0, 500, 1];
 
 /// 主题三态（Constants.ets:16-20 ReadTheme）：0 亮 / 1 暗 / 2 护眼。
@@ -1293,11 +1298,19 @@ class _ReaderStylePanelState extends State<_ReaderStylePanel> {
       if (!mounted) {
         return;
       }
+      final List<String> mismatched = _stylePatchMismatches(result, patch);
       setState(() {
         _busy = false;
+        // 回包写回 baseline/draft 不变：后续 patch 以实际落库值为基线，不因旧值重复上送而二次误报。
         _baseline = _ReaderStyle.fromMap(result);
         _draft = _ReaderStyle.fromMap(result);
-        _resultText = '已应用：${patch.keys.join(', ')}';
+        if (mismatched.isEmpty) {
+          _errorText = '';
+          _resultText = '已应用：${patch.keys.join(', ')}';
+        } else {
+          _errorText = '回包与提交补丁不一致：${mismatched.join(', ')}';
+          _resultText = '';
+        }
       });
       _syncFieldsFromDraft();
     } on BusException catch (error) {
