@@ -44,6 +44,12 @@ const SQL_HAS_FILE: string = 'SELECT book_url FROM books WHERE (type & ' + BookT
   'AND (origin_name = ? OR (origin != \'' + BookType.localTag + '\' AND origin LIKE \'%\' || ?)) LIMIT 1';
 
 /** 上游 BookChapterDao.delByBook */
+/** 本端新增（#340）：媒体书单章目录。列清单与空值口径同 data/BookChapterDaoImpl.ets 的 SQL_INSERT（19 列） */
+const SQL_INSERT_MEDIA_CHAPTER: string = 'INSERT OR REPLACE INTO chapters(book_url, chapter_index, title, url, ' +
+  'end_pos, is_volume, toc_level, base_url, is_vip, is_pay, resource_url, tag, word_count, chapter_start, ' +
+  'chapter_end, start_fragment_id, end_fragment_id, variable, review_img) ' +
+  'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
+
 const SQL_DELETE_CHAPTERS: string = 'DELETE FROM chapters WHERE book_url = ?';
 
 function columnString(resultSet: relationalStore.ResultSet, column: string): string {
@@ -183,6 +189,18 @@ export class RdbBookStore implements BookStore {
 
   delByBook(bookUrl: string): void {
     this.store.executeSync(SQL_DELETE_CHAPTERS, [bookUrl]);
+  }
+
+  /**
+   * 本端新增（产品目标 #340 本地视频/音频导入）：媒体书的单章目录（index=0、url=书籍 url）。
+   * 只被 LocalBook.importFile / rebindLocalBook 在块事务内调用，故与 books 行同事务；
+   * chapters 主键是 (book_url, chapter_index)，重复导入用 INSERT OR REPLACE 收敛成一行。
+   */
+  insertMediaChapter(bookUrl: string, title: string): void {
+    this.store.executeSync(SQL_INSERT_MEDIA_CHAPTER, [
+      bookUrl, 0, title, bookUrl, 0, 0, 0, '', 0, 0,
+      null, null, null, null, null, null, null, null, null,
+    ]);
   }
 
   /**

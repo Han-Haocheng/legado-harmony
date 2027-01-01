@@ -93,7 +93,7 @@ node cli/case.ts --case <id> --refs <repo>/refs --timeout 180000 --json
 - 只写 issue 声明的路径 + `cases/<id>/`（case.json、prepare.mjs、README.md、harness/、stubs/、src/、golden.json、actual.json）；`_shared-stubs/` 只写自己负责的子目录，根 `README.md` 由 Lead 收口。
 - 证据真身按 `AGENTS.md` §8：冷 refs 入仓在 `refs/<lane>/<id>/`（`--refs` 缺省就是本仓 `refs/`），热副本 `.tmp-work/refs` 本地不入库；旧目录 `.refs` 已不存在。
 - **git 写只在从 `origin/main` 切的 `feat/*` / `fix/*` 分支内自做**（自己的 worktree、自提交、推分支、开 PR）；**禁直推 `main`**、不 rebase/强推已推送历史（`CONTRIBUTING.md` §2/§3/§8、`AGENTS.md` §9）。
-- **禁碰产品树**（`entry/**`、`cmp/**`、`kmp/**`）、不改别人的 case、不改工具源码（`cli/` `src/` `rules/` `cases/` 只读）。
+- **禁碰产品树**（`entry/**`、`cmp/**`）、不改别人的 case、不改工具源码（`cli/` `src/` `rules/` `cases/` 只读）。
 - 不跑 gradle/hvigor 全量；自己串行编译，**不并行多开 kotlinc**。
 - 卡 **30 分钟无进展 → 回报 blocked**，不硬试、不改判据。
 - 事实要有据：写进文档的每条判据要能追到 PIPELINE / s-tier-slice-loop / facts 页或命令输出；不确定写「待验证」。

@@ -6,7 +6,7 @@
  * ② 重放清单缺新 import（Node 报 ERR_INVALID_MODULE_SPECIFIER）；两种都只能靠别的卡偶然撞出来。
  *
  * 判据对象 = case 的「产品依赖」：case 机器面（prepare/run/verify/check 等 *.mjs/*.ts 与 replay-plan.json）
- * 里出现的产品树路径（entry/ cmp/ kmp/ AppScope 下、带 .ets/.ts 扩展、不含占位符）。
+ * 里出现的产品树路径（entry/ cmp/ AppScope 下、带 .ets/.ts 扩展、不含占位符）。
  *
  * 判定：
  *   pin-stale     显式钉 sha 的产品依赖，当前 sha 与钉值不符                          → FAIL
@@ -54,7 +54,7 @@ import { parseArgs } from './_args.mjs';
 const SELF = fileURLToPath(import.meta.url);
 const ROOT = resolve(dirname(SELF), '..');
 const CASES = join(ROOT, 'cases');
-const PRODUCT_PREFIXES = ['entry/', 'cmp/', 'kmp/', 'AppScope/'];
+const PRODUCT_PREFIXES = ['entry/', 'cmp/', 'AppScope/'];
 const PRODUCT_EXT_RE = 'ets|ts';
 
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
@@ -84,7 +84,7 @@ if (args.help) { process.stdout.write(helpText(import.meta.url) + '\n'); process
 /** 产品路径字面量（只取带 .ets/.ts 扩展、不含占位符的完整路径）。 */
 function productPaths(src) {
   const hits = [];
-  const re = new RegExp('((?:entry|cmp|kmp|AppScope)/[A-Za-z0-9_./-]*\\.(?:' + PRODUCT_EXT_RE + '))', 'g');
+  const re = new RegExp('((?:entry|cmp|AppScope)/[A-Za-z0-9_./-]*\\.(?:' + PRODUCT_EXT_RE + '))', 'g');
   for (const m of src.matchAll(re)) {
     const t = m[1];
     if (/[<>*{}$%\s]/.test(t)) continue;
@@ -96,7 +96,7 @@ function productPaths(src) {
 /** 钉形①：成对 ['<产品路径>', '<64 位 sha256>']。 */
 function pairPins(src) {
   const hits = [];
-  const re = /\[\s*(['"])([^'"]*(?:entry|cmp|kmp|AppScope)\/[^'"]*\.(?:ets|ts))\1\s*,\s*(['"])([0-9a-f]{64})\3\s*\]/g;
+  const re = /\[\s*(['"])([^'"]*(?:entry|cmp|AppScope)\/[^'"]*\.(?:ets|ts))\1\s*,\s*(['"])([0-9a-f]{64})\3\s*\]/g;
   for (const m of src.matchAll(re)) hits.push({ path: m[2], sha: m[4], shape: 'pair', key: null });
   return hits;
 }
@@ -105,7 +105,7 @@ function pairPins(src) {
 function namedPins(src) {
   const paths = productPaths(src);
   const mapKeys = [];
-  const mapRe = /([A-Za-z_][A-Za-z0-9_]*)\s*:\s*(['"])([^'"]*(?:entry|cmp|kmp|AppScope)\/[^'"]*\.(?:ets|ts))\2/g;
+  const mapRe = /([A-Za-z_][A-Za-z0-9_]*)\s*:\s*(['"])([^'"]*(?:entry|cmp|AppScope)\/[^'"]*\.(?:ets|ts))\2/g;
   for (const m of src.matchAll(mapRe)) mapKeys.push({ key: m[1], path: m[3] });
   const hits = [];
   const constRe = /\b([A-Za-z_][A-Za-z0-9_]*)_SHA(?:256)?\s*=\s*(['"])([0-9a-f]{64})\2/g;
