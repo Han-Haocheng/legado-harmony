@@ -4,6 +4,7 @@ export class Book {
   name = '';
   originName = '';
   intro = '';
+  coverUrl: string | null = null;
 }
 export class BookChapter {
   index = 0;
