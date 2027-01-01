@@ -3,65 +3,17 @@ import { Book } from '../../data/entities/Book';
 import { SearchBook } from '../../data/entities/SearchBook';
 import { BookRepository } from '../../data/repository/BookRepository';
 import { removeType } from './ResolveBookshelfConflictUseCase';
+import { BookshelfConflict, ConflictBookSummary } from '../model/BookshelfConflict';
 
 /**
  * 上游 domain/usecase/AddToBookshelfUseCase.kt（41 行）的 1:1 落地。
  *
- * TODO(接入) 两处：
- *  1. 上游 domain/model/BookshelfConflict.kt 未移植 → 本文件内联 ConflictBookSummary / BookshelfConflict
- *     两个投影类（字段逐个对齐）；
+ * TODO(接入)：
+ *  1. ConflictBookSummary / BookshelfConflict 已归位到 domain/model/BookshelfConflict.ets（本文件 import）；
  *  2. 上游 domain/usecase/FindBookshelfConflictUseCase.kt 未移植（产品 ui/book/info/BookInfoViewModel.ets
  *     只有注释提到它）→ 这里按同名声明端口，只要 execute(book)。
  * 另：上游 `VideoBookPreloader.preload(bookUrl)` 未移植，execute 里的视频书预热被跳过（见方法内注释）。
  */
-
-/** 上游 `data class ConflictBookSummary` */
-export class ConflictBookSummary {
-  bookUrl: string;
-  name: string;
-  author: string;
-  coverUrl: string | null;
-  customCoverUrl: string | null;
-  origin: string;
-  sourceName: string;
-  totalChapterNum: number;
-  latestChapterTitle: string | null;
-
-  constructor(bookUrl: string, name: string, author: string, coverUrl: string | null,
-    customCoverUrl: string | null, origin: string, sourceName: string,
-    totalChapterNum: number = 0, latestChapterTitle: string | null = null) {
-    this.bookUrl = bookUrl;
-    this.name = name;
-    this.author = author;
-    this.coverUrl = coverUrl;
-    this.customCoverUrl = customCoverUrl;
-    this.origin = origin;
-    this.sourceName = sourceName;
-    this.totalChapterNum = totalChapterNum;
-    this.latestChapterTitle = latestChapterTitle;
-  }
-
-  /** 上游 `val displayCover: String? get() = customCoverUrl?.takeIf { it.isNotBlank() } ?: coverUrl?.takeIf { it.isNotBlank() }` */
-  get displayCover(): string | null {
-    const custom: string | null = ConflictBookSummary.nonBlankOrNull(this.customCoverUrl);
-    return custom !== null ? custom : ConflictBookSummary.nonBlankOrNull(this.coverUrl);
-  }
-
-  private static nonBlankOrNull(value: string | null): string | null {
-    return (value !== null && value.trim().length > 0) ? value : null;
-  }
-}
-
-/** 上游 `data class BookshelfConflict`（candidates 上游是不可变列表，本端用数组） */
-export class BookshelfConflict {
-  incoming: ConflictBookSummary;
-  candidates: ConflictBookSummary[];
-
-  constructor(incoming: ConflictBookSummary, candidates: ConflictBookSummary[]) {
-    this.incoming = incoming;
-    this.candidates = candidates;
-  }
-}
 
 /**
  * 上游 `interface FindBookshelfConflictUseCase` 的端口投影（同名，待真身落地后换成 import）。

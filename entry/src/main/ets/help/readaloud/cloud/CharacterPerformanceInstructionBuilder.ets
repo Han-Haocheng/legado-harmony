@@ -1,5 +1,7 @@
-import { CharacterPerformanceProfile } from '../../../model/audio/ReadAloudTypes';
+
 import { CloudTtsProviderType } from '../../../domain/model/readaloud/CloudTtsModels';
+import { CharacterPerformanceProfile } from '../../../domain/model/readaloud/ReadAloudSpeechModels';
+
 
 /**
  * CharacterPerformanceInstructionBuilder —— 上游 help/readaloud/playback/

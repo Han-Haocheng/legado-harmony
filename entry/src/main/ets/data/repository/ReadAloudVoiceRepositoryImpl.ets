@@ -4,10 +4,15 @@ import { HttpTTS } from '../entities/HttpTTS';
 import { ReadAloudVoiceEntity } from '../entities/ReadAloudVoiceEntity';
 import { BookVoiceBindingEntity } from '../entities/BookVoiceBindingEntity';
 import { AppDatabase } from '../AppDatabase';
-import { ReadAloudVoice } from '../../model/audio/ReadAloudTypes';
-import { BookVoiceBinding } from '../../domain/model/readaloud/BookVoiceBinding';
+
+
 import { ReadAloudVoiceRepository } from './ReadAloudVoiceRepository';
 import { ReadAloudVoiceGateway } from '../../domain/usecase/SyncReadAloudVoicesUseCase';
+import {
+  ReadAloudVoice,
+  BookVoiceBinding
+} from '../../domain/model/readaloud/ReadAloudSpeechModels';
+
 
 /**
  * ReadAloudVoiceRepositoryImpl —— 上游 data/repository/ReadAloudVoiceRepository.kt（138 行）的产品落地。

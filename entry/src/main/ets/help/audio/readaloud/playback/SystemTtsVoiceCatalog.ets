@@ -1,10 +1,11 @@
 import {
-  ReadAloudVoice,
   TtsEngineDescriptor,
   TtsEngineKind,
-  TtsNativeVoice,
+  TtsNativeVoice
 } from '../../../../model/audio/ReadAloudTypes';
 import { SystemTtsEngine } from '../../SystemTtsEngine';
+import { ReadAloudVoice } from '../../../../domain/model/readaloud/ReadAloudSpeechModels';
+
 
 /**
  * 系统 TTS 的引擎 / 音色目录。

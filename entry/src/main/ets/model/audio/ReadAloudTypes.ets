@@ -1,24 +1,22 @@
 import { ReadAloudContentSplitMode } from '../../help/config/settings/SettingsEnums';
+import { SpeechRoleType } from '../../domain/model/readaloud/ReadAloudSpeechModels';
 
 /**
- * 朗读 / TTS 领域模型（ArkTS 侧）。
+ * 朗读 / TTS 领域模型（model/audio 侧聚合文件）。
  *
  * 上游对照（逐字段搬运，字段名 / 默认值 / 语义一致）：
- *   domain/model/readaloud/ReadAloudSpeechModels.kt
- *   domain/model/readaloud/SpeechEmotion.kt
- *   domain/model/readaloud/ReadAloudSessionState.kt
- *   domain/model/readaloud/ReadAloudPlaybackQueue.kt（ReadAloudPlaybackInfo / Cue / Cursor）
- *   domain/model/readaloud/ReadAloudStartPosition.kt
- *   domain/model/ReadAloud.kt（PlaybackTimer）
- *   domain/model/settings/ReadAloudSettings.kt（ReadAloudContentSplitMode / ReadAloudTimerMode）
+ *   domain/model/readaloud/SpeechEmotion.kt（SpeechEmotion）
+ *   domain/model/readaloud/ReadAloudPlaybackQueue.kt（ReadAloudPlaybackInfo / ReadAloudPlaybackCursor）
+ *   domain/model/readaloud/ReadAloudSessionState.kt（ReadAloudSessionStatus / ReadAloudSessionState）
+ *   domain/model/readaloud/ReadAloudStartPosition.kt（ReadAloudStartPosition）
+ *   domain/model/readaloud/ReadAloudContentSplit.kt（ContentSplitPolicy / ReadAloudSplitUnit）
+ *   domain/model/readaloud/TtsCatalogModels.kt（TtsEngineKind / TtsEngineDescriptor / TtsNativeVoice）
  *
- * 为什么这些类型放在 model/audio 而不是 domain/model/readaloud：
- *   本批次（W7）的文件域是 service/audio、model/audio、help/audio、model/tts；domain/ 还没有
- *   朗读类型的所有者。为了不越域、也不让朗读侧被阻塞，先在本文件里落一份与上游同形同名的
- *   类型；等 domain/model/readaloud 有 owner 时整文件平移到 domain/model/readaloud/*.ets，
- *   文件名与类名都不用改（导入路径除外）。切换点见 INVENTORY.md §6。
+ * ReadAloudSpeechModels.kt 的 17 个类型与 HttpTtsCatalogDraft.kt 的 3 个类型已归位到
+ * domain/model/readaloud/ReadAloudSpeechModels.ets 与 domain/model/readaloud/HttpTtsCatalogDraft.ets，
+ * 本文件不再声明它们；消费方 import 指向规范路径。
  *
- * 与上游的三处差异，都是平台边界：
+ * 与上游的差异，都是平台边界：
  *   1. Kotlin data class 的 copy(...) 在 ArkTS 里用 clone() + 就地赋值代替；调用点等价。
  *   2. Long 一律是 number（ArkTS 无 64 位整型）；时间戳仍取 Date.now()。
  *   3. 上游 enum 的 storageValue 继续保留：它要落库、要进 JSON，不能改成枚举序号。
@@ -50,151 +48,6 @@ export function speechEmotionFromStorage(value: string): SpeechEmotion {
     }
   }
   return SpeechEmotion.Neutral;
-}
-
-/** 上游 ReadAloudSpeechModels.kt: enum SpeechRoleType */
-export enum SpeechRoleType {
-  Narrator = 'narrator',
-  Character = 'character',
-  Thought = 'thought',
-  Unknown = 'unknown',
-}
-
-/** 上游 SpeechRoleType.Companion.fromStorage */
-export function speechRoleTypeFromStorage(value: string): SpeechRoleType {
-  switch (value) {
-    case 'narrator':
-      return SpeechRoleType.Narrator;
-    case 'character':
-      return SpeechRoleType.Character;
-    case 'thought':
-      return SpeechRoleType.Thought;
-    default:
-      return SpeechRoleType.Unknown;
-  }
-}
-
-/** 上游 ReadAloudSpeechModels.kt: enum SpeechResolutionSource */
-export enum SpeechResolutionSource {
-  Rule = 'rule',
-  Local = 'local',
-  Ai = 'ai',
-  User = 'user',
-  Fallback = 'fallback',
-}
-
-/** 上游 SpeechResolutionSource.Companion.fromStorage */
-export function speechResolutionSourceFromStorage(value: string): SpeechResolutionSource {
-  switch (value) {
-    case 'rule':
-      return SpeechResolutionSource.Rule;
-    case 'local':
-      return SpeechResolutionSource.Local;
-    case 'ai':
-      return SpeechResolutionSource.Ai;
-    case 'user':
-      return SpeechResolutionSource.User;
-    default:
-      return SpeechResolutionSource.Fallback;
-  }
-}
-
-/** 上游 ReadAloudSpeechModels.kt: enum SpeechAnalysisStatus */
-export enum SpeechAnalysisStatus {
-  Pending = 'pending',
-  Running = 'running',
-  Success = 'success',
-  Partial = 'partial',
-  Failed = 'failed',
-}
-
-/** 上游 SpeechAnalysisStatus.Companion.fromStorage */
-export function speechAnalysisStatusFromStorage(value: string): SpeechAnalysisStatus {
-  switch (value) {
-    case 'pending':
-      return SpeechAnalysisStatus.Pending;
-    case 'running':
-      return SpeechAnalysisStatus.Running;
-    case 'success':
-      return SpeechAnalysisStatus.Success;
-    case 'partial':
-      return SpeechAnalysisStatus.Partial;
-    default:
-      return SpeechAnalysisStatus.Failed;
-  }
-}
-
-/** 上游 ReadAloudSpeechModels.kt: enum SpeechAnalysisMode */
-export enum SpeechAnalysisMode {
-  Rule = 'rule',
-  RuleWithAi = 'rule_with_ai',
-  AiUnderstanding = 'ai_understanding',
-}
-
-/** 上游 SpeechAnalysisMode.Companion.fromStorage */
-export function speechAnalysisModeFromStorage(value: string): SpeechAnalysisMode {
-  switch (value) {
-    case 'rule_with_ai':
-      return SpeechAnalysisMode.RuleWithAi;
-    case 'ai_understanding':
-      return SpeechAnalysisMode.AiUnderstanding;
-    default:
-      return SpeechAnalysisMode.Rule;
-  }
-}
-
-/** 上游 ReadAloudSpeechModels.kt: data class ReadAloudVoice */
-export class ReadAloudVoice {
-  static readonly ENGINE_SYSTEM: string = 'system';
-  static readonly ENGINE_HTTP: string = 'http';
-  static readonly ENGINE_CLOUD: string = 'cloud_tts';
-  static readonly MANAGED_BY_USER: string = 'user';
-  static readonly MANAGED_BY_CONFIGURED_TTS: string = 'configured_tts';
-  static readonly MANAGED_BY_HTTP_SOURCE_CATALOG: string = 'http_source_catalog';
-
-  id: string = '';
-  engineType: string = ReadAloudVoice.ENGINE_SYSTEM;
-  engineId: string = '';
-  speakerId: string = '';
-  displayName: string = '';
-  traitsJson: string = '[]';
-  emotionCatalogJson: string = '[]';
-  managedBy: string = ReadAloudVoice.MANAGED_BY_USER;
-  enabled: boolean = true;
-  available: boolean = true;
-  /** 用户主动排除：不进候选、不参与选音，但行要留着。 */
-  excluded: boolean = false;
-  revision: number = 0;
-  createdAt: number = Date.now();
-  updatedAt: number = Date.now();
-
-  clone(): ReadAloudVoice {
-    const v = new ReadAloudVoice();
-    v.id = this.id;
-    v.engineType = this.engineType;
-    v.engineId = this.engineId;
-    v.speakerId = this.speakerId;
-    v.displayName = this.displayName;
-    v.traitsJson = this.traitsJson;
-    v.emotionCatalogJson = this.emotionCatalogJson;
-    v.managedBy = this.managedBy;
-    v.enabled = this.enabled;
-    v.available = this.available;
-    v.excluded = this.excluded;
-    v.revision = this.revision;
-    v.createdAt = this.createdAt;
-    v.updatedAt = this.updatedAt;
-    return v;
-  }
-}
-
-/** 上游 ReadAloudSpeechModels.kt: data class ReadAloudEngineSelection */
-export class ReadAloudEngineSelection {
-  engineType: string = ReadAloudVoice.ENGINE_SYSTEM;
-  engineId: string = '';
-  speakerId: string = '';
-  displayName: string = '';
-
 }
 
 /** 上游 ReadAloudPlaybackQueue.kt: data class ReadAloudPlaybackInfo */
@@ -235,76 +88,6 @@ export class ReadAloudSessionState {
   timerChapters: number = 0;
   /** 朗读位置是否跟随当前显示页；用户手动翻页/跳章后脱离，回到朗读位置或新会话时恢复。 */
   followReadAloudPosition: boolean = true;
-}
-
-/** 上游 ReadAloudSpeechModels.kt: data class CanonicalSpeechParagraph */
-export class CanonicalSpeechParagraph {
-  index: number = 0;
-  text: string = '';
-  chapterPosition: number = 0;
-
-  constructor(index: number = 0, text: string = '', chapterPosition: number = 0) {
-    this.index = index;
-    this.text = text;
-    this.chapterPosition = chapterPosition;
-  }
-}
-
-/** 上游 ReadAloudSpeechModels.kt: data class SpeechSegmentDraft */
-export class SpeechSegmentDraft {
-  paragraphIndex: number = 0;
-  start: number = 0;
-  end: number = 0;
-  chapterPosition: number = 0;
-  text: string = '';
-  roleType: SpeechRoleType = SpeechRoleType.Narrator;
-  confidence: number = 0;
-  emotion: string = '';
-  source: SpeechResolutionSource = SpeechResolutionSource.Rule;
-}
-
-/** 上游 ReadAloudSpeechModels.kt: data class ChapterSpeechSegment */
-export class ChapterSpeechSegment {
-  id: string = '';
-  analysisId: string = '';
-  bookUrl: string = '';
-  chapterIndex: number = 0;
-  paragraphIndex: number = 0;
-  start: number = 0;
-  end: number = 0;
-  chapterPosition: number = 0;
-  text: string = '';
-  roleType: SpeechRoleType = SpeechRoleType.Narrator;
-  characterId: string | null = null;
-  characterName: string = '';
-  emotion: string = '';
-  /** 只作用于这一段的变声器预设名（正文胶囊那一栏设的），空 = 跟随角色全局。 */
-  voiceEffect: string = '';
-  confidence: number = 0;
-  source: SpeechResolutionSource = SpeechResolutionSource.Rule;
-  userLocked: boolean = false;
-  createdAt: number = Date.now();
-  updatedAt: number = Date.now();
-}
-
-/** 上游 ReadAloudSpeechModels.kt: data class SpeechPlanItem（朗读计划的一项）。 */
-export class SpeechPlanItem {
-  segment: ChapterSpeechSegment = new ChapterSpeechSegment();
-  voice: ReadAloudVoice | null = null;
-  fallbackVoices: ReadAloudVoice[] = [];
-  characterPerformance: CharacterPerformanceProfile | null = null;
-  /** 正则角色「命中不念、改放音频」带下来的音效串；空 = 不放。 */
-  soundEffect: string = '';
-}
-
-/** 上游 ReadAloudSpeechModels.kt: data class CharacterPerformanceProfile */
-export class CharacterPerformanceProfile {
-  characterId: string = '';
-  role: string = '';
-  voiceGender: string = 'unknown';
-  voiceAgeBand: string = 'unknown';
-  personality: string = '';
-  updatedAt: number = 0;
 }
 
 /** 上游 ReadAloudStartPosition.kt: data class ReadAloudStartPosition */
@@ -404,30 +187,3 @@ export class TtsNativeVoice {
   sampleRate: number | null = null;
 }
 
-/** 上游 HttpTtsCatalogDraft.kt: 源自带的发言人 / 情绪目录草稿（只活在导入流程里）。 */
-export class HttpTtsSpeakerDraft {
-  speakerName: string = '';
-  toneID: string = '';
-  tags: string[] = [];
-}
-
-/** 注意构造顺序与上游一致：emotionName 在前、emotionTag 在后（HttpTtsEmotionMapper 按位置构造）。 */
-export class HttpTtsEmotionDraft {
-  emotionName: string = '';
-  emotionTag: string = '';
-
-  constructor(emotionName: string = '', emotionTag: string = '') {
-    this.emotionName = emotionName;
-    this.emotionTag = emotionTag;
-  }
-}
-
-/** 上游 HttpTtsCatalogDraft.kt: data class HttpTtsCatalogDraft */
-export class HttpTtsCatalogDraft {
-  speakers: HttpTtsSpeakerDraft[] = [];
-  emotions: HttpTtsEmotionDraft[] = [];
-
-  get isEmpty(): boolean {
-    return this.speakers.length === 0 && this.emotions.length === 0;
-  }
-}

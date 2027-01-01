@@ -1,18 +1,20 @@
 import {
   AiReasoningLevel,
 } from '../model/AiModels';
+import { ContentSplitPolicy } from '../../model/audio/ReadAloudTypes';
+import { AnalyzeChapterSpeechUseCase } from './AnalyzeChapterSpeechUseCase';
+import { ResolveLocalSpeakersUseCase } from './ResolveLocalSpeakersUseCase';
+import { BuildSpeechPlanUseCase } from './BuildSpeechPlanUseCase';
+import { RuleBasedSpeechSegmenter } from '../../help/audio/readaloud/segment/RuleBasedSpeechSegmenter';
 import {
   CanonicalSpeechParagraph,
   ChapterSpeechSegment,
   CharacterPerformanceProfile,
-  ContentSplitPolicy,
   SpeechAnalysisMode,
   SpeechPlanItem,
-} from '../../model/audio/ReadAloudTypes';
-import { AnalyzeChapterSpeechUseCase } from './AnalyzeChapterSpeechUseCase';
-import { ResolveLocalSpeakersUseCase, ChapterSpeechAnalysisResult } from './ResolveLocalSpeakersUseCase';
-import { BuildSpeechPlanUseCase } from './BuildSpeechPlanUseCase';
-import { RuleBasedSpeechSegmenter } from '../../help/audio/readaloud/segment/RuleBasedSpeechSegmenter';
+  ChapterSpeechAnalysisResult
+} from '../model/readaloud/ReadAloudSpeechModels';
+
 
 /**
  * 上游 domain/usecase/PrepareChapterSpeechPlanUseCase.kt（93 行）的 1:1 落地。

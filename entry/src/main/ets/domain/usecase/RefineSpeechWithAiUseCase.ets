@@ -8,25 +8,27 @@ import {
   AiTaskPresetConfig,
   AiTaskType,
 } from '../model/AiModels';
-import {
-  CanonicalSpeechParagraph,
-  ChapterSpeechSegment,
-  ContentSplitPolicy,
-  SpeechAnalysisMode,
-  SpeechAnalysisStatus,
-  SpeechResolutionSource,
-  SpeechRoleType,
-  speechEmotionFromStorage,
-} from '../../model/audio/ReadAloudTypes';
+import { ContentSplitPolicy, speechEmotionFromStorage } from '../../model/audio/ReadAloudTypes';
 import { AiTextGateway } from '../gateway/AiTextGateway';
-import { ChapterSpeechAnalysisResult } from './ResolveLocalSpeakersUseCase';
+
 import { ChapterSpeechGateway } from './AnalyzeChapterSpeechUseCase';
 import { ruleResolverVersion } from './PrepareChapterSpeechPlanUseCase';
 import { AiProfileGateway } from './GenerateChapterSummaryUseCase';
 import { md5Encode } from '../../utils/MD5Utils';
 import { speechSegmentId } from '../model/readaloud/SpeechIdentity';
-import { ChapterSpeechAnalysis } from '../../data/repository/ChapterSpeechRepository';
-import { speechRoleTypeFromStorage } from '../../model/audio/ReadAloudTypes';
+
+import {
+  CanonicalSpeechParagraph,
+  ChapterSpeechSegment,
+  SpeechAnalysisMode,
+  SpeechAnalysisStatus,
+  SpeechResolutionSource,
+  SpeechRoleType,
+  ChapterSpeechAnalysisResult,
+  ChapterSpeechAnalysis,
+  speechRoleTypeFromStorage
+} from '../model/readaloud/ReadAloudSpeechModels';
+
 
 /**
  * 上游 domain/usecase/RefineSpeechWithAiUseCase.kt（430 行）的 1:1 落地。
