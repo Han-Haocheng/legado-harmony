@@ -1,6 +1,7 @@
 /**
- * DefaultData —— 上游 help/DefaultData.kt（158 行）里 readConfigs / txtTocRules / dictRules 三份的落地，
- * 外加词典型的默认数据版本门控（上游 help/config/LocalConfig.kt 的 needUpDictRule / markDictRuleUpToDate）。
+ * DefaultData —— 上游 help/DefaultData.kt（158 行）里 readConfigs / themeConfigs / txtTocRules / dictRules 的落地。
+ * 默认数据版本门控（上游 help/config/LocalConfig.kt 的 needUp* / mark*UpToDate）已收口到
+ * help/config/LocalConfig.ets，本类不再自带一份（§5.1 替换即删除）。
  *
  * 上游从 assets/defaultData/readConfig.json 反序列化出 6 份预设（1 份默认「微信读书」+ 预设1..预设5）。
  * 产品侧没有 Android assets 通道（rawfile 里也没有这份 json），因此按 JSON 逐字段在此重建；
@@ -13,8 +14,8 @@ import { ReadBookConfig } from './config/ReadBookConfig';
 import { TxtTocRule } from '../data/entities/TxtTocRule';
 import { DictRule } from '../data/entities/DictRule';
 import { DictRuleDao } from '../data/dao/DictRuleDao';
-import { AppConfigStore } from './config/AppConfigStore';
-import { compatDsInt } from './config/ConfigPrefs';
+import { LocalConfig } from './config/LocalConfig';
+import { ThemeConfigStoreConfig } from './config/ThemeConfigStoreConfig';
 import { AppDatabase } from '../data/AppDatabase';
 import { DictRuleDaoImpl } from '../data/DictRuleDaoImpl';
 import { TxtTocRuleDao } from '../data/dao/TxtTocRuleDao';
@@ -44,6 +45,20 @@ export class DefaultData {
       DefaultData.preset3(),
       DefaultData.preset4(),
       DefaultData.preset5()
+    ];
+  }
+
+  /**
+   * 上游 val themeConfigs: List<ThemeConfigStore.Config> by lazy { appCtx.assets.open("defaultData/themeConfig.json") ... }
+   * 产品没有 assets 通道（rawfile 里也没有这份 json），按 JSON 逐字段重建 4 份预设；
+   * 缺省字段 backgroundImgPath = null / backgroundImgBlur = 0 与 GSON 缺字段默认值一致。
+   */
+  static themeConfigs(): ThemeConfigStoreConfig[] {
+    return [
+      new ThemeConfigStoreConfig('默认', false, '#795548', '#E53935', '#F5F5F5', '#EEEEEE', null, 0),
+      new ThemeConfigStoreConfig('典雅蓝', false, '#03A9F4', '#AD1457', '#F5F5F5', '#EEEEEE', null, 0),
+      new ThemeConfigStoreConfig('黑白', true, '#303030', '#E0E0E0', '#424242', '#424242', null, 0),
+      new ThemeConfigStoreConfig('A屏黑', true, '#000000', '#FFFFFF', '#000000', '#000000', null, 0)
     ];
   }
 
@@ -433,18 +448,8 @@ export class DefaultData {
   // （570 字节，与上游 pin 的 blob 逐字节一致），读法与 service/web/WebApi.ets 相同：
   // context.resourceManager.getRawFileContentSync + util.TextDecoder 解码。
   //
-  // 版本门控照上游 help/config/LocalConfig.kt:116-117 / :125：
-  //   needUpDictRule = getInt("needUpDictRule", 0) < DICT_RULE_VERSION(=3)
-  //   markDictRuleUpToDate() = markDefaultDataVersion("needUpDictRule", 3)（只在小于时写回）
-  // 本端没有 LocalConfig 等价模块（LocalConfig.kt 179 行整体未移植，且它管的是本地书/漫画目录与字体），
-  // 而迁移入口就在 DefaultData，所以版本常量、键与门控放在本类；存储仍走全仓统一的
-  // help/config/AppConfigStore（preferences 后端，与其它设置/版本键同库）。语义与上游一致，只是分层不同。
-
-  /** 上游 help/config/LocalConfig.kt:29 private const val DICT_RULE_VERSION = 3 */
-  static readonly DICT_RULE_VERSION: number = 3;
-
-  /** 上游 LocalConfig.kt:117 getInt("needUpDictRule", 0) 的字面键名 */
-  private static readonly KEY_NEED_UP_DICT_RULE: string = 'needUpDictRule';
+  // 版本门控照上游 help/config/LocalConfig.kt:116-117 / :125（needUpDictRule / markDictRuleUpToDate），
+  // 已随 help 批 H3 落地在 help/config/LocalConfig.ets；迁移入口仍在本类。
 
   /** 上游 appCtx.assets.open("defaultData/dictRules.json") 对应的 rawfile 相对路径 */
   private static readonly DICT_RULES_ASSET: string = 'defaultData/dictRules.json';
@@ -519,34 +524,12 @@ export class DefaultData {
     await dictRuleDao.insert(DefaultData.dictRules(context));
   }
 
-  /** 上游 LocalConfig.needUpDictRule（getInt("needUpDictRule", 0) < DICT_RULE_VERSION） */
-  static needUpDictRule(): boolean {
-    return compatDsInt(AppConfigStore.preferences, DefaultData.KEY_NEED_UP_DICT_RULE, 0)
-      < DefaultData.DICT_RULE_VERSION;
-  }
-
-  /** 上游 LocalConfig.markDictRuleUpToDate() = markDefaultDataVersion("needUpDictRule", 3)：只在小于时写回 */
-  static markDictRuleUpToDate(): void {
-    const current: number =
-      compatDsInt(AppConfigStore.preferences, DefaultData.KEY_NEED_UP_DICT_RULE, 0);
-    if (current < DefaultData.DICT_RULE_VERSION) {
-      AppConfigStore.putInt(DefaultData.KEY_NEED_UP_DICT_RULE, DefaultData.DICT_RULE_VERSION);
-    }
-  }
-
   // =========================================================================
   // 7. 内置 TXT 目录规则（上游 DefaultData.kt:79-85 txtTocRules / :132-135 importDefaultTocRules）
   // =========================================================================
   // 上游 assets/defaultData/txtTocRule.json 的 27 条规则由 txtTocRules() 就地重建（本类 :163）；
-  // 版本门控照上游 help/config/LocalConfig.kt:27 / :110-111 / :121：
-  //   needUpTxtTocRule = getInt("txtTocRuleVersion", 0) < TXT_TOC_RULE_VERSION(=4)
-  //   markTxtTocRuleUpToDate() = markDefaultDataVersion("txtTocRuleVersion", 4)（只在小于时写回）
-
-  /** 上游 help/config/LocalConfig.kt:27 private const val TXT_TOC_RULE_VERSION = 4 */
-  static readonly TXT_TOC_RULE_VERSION: number = 4;
-
-  /** 上游 LocalConfig.kt:111 getInt("txtTocRuleVersion", 0) 的字面键名 */
-  private static readonly KEY_TXT_TOC_RULE_VERSION: string = 'txtTocRuleVersion';
+  // 版本门控照上游 help/config/LocalConfig.kt:27 / :110-111 / :121（needUpTxtTocRule / markTxtTocRuleUpToDate），
+  // 已随 help 批 H3 落地在 help/config/LocalConfig.ets。
 
   /**
    * 上游 DefaultData.kt:132-135 importDefaultTocRules()：
@@ -559,21 +542,6 @@ export class DefaultData {
     const rules: TxtTocRule[] = DefaultData.txtTocRules();
     for (let i = 0; i < rules.length; i++) {
       await txtTocRuleDao.insert(rules[i]);
-    }
-  }
-
-  /** 上游 LocalConfig.needUpTxtTocRule（getInt("txtTocRuleVersion", 0) < TXT_TOC_RULE_VERSION） */
-  static needUpTxtTocRule(): boolean {
-    return compatDsInt(AppConfigStore.preferences, DefaultData.KEY_TXT_TOC_RULE_VERSION, 0)
-      < DefaultData.TXT_TOC_RULE_VERSION;
-  }
-
-  /** 上游 LocalConfig.markTxtTocRuleUpToDate() = markDefaultDataVersion("txtTocRuleVersion", 4)：只在小于时写回 */
-  static markTxtTocRuleUpToDate(): void {
-    const current: number =
-      compatDsInt(AppConfigStore.preferences, DefaultData.KEY_TXT_TOC_RULE_VERSION, 0);
-    if (current < DefaultData.TXT_TOC_RULE_VERSION) {
-      AppConfigStore.putInt(DefaultData.KEY_TXT_TOC_RULE_VERSION, DefaultData.TXT_TOC_RULE_VERSION);
     }
   }
 
@@ -594,21 +562,21 @@ export class DefaultData {
     }
     await AppDatabase.init(context);
     await DefaultData.migrate(
-      DefaultData.needUpTxtTocRule(),
+      LocalConfig.needUpTxtTocRule,
       async (): Promise<void> => {
         await DefaultData.importDefaultTocRules(new TxtTocRuleDaoImpl(AppDatabase.getStore()));
       },
       (): void => {
-        DefaultData.markTxtTocRuleUpToDate();
+        LocalConfig.markTxtTocRuleUpToDate();
       });
     await DefaultData.migrate(
-      DefaultData.needUpDictRule(),
+      LocalConfig.needUpDictRule,
       async (): Promise<void> => {
         await DefaultData.importDefaultDictRules(
           new DictRuleDaoImpl(AppDatabase.getStore()), context);
       },
       (): void => {
-        DefaultData.markDictRuleUpToDate();
+        LocalConfig.markDictRuleUpToDate();
       });
   }
 
@@ -618,7 +586,7 @@ export class DefaultData {
    * 铺到哪项就把哪项并进来。
    */
   private static hasPendingMigration(): boolean {
-    return DefaultData.needUpTxtTocRule() || DefaultData.needUpDictRule();
+    return LocalConfig.needUpTxtTocRule || LocalConfig.needUpDictRule;
   }
 
   /**
