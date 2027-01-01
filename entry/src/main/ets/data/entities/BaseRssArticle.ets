@@ -10,7 +10,7 @@
  *    第一次读写变量时解析一次；putVariable 之后按上游口径把 JSON 写回 variable 列。
  */
 import { RuleData } from '../../model/analyzeRule/RuleData';
-import { getRssVariable, putRssVariable } from '../../model/rss/RssBigData';
+import { RuleBigDataHelp } from '../../help/RuleBigDataHelp';
 
 export class BaseRssArticle extends RuleData {
   origin: string = '';
@@ -61,12 +61,12 @@ export class BaseRssArticle extends RuleData {
 
   /** 上游 BaseRssArticle.putBigVariable → RuleBigDataHelp.putRssVariable */
   putBigVariable(key: string, value: string | null): void {
-    putRssVariable(this.origin, this.link, key, value);
+    RuleBigDataHelp.putRssVariable(this.origin, this.link, key, value);
   }
 
   /** 上游 BaseRssArticle.getBigVariable → RuleBigDataHelp.getRssVariable */
   getBigVariable(key: string): string | null {
-    return getRssVariable(this.origin, this.link, key);
+    return RuleBigDataHelp.getRssVariable(this.origin, this.link, key);
   }
 
   /** 上游 RuleData.getVariable(): String? 的等价物（GSON.toJson(variableMap)，空表返回 null） */
