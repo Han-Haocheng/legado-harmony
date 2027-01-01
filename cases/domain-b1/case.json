@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "id": "domain-b1",
+  "title": "domain 批 1：薄壳委托 usecases×7 + OtherConfigAuxiliaryGateways（8 文件 / 119 行；上游 Kotlin 真身 golden + 产品 .ets 重放）",
+  "lang": "jvm",
+  "mode": "stages",
+  "layer": "logic",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/usecase/AppStartupMaintenanceUseCase.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/usecase/BackupRestoreUseCase.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/usecase/BookSourceCheckUseCases.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/usecase/RemoveBookGroupAssignmentUseCase.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/usecase/SaveSearchBooksUseCase.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/usecase/ShrinkDatabaseUseCase.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/usecase/UpdateBooksGroupUseCase.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/domain/gateway/OtherConfigAuxiliaryGateways.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "上游 pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd。闭包 = 显式 12 文件（8 目标 + 4 直接依赖：AppStartupGateway / BackupRestoreGateway / DatabaseMaintenanceGateway / BookGroupAssignment），由 prepare.mjs 从 pin commit 的 git blob 就位到 ${refs}/domain-b1/closure；4 条边界替身（BookSourceCheckGateway / BookDomainRepository / SearchRepository / SearchBook）经 manual-extractions 内联 content 注入，闭包自身干净。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "产品 sha 钉 + 上游闭包（pin commit 的 git blob）+ 产品 .ets→.ts 重放树",
+      "argv": [
+        "node",
+        "cases/domain-b1/src/prepare.mjs",
+        "--refs",
+        "${refs}"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "重放 8 场景（49 项：委托路由 + await + 异常透出 + UpdateBooksGroup 语义 + DirectLinkRule/接口方法名）",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/domain-b1/src/scenarios.ts"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（49/49 项、8/8 场景）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/domain-b1/golden.json",
+        "--actual",
+        "out/case/domain-b1/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "fidelityPct": 100,
+          "missingScenarios": 0,
+          "sameItems": 49,
+          "totalItems": 49
+        }
+      }
+    }
+  ],
+  "expected": {
+    "scenarios": 8,
+    "items": 49,
+    "note": "判据：verdict=PASS、fidelityPct=100、missingScenarios=0、totalItems=49；8 场景 / 49 项。"
+  }
+}
