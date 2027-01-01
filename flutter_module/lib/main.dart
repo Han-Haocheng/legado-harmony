@@ -3,7 +3,8 @@
 // bus.phase != ready 落引导/断连屏（重试=重拉 bootstrap.status），/pending 承载迁移中清单页。
 //
 // boot 门：先 app.bootstrap.status（BusHub.ensureConnected），ready 之前不调任何其它能力；
-// ready 后进书架页；命名路由 /settings /book /pending /about 见 routes 表（#522 缺表缺陷修复口径）。
+// ready 后进书架页；命名路由 /settings /settings/read /settings/theme /settings/other /book /pending /about 见 routes 表（#522 缺表缺陷修复口径）。
+// #527 settings 子路由深链：/settings/read、/settings/theme、/settings/other 复用 SettingsPage 对应 section 面板。
 // 主题：AppThemeController 单例（state 提升），light/dark 双 ThemeData 由 app_theme.dart
 // 从 appTheme 序号 + 12 套静态色板映射；themeMode（appShell 实体）'1' 亮/'2' 暗/其它跟随系统。
 // 桥接调用全部经 bus/ 的 typed client（生成自 ArkTS 注册表，23 点契约冻结）。
@@ -80,6 +81,13 @@ class _LegadoFlutterAppState extends State<LegadoFlutterApp> {
       routes: <String, WidgetBuilder>{
         '/': (BuildContext context) => const _BusGateHome(),
         '/settings': (BuildContext context) => const SettingsPage(),
+        // issue #527 settings 子路由深链：read/theme/other 三个命名路由复用既有设置面板。
+        '/settings/read': (BuildContext context) =>
+            const SettingsPage(section: SettingsSection.read),
+        '/settings/theme': (BuildContext context) =>
+            const SettingsPage(section: SettingsSection.theme),
+        '/settings/other': (BuildContext context) =>
+            const SettingsPage(section: SettingsSection.other),
         // issue #527 批②：/book 新增（书籍详情，arguments=bookUrl），未动既有两行。
         '/book': (BuildContext context) => const BookPage(),
         // issue #527 批⑤ P5：/pending 迁移中清单页（书架页暂不放入口，页面直接可达）。
