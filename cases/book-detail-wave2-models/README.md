@@ -1,6 +1,6 @@
 # case: book-detail-wave2-models
 
-书籍详情 Wave2 模型补齐四族的等价性 golden（issue #112 Wave2 A1/A2）：
+书籍详情 Wave2 模型补齐四族的等价性 golden（issue #112 Wave2 A1/A2）；2027-01-02 由 #642（model 批 M-2）就地续接 RuleData.kt 一族：
 
 1. **Book 变量协议**（BaseBook.kt:19-40 + RuleDataInterface.kt 整文件）：
    putVariable / getVariable / putCustomVariable / getCustomVariable / putBigVariable / getBigVariable。
@@ -16,7 +16,7 @@
 
 ## 覆盖面
 
-9 场景（harness/Main.kt 与 src/replay.ts 一一对应）：
+12 场景（harness/Main.kt 与 src/replay.ts 一一对应；s1–s9 沿用原 9 场景，s10–s12 为 #642 新增的 RuleData 场景）：
 
 | # | 场景 | 断言 |
 |---|---|---|
@@ -29,10 +29,13 @@
 | s7 | getDisplayVariableComment | 空说明退 other / 非空拼换行 |
 | s8 | 源变量键形与删除 | sourceVariable_<key> 键形 + null 删除后空读 |
 | s9 | 副本时长求和 | sum(end-start) = 2500 |
+| s10 | RuleData 小变量读写删 | 空表读 null、缺键空串、写/删返回值与 JSON 形态 |
+| s11 | RuleData 大变量边界 | 10000→putBigVariable 走 variableMap 写入、10001 读回、9999 回落小变量 |
+| s12 | RuleData.putBigVariable 直写删 | 单键 JSON 与删除后空表 null |
 
 判据：verdict=PASS、fidelityPct=100、missingScenarios=0、totalItems>0。
-实测（2026-12-11，build 分支 feat/bookdetail-wave2-r2 @ {sha{'}'}）：gen-golden runs=2 stable=true；
-verify-fidelity verdict=PASS、fidelityPct=100、sameItems=18、totalItems=18、missingScenarios=0；
+实测（2027-01-02，分支 feat/issue-642-model-m2）：gen-golden runs=2 stable=true；
+verify-fidelity verdict=PASS、fidelityPct=100（37/37 项、12/12 场景）、missingScenarios=0；
 adapt-arkts --fail-on-residual 门禁无残留（1 文件转写）。
 
 ## 转写面（重要）
@@ -42,7 +45,7 @@ adapt-arkts --fail-on-residual 门禁无残留（1 文件转写）。
 - **Gson HashMap 序改 key 排序**：上游 GSON.toJson(HashMap) 键序不定；harness（桩 GSON）与 replay 都用
   排序口径输出确定性文本。产品 Book.ets 用 JSON.stringify(plain)（插入序），JSON 对象无序故语义同形。
 - **闭包子集**：Book.kt 515 行实体类不整体进闭包（只断言全文 sha + L155-157 variableMap 懒建块进闭包）；
-  闭包 = BaseBook.kt 52 行整 + RuleDataInterface.kt 37 行整 + 4 个方法块。Book 实例方法面由
+  闭包 = BaseBook.kt 52 行整 + RuleDataInterface.kt 37 行整 + RuleData.kt 29 行整 + 4 个方法块。Book 实例方法面由
   harness SimpleBook 桩（与产品 Book.ets 同构）承载。
 - **大变量文件层**：上游 RuleDataInterface 10000 字符以上走 putBigVariable 进 RuleBigDataHelp（文件）；
   本端产品与闭包桩同用内存表（C 类替身，可证范围=读写删除语义，失效范围=进程重启大变量不恢复）。
@@ -53,6 +56,12 @@ adapt-arkts --fail-on-residual 门禁无残留（1 文件转写）。
 - stubs/boundary/CacheManager.kt：put/get/delete 三签名（内存表），只证键形与空读。
 - stubs/boundary/Gson.kt：toJson(HashMap) 空 map = "{}"（上游 Gson 语义面）。
 - stubs/boundary/RuleBigDataHelp.kt：putBookVariable/getBookVariable 转发（内存表）。
+
+## M-2 续接（#642）
+
+- s10–s12 重放树：prepare.mjs 把产品 `RuleDataInterface.ets` / `RuleData.ets` 复制为 `.ts` 落到 `cases/book-detail-wave2-models/.tmp/tree`，replay.ts 直接 import 产品真身；两份产品文件的 sha256 由 `assertProductPins` 钉住，漂移即 exit 2。
+- 上游 `RuleData.getVariable()` 无参重载（返回 GSON JSON、空表 null）在 ArkTS 不能与 `getVariable(key)` 同名共存，产品沿用既有异名 `getVariableJson()`；harness 调用上游无参版、replay 调用产品异名版。
+- s10/s12 的 JSON 文本比较基于 `stubs/boundary/Gson.kt` 的排序 compact stub（真实 GSON 为 pretty printing）；两场景均为单 key，产品 `JSON.stringify` 插入序与 stub 输出同形。
 
 ## 未覆盖
 
