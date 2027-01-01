@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "io.legado.app.data.entities.BookChapter"
+  ],
+  "stubs": [
+    {
+      "symbol": "io.legado.app.data.entities.BookChapter",
+      "path": "stubs/data_entities_BookChapter.kt",
+      "content": "package io.legado.app.data.entities\n\n/**\n * 边界替身（type carrier）：BookChapterExtensions.internString 只读写 title / bookUrl 两个 String 字段。\n * 上游真实实体是 18 字段的 @Entity/@Parcelize data class（拖进 Room/Parcelable/GSON/RuleDataInterface 依赖），\n * 本切片不需要其任何行为；故只保留本切片消费的两个字段。\n */\ndata class BookChapter(\n    var title: String = \"\",\n    var bookUrl: String = \"\",\n)\n"
+    }
+  ]
+}
