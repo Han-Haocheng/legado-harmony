@@ -17,8 +17,9 @@
 //     （统一 picker：.json=本应用旧版单文件备份 / .zip=Android Legado 备份；format 取消时为空串；
 //      counts 九项整数键：books/bookmarks/markings/groups/bookSources/rssSources/replaceRules/
 //      txtTocRules/readConfig(0/1)；json 的 files/skipped/unsupportedFiles 为 []）
-//   backup.restore：typed client / 注册表无此方法（docs/flutter-contract-requirements.md:233 列为
-//     未落地剩余项，issue #599）→ 本页不调用、不伪造恢复写入；backup.import 只做选择与解析投影。
+//   backup.restore：批 4c（#692）已在桥注册（BackupMethods.ets:253，payload 为 RestorePayload 形状）；
+//     但 backup.import 只回传统一投影、不回传 RestorePayload（books/bookmarks/.../presentFiles）→
+//     Flutter 无法构造 payload 调用 restore；本页不调用、不伪造恢复写入，backup.import 只做选择与解析投影。
 // 路由：MainNavKey.ets:35 ROUTE_SETTINGS_BACKUP='settings/backup' → main.dart '/settings/backup'
 //   （无路由参数）。
 //
@@ -46,8 +47,10 @@
 //      （message + arktsCode + retry）并同步 SnackBar；boot 失败/书签数读取失败同样 ErrorView + retry。
 //  10. 进程态：ArkTS loading 遮罩「处理中…」→ 本页 busy 遮罩（colored overlay + CircularProgressIndicator
 //      +「处理中…」），期间禁点导出/导入/刷新（桥无进度事件，仅忙态，不造百分比）。
-//  11. 落库恢复缺口：ArkTS doImport/doImportAndroid 的写库（Restore.apply / deleteAll+insert）在桥侧
-//      未注册 backup.restore → 本页保留不可用说明卡（不造按钮、不调未注册方法）。
+//  11. 落库恢复缺口：ArkTS doImport/doImportAndroid 的写库（Restore.apply / deleteAll+insert）由桥
+//      backup.restore 承载并已注册（BackupMethods.ets:253，批 4c #692），但 backup.import 只回传统一投影、
+//      不回传 RestorePayload（books/bookmarks/.../presentFiles）→ Flutter 无法构造 payload 调用；
+//      本页保留不可用说明卡（不造按钮、不调 restore、不伪造恢复写入）。
 //
 // 设备点检句柄：backupReadout / backupBack / backupList / backupBookmarkCard / backupBookmarkCount /
 //   backupBookmarkRefresh / backupActionsCard / backupExportButton / backupImportButton /
@@ -991,7 +994,7 @@ class _BackupPageState extends State<BackupPage> {
           ..._buildCountRows(context, result.counts),
           const SizedBox(height: 8),
           Text(
-            '说明：backup.import 只做选择与解析投影，本次未写入任何数据；落库恢复需 backup.restore（未注册，见下方说明）。',
+            '说明：backup.import 只做选择与解析投影，本次未写入任何数据；backup.restore 已注册，但 backup.import 不返回 RestorePayload → 落库恢复仍不可用（见下方说明）。',
             key: BackupPage.keyImportNoWriteNote,
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
@@ -1118,12 +1121,13 @@ class _BackupPageState extends State<BackupPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text('落库恢复未开放', style: theme.textTheme.titleSmall),
+            Text('落库恢复仍不可用（契约缺口）', style: theme.textTheme.titleSmall),
             const SizedBox(height: 4),
             Text(
               'ArkTS 备份屏的两个恢复入口（本应用 JSON / Android ZIP）会在选文件后写库（Restore.apply 或 deleteAll+insert）。'
-              '当前桥注册表没有 backup.restore（docs/flutter-contract-requirements.md:233 列为未落地项，issue #599），'
-              '因此 Flutter 侧只支持导出与导入解析统计，不伪造恢复成功。',
+              '桥已注册 backup.restore（BackupMethods.ets:253，批 4c #692），但 backup.import 只回传统一投影、'
+              '不返回 RestorePayload（books/bookmarks/.../presentFiles），Flutter 无法构造 payload 调用 → '
+              '落库恢复仍不可用（契约缺口）；Flutter 侧只支持导出与导入解析统计，不伪造恢复成功。',
               key: BackupPage.keyRestoreUnavailable,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
