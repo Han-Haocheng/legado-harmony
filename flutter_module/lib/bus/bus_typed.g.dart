@@ -36,6 +36,48 @@ extension BusClientTyped on BusClient {
   /// reader.progress.up  params=bookUrl:string, chapterIndex:int, chapterPos:int, chapterTitle?:string, chapterCurrentPage?:int, chapterTotalPages?:int, percentage?:int  returns=object(bookUrl,chapterIndex,chapterPos,chapterTitle,chapterCurrentPage,chapterTotalPages,percentage,persisted,published)
   Future<Map<String, Object?>> readerProgressUp({String? bookUrl, int? chapterIndex, int? chapterPos, String? chapterTitle, int? chapterCurrentPage, int? chapterTotalPages, int? percentage}) =>
       call("reader.progress.up", <String, Object?>{'bookUrl': bookUrl, 'chapterIndex': chapterIndex, 'chapterPos': chapterPos, 'chapterTitle': chapterTitle, 'chapterCurrentPage': chapterCurrentPage, 'chapterTotalPages': chapterTotalPages, 'percentage': percentage}).then((value) => BusClient.asMap(value));
+  /// rssSource.list  params=filter:object?, limit:int?, cursor:string?  returns=object(items:RssSource[],total,nextCursor)
+  Future<Map<String, Object?>> rssSourceList({Map<String, Object?>? filter, int? limit, String? cursor}) =>
+      call("rssSource.list", <String, Object?>{'filter': filter, 'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// rssSource.get  params=sourceUrl:string  returns=RssSource|null
+  Future<Object?> rssSourceGet({String? sourceUrl}) =>
+      call("rssSource.get", <String, Object?>{'sourceUrl': sourceUrl});
+  /// rssRuleSub.list  params=limit:int?, cursor:string?  returns=object(items:RuleSub[],total,nextCursor)
+  Future<Map<String, Object?>> rssRuleSubList({int? limit, String? cursor}) =>
+      call("rssRuleSub.list", <String, Object?>{'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// rss.article.listByOrigin  params=origin:string, sort:string?, limit:int?, cursor:string?  returns=object(items:RssArticle[],total,nextCursor)
+  Future<Map<String, Object?>> rssArticleListByOrigin({String? origin, String? sort, int? limit, String? cursor}) =>
+      call("rss.article.listByOrigin", <String, Object?>{'origin': origin, 'sort': sort, 'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// replaceRule.list  params=limit:int?, cursor:string?  returns=object(items:ReplaceRule[],total,nextCursor)
+  Future<Map<String, Object?>> replaceRuleList({int? limit, String? cursor}) =>
+      call("replaceRule.list", <String, Object?>{'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// replaceRule.get  params=ruleId:int  returns=ReplaceRule|null
+  Future<Object?> replaceRuleGet({int? ruleId}) =>
+      call("replaceRule.get", <String, Object?>{'ruleId': ruleId});
+  /// txtTocRule.list  params=limit:int?, cursor:string?  returns=object(items:TxtTocRule[],total,nextCursor)
+  Future<Map<String, Object?>> txtTocRuleList({int? limit, String? cursor}) =>
+      call("txtTocRule.list", <String, Object?>{'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// dictRule.list  params=keyword:string?, limit:int?, cursor:string?  returns=object(items:DictRule[],total,nextCursor)
+  Future<Map<String, Object?>> dictRuleList({String? keyword, int? limit, String? cursor}) =>
+      call("dictRule.list", <String, Object?>{'keyword': keyword, 'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// highlightRule.list  params=limit:int?, cursor:string?  returns=object(items:HighlightTagRule[],total,nextCursor)
+  Future<Map<String, Object?>> highlightRuleList({int? limit, String? cursor}) =>
+      call("highlightRule.list", <String, Object?>{'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// bookGroup.countByGroup  params=  returns=object(items:object(groupId,count)[],total,nextCursor)
+  Future<Map<String, Object?>> bookGroupCountByGroup() =>
+      call("bookGroup.countByGroup", const <String, Object?>{}).then((value) => BusClient.asMap(value));
+  /// search.history.list  params=limit:int?, cursor:string?  returns=object(items:SearchKeyword[],total,nextCursor)
+  Future<Map<String, Object?>> searchHistoryList({int? limit, String? cursor}) =>
+      call("search.history.list", <String, Object?>{'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// search.scope.groups  params=limit:int?, cursor:string?  returns=object(items:object(name)[],total,nextCursor)
+  Future<Map<String, Object?>> searchScopeGroups({int? limit, String? cursor}) =>
+      call("search.scope.groups", <String, Object?>{'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// search.scope.sources  params=limit:int?, cursor:string?  returns=object(items:BookSourcePart[],total,nextCursor)
+  Future<Map<String, Object?>> searchScopeSources({int? limit, String? cursor}) =>
+      call("search.scope.sources", <String, Object?>{'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// searchContent.history.list  params=bookUrl:string?, limit:int?, cursor:string?  returns=object(items:SearchContentHistory[],total,nextCursor)
+  Future<Map<String, Object?>> searchContentHistoryList({String? bookUrl, int? limit, String? cursor}) =>
+      call("searchContent.history.list", <String, Object?>{'bookUrl': bookUrl, 'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
   /// settings.read  params=entity:string  returns=object(entity,values)
   Future<Map<String, Object?>> settingsRead({String? entity}) =>
       call("settings.read", <String, Object?>{'entity': entity}).then((value) => BusClient.asMap(value));
@@ -90,4 +132,10 @@ extension BusClientTyped on BusClient {
   /// shelf.groups.assign  params=bookUrl:string, groupId:int  returns=object(bookUrl,groupId)
   Future<Map<String, Object?>> shelfGroupsAssign({String? bookUrl, int? groupId}) =>
       call("shelf.groups.assign", <String, Object?>{'bookUrl': bookUrl, 'groupId': groupId}).then((value) => BusClient.asMap(value));
+  /// source.list  params=filter:object?, limit:int?, cursor:string?  returns=object(items:BookSource[],total,nextCursor)
+  Future<Map<String, Object?>> sourceList({Map<String, Object?>? filter, int? limit, String? cursor}) =>
+      call("source.list", <String, Object?>{'filter': filter, 'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
+  /// source.get  params=sourceUrl:string  returns=BookSource|null
+  Future<Object?> sourceGet({String? sourceUrl}) =>
+      call("source.get", <String, Object?>{'sourceUrl': sourceUrl});
 }
