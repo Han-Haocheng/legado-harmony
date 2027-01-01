@@ -14,15 +14,15 @@ const REPO = join(realpathSync(HERE), '..', '..', '..');
 const TREE = join(HERE, '..', '.tmp', 'tree');
 
 const PRODUCT_PIN_SHA = [
-  ['entry/src/main/ets/help/readaloud/cloud/CloudTtsAudioSynthesizer.ets', '8ab07c9c9f6ec52fb8886554a6b1bc818133c6d2438279130fcfab041bb9f172'],
+  ['entry/src/main/ets/help/readaloud/cloud/CloudTtsAudioSynthesizer.ets', '591073f6dd4ee6789ccdd9b9e25555aae0e79a9ec471f58f58df6f8b425cb65f'],
   ['entry/src/main/ets/help/readaloud/cloud/AlibabaCloudTtsProvider.ets', 'ff09782697c5cf131e1674348df6911095bc4ed92a5f6a77f830b28124b05e69'],
   ['entry/src/main/ets/help/readaloud/cloud/AwsPollyCloudTtsProvider.ets', '4968cbca47d31cd82bfe0da53d87af9702f91374ba76ec52b8c0067343dfb651'],
   ['entry/src/main/ets/help/readaloud/cloud/AzureSpeechCloudTtsProvider.ets', 'f202874371d1df18a36df01883a547dd93d181024dbc9925f2b8eaf132bc03cc'],
-  ['entry/src/main/ets/help/readaloud/cloud/CharacterPerformanceInstructionBuilder.ets', '561d2c924161544959a29944d41b2abe6d7ddcc21a7a86d8e2a883536642a9eb'],
+  ['entry/src/main/ets/help/readaloud/cloud/CharacterPerformanceInstructionBuilder.ets', 'f31f42ac84df92e9764277362fc4769070088a765fa835986296c05ff023785f'],
   ['entry/src/main/ets/help/readaloud/cloud/CloudTtsEmotionMapper.ets', '3ff724dba8c9d6d4519b0b1f518176d7787ba42585b62aa2c97a7d7b30232192'],
   ['entry/src/main/ets/help/readaloud/cloud/CloudTtsProvider.ets', '9f1798894ebf34084b3d60eb028aa5853db8372003fb447c668888ea75b64277'],
   ['entry/src/main/ets/help/readaloud/cloud/CloudTtsProviderRegistry.ets', '72c0cc4ce8cfa4820fad6845e586a8e4037bd3ec266e296c1039e5f9ee1227ab'],
-  ['entry/src/main/ets/help/readaloud/cloud/CloudTtsRoleInstructionMapper.ets', 'c5958affc28f512c4beec114f9a37e7499a9dcd53d8c4c14866cc1e48010d70b'],
+  ['entry/src/main/ets/help/readaloud/cloud/CloudTtsRoleInstructionMapper.ets', '75cfdf5472edb2995bedb0232a4304dbce4541fa057043c89c5f7534144bed44'],
   ['entry/src/main/ets/help/readaloud/cloud/GeminiCloudTtsProvider.ets', '74e992841e48c61ddafdf878ad4056beaac72b1d9f556b2618672c43fd821423'],
   ['entry/src/main/ets/help/readaloud/cloud/MimoCloudTtsProvider.ets', 'd7eff8a1fb9bc6f94744f2fd5a954201403de755d0b22d5b19a53384727b34f7'],
   ['entry/src/main/ets/help/readaloud/cloud/OpenAiCloudTtsProvider.ets', '2f2c0b9579b114e0e5576f45aa31647eb0341e00bbdb17b29435f47af12dcec1'],
@@ -30,9 +30,11 @@ const PRODUCT_PIN_SHA = [
   ['entry/src/main/ets/domain/model/readaloud/CloudTtsModels.ets', 'a52dce47a5b545b34f1cf7c759979468f01a97b53ec0a84d24a813338b3054a1'],
   ['entry/src/main/ets/domain/model/readaloud/CloudTtsVoiceConfig.ets', 'fdbb06ef3bb5ec343ce0c9214d346cec76fe12cae3e175c39ab2e99e4d40bd7e'],
   ['entry/src/main/ets/domain/model/readaloud/SpeechEmotion.ets', 'f4696e74cc916fd0ba6fd825ae228f053a13cabc47668dc168051d68936753e8'],
-  ['entry/src/main/ets/model/audio/ReadAloudTypes.ets', '0632ef6d3db11e6749a8a490d9233a9e1fe6cda8784c938c38c02b60edf19aa1'],
+  ['entry/src/main/ets/model/audio/ReadAloudTypes.ets', 'd4532bf0411767d1ecd3bd687a4f61154838de2cee3f7320f400d87ea0c77158'],
   ['entry/src/main/ets/domain/gateway/CloudTtsEngineGateway.ets', '0c70d3dce8ecfa53caefce9e40a7ce47e384a40251d003bf552b08266f16fc9f'],
   ['entry/src/main/ets/help/config/settings/SettingsEnums.ets', '286abcf4a230d31e95459a6f925dfc8a7beaaacd07f89b812f7188169d5b478d'],
+  ['entry/src/main/ets/domain/model/readaloud/ReadAloudSpeechModels.ets', '12f130890ff17dd660e335137a0e25355fda1c24e9ab75957a82aa3d1d7f4c2e'],
+  ['entry/src/main/ets/domain/model/readaloud/HttpTtsCatalogDraft.ets', '084d5f57c07e46a56cb16eb8eb78bf52f37ca5b20b24fbc20f23d7adf9a165a4'],
 ];
 const COPY_SET = PRODUCT_PIN_SHA.map((pin) => [pin[0], pin[0].replace(/\.ets$/, '.ts')]);
 

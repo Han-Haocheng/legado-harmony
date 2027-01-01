@@ -13,8 +13,12 @@ const TREE = join(HERE, '..', '.tmp', 'tree');
 
 // 产品钉（字面量 sha，动态计算会被 pin-drift 判 dep-unpinned）
 const PRODUCT_PIN_SHA = [
-  ['entry/src/main/ets/help/readaloud/cast/VoicePoolStore.ets', 'de77b0a477f5df9f52eaa7bb0e15ed5ef2919b5b05fffd1b292a7477e9b69e36'],
+  ['entry/src/main/ets/help/readaloud/cast/VoicePoolStore.ets', 'a37bd15af6d4f71e3fc8b56a8a39e2958c3e880ea49f647f17f5b5065461805b'],
   ['entry/src/main/ets/help/readaloud/cast/VoicePoolTransfer.ets', '9447894818fc3a458bc1212a7a5d1d2eb5b7e109758b5838b40ced2f805098d4'],
+  ['entry/src/main/ets/domain/model/readaloud/SpeechVoiceRouter.ets', 'e09b1be708c317c4ada9c0d4a742f67c6e786c97c3dcf0e04187c5b7ccdcb567'],
+  ['entry/src/main/ets/model/audio/ReadAloudTypes.ets', 'd4532bf0411767d1ecd3bd687a4f61154838de2cee3f7320f400d87ea0c77158'],
+  ['entry/src/main/ets/domain/model/readaloud/ReadAloudSpeechModels.ets', '12f130890ff17dd660e335137a0e25355fda1c24e9ab75957a82aa3d1d7f4c2e'],
+  ['entry/src/main/ets/domain/model/readaloud/HttpTtsCatalogDraft.ets', '084d5f57c07e46a56cb16eb8eb78bf52f37ca5b20b24fbc20f23d7adf9a165a4'],
 ];
 for (const pin of PRODUCT_PIN_SHA) {
   const from = join(REPO, pin[0]);
@@ -45,6 +49,8 @@ const COPY_SET = [
   ['entry/src/main/ets/domain/model/readaloud/SpeechHash.ets', 'entry/src/main/ets/domain/model/readaloud/SpeechHash.ts'],
   ['entry/src/main/ets/domain/model/readaloud/SpeechVoiceRouter.ets', 'entry/src/main/ets/domain/model/readaloud/SpeechVoiceRouter.ts'],
   ['entry/src/main/ets/model/audio/ReadAloudTypes.ets', 'entry/src/main/ets/model/audio/ReadAloudTypes.ts'],
+  ['entry/src/main/ets/domain/model/readaloud/ReadAloudSpeechModels.ets', 'entry/src/main/ets/domain/model/readaloud/ReadAloudSpeechModels.ts'],
+  ['entry/src/main/ets/domain/model/readaloud/HttpTtsCatalogDraft.ets', 'entry/src/main/ets/domain/model/readaloud/HttpTtsCatalogDraft.ts'],
   ['entry/src/main/ets/help/config/settings/SettingsEnums.ets', 'entry/src/main/ets/help/config/settings/SettingsEnums.ts'],
   ['entry/src/main/ets/data/entities/BookShelfItem.ets', 'entry/src/main/ets/data/entities/BookShelfItem.ts'],
   ['entry/src/main/ets/data/entities/BookSource.ets', 'entry/src/main/ets/data/entities/BookSource.ts'],

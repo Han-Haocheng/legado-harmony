@@ -21,7 +21,11 @@ async function main(): Promise<void> {
   const CTTS = await import(ets + '/domain/model/readaloud/CloudTtsVoiceConfig.ts');
   const STTS = await import(ets + '/domain/model/readaloud/SystemTtsVoiceConfig.ts');
   const CPM = await import(ets + '/help/readaloud/cast/CastPoolModels.ts');
-  const TYPES = await import(ets + '/model/audio/ReadAloudTypes.ts');
+  const TYPES = {
+    ...(await import(ets + '/model/audio/ReadAloudTypes.ts')),
+    ...(await import(ets + '/domain/model/readaloud/ReadAloudSpeechModels.ts')),
+    ...(await import(ets + '/domain/model/readaloud/HttpTtsCatalogDraft.ts')),
+  };
   const QUEUE = await import(ets + '/domain/model/readaloud/ReadAloudPlaybackQueue.ts');
   const out: Scenario[] = [];
 

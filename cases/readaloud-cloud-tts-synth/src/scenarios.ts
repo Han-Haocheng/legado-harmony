@@ -14,7 +14,7 @@ const ets = 'file://' + TREE + '/entry/src/main/ets';
 const SYNTH = await import(ets + '/help/readaloud/cloud/CloudTtsAudioSynthesizer.ts');
 const BASE = await import(ets + '/help/readaloud/cloud/CloudTtsProvider.ts');
 const MODELS = await import(ets + '/domain/model/readaloud/CloudTtsModels.ts');
-const RAT = await import(ets + '/model/audio/ReadAloudTypes.ts');
+const RAT = await import(ets + '/domain/model/readaloud/ReadAloudSpeechModels.ts');
 const FILEIO = await import(ets + '/stubs/KitCoreFile.ts');
 const T = MODELS.CloudTtsProviderType;
 

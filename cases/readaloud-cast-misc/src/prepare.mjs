@@ -14,15 +14,19 @@ const TREE = join(HERE, '..', '.tmp', 'tree');
 function sha256(text) { return createHash('sha256').update(text, 'utf8').digest('hex'); }
 
 const PRODUCT_PIN_SHA = [
-  ['entry/src/main/ets/help/readaloud/cast/CastSpeechOverlay.ets', 'a7262902962cd373b01f9d4c310818dbf544eee91e4d9f587babdb8b13dc3096'],
+  ['entry/src/main/ets/help/readaloud/cast/CastSpeechOverlay.ets', 'fcaba4bd4eaae8b3e32284346dc389b5424de782396962a92a4f0dc1d54913e3'],
   ['entry/src/main/ets/help/readaloud/cast/CastRenderOptions.ets', '4314be317e402fde7b402c9ef0c513b767ddf807f3412645368857eb4526a4d1'],
   ['entry/src/main/ets/help/readaloud/cast/AiCastProgress.ets', '19358397cf479fe3eee95cfc6bc79fe8e6bb2b7b9a8dee9cd7d92f73bb0c554e'],
   ['entry/src/main/ets/help/readaloud/cast/CastAvatarCache.ets', '5a5ef6ebc8191ec4bf13d6e98568de7984af2749c20f4807b2b3e76fefe1ac5f'],
   ['entry/src/main/ets/data/entities/CastCharacter.ets', '8d261fbd6f6457f3c7c6d6e0a46e766cb944ee8c3e5ee3ce0ef8d0a36f4ef09e'],
   ['entry/src/main/ets/data/entities/CastCharacter.ets', '8d261fbd6f6457f3c7c6d6e0a46e766cb944ee8c3e5ee3ce0ef8d0a36f4ef09e'],
-  ['entry/src/main/ets/help/readaloud/cast/CastVoicePicker.ets', '803ba1b8f45e6874b3dd0ff1e6ecb32fc959f961a802d3aa1dc79e81b0f98451'],
+  ['entry/src/main/ets/help/readaloud/cast/CastVoicePicker.ets', 'cb17c0cac4957ed02e18d313ce93abbe3748b08f3fdb145c56dae3512a75d8cc'],
   ['entry/src/main/ets/help/readaloud/cast/CastProfileMirror.ets', 'd2f71de29c9279f89a4e2520404246a65b680f317a52f397eed1c335b2df7912'],
   ['entry/src/main/ets/help/readaloud/cast/RegexCastRuleStore.ets', '730028898919d9af4949932e24d4eddad5f25548b2e7ad3ce75c1a7266c5dc78'],
+  ['entry/src/main/ets/domain/model/readaloud/ReadAloudSpeechModels.ets', '12f130890ff17dd660e335137a0e25355fda1c24e9ab75957a82aa3d1d7f4c2e'],
+  ['entry/src/main/ets/domain/model/readaloud/HttpTtsCatalogDraft.ets', '084d5f57c07e46a56cb16eb8eb78bf52f37ca5b20b24fbc20f23d7adf9a165a4'],
+  ['entry/src/main/ets/domain/model/readaloud/SpeechVoiceRouter.ets', 'e09b1be708c317c4ada9c0d4a742f67c6e786c97c3dcf0e04187c5b7ccdcb567'],
+  ['entry/src/main/ets/model/audio/ReadAloudTypes.ets', 'd4532bf0411767d1ecd3bd687a4f61154838de2cee3f7320f400d87ea0c77158'],
 ];
 for (const pin of PRODUCT_PIN_SHA) {
   const from = join(REPO, pin[0]);
@@ -49,7 +53,8 @@ const COPY_SET = [
   ['entry/src/main/ets/feature/reader/core/cast/CastCapsuleStyle.ets', 'entry/src/main/ets/feature/reader/core/cast/CastCapsuleStyle.ts'],
   ['entry/src/main/ets/domain/gateway/AiProfileGateway.ets', 'entry/src/main/ets/domain/gateway/AiProfileGateway.ts'],
   ['entry/src/main/ets/domain/model/AiModels.ets', 'entry/src/main/ets/domain/model/AiModels.ts'],
-  ['entry/src/main/ets/domain/model/readaloud/BookVoiceBinding.ets', 'entry/src/main/ets/domain/model/readaloud/BookVoiceBinding.ts'],
+  ['entry/src/main/ets/domain/model/readaloud/ReadAloudSpeechModels.ets', 'entry/src/main/ets/domain/model/readaloud/ReadAloudSpeechModels.ts'],
+  ['entry/src/main/ets/domain/model/readaloud/HttpTtsCatalogDraft.ets', 'entry/src/main/ets/domain/model/readaloud/HttpTtsCatalogDraft.ts'],
   ['entry/src/main/ets/domain/model/readaloud/SpeechHash.ets', 'entry/src/main/ets/domain/model/readaloud/SpeechHash.ts'],
   ['entry/src/main/ets/domain/model/readaloud/SpeechVoiceRouter.ets', 'entry/src/main/ets/domain/model/readaloud/SpeechVoiceRouter.ts'],
   ['entry/src/main/ets/model/audio/ReadAloudTypes.ets', 'entry/src/main/ets/model/audio/ReadAloudTypes.ts'],

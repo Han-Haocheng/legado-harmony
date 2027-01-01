@@ -19,10 +19,10 @@ async function main(): Promise<void> {
     Cast: (await import(ets + '/data/entities/CastCharacter.ts')).CastCharacter,
     Profile: (await import(ets + '/data/entities/BookCharacterProfile.ts')).BookCharacterProfile,
     Assignment: (await import(ets + '/data/entities/ChapterRoleAssignment.ts')).ChapterRoleAssignment,
-    Segment: (await import(ets + '/model/audio/ReadAloudTypes.ts')).ChapterSpeechSegment,
-    Voice: (await import(ets + '/model/audio/ReadAloudTypes.ts')).ReadAloudVoice,
-    Plan: (await import(ets + '/model/audio/ReadAloudTypes.ts')).SpeechPlanItem,
-    Para: (await import(ets + '/model/audio/ReadAloudTypes.ts')).CanonicalSpeechParagraph,
+    Segment: (await import(ets + '/domain/model/readaloud/ReadAloudSpeechModels.ts')).ChapterSpeechSegment,
+    Voice: (await import(ets + '/domain/model/readaloud/ReadAloudSpeechModels.ts')).ReadAloudVoice,
+    Plan: (await import(ets + '/domain/model/readaloud/ReadAloudSpeechModels.ts')).SpeechPlanItem,
+    Para: (await import(ets + '/domain/model/readaloud/ReadAloudSpeechModels.ts')).CanonicalSpeechParagraph,
     Chapter: (await import(ets + '/data/entities/BookChapter.ts')).BookChapter,
   };
   const out: Scenario[] = [];
@@ -257,7 +257,7 @@ async function makeOverlayFixture(scriptedEffects: string[], multiRole: boolean)
   const RuleStore = await import(ets + '/help/readaloud/cast/RegexCastRuleStore.ts');
   const ENT2 = {
     Cast: (await import(ets + '/data/entities/CastCharacter.ts')).CastCharacter,
-    Voice: (await import(ets + '/model/audio/ReadAloudTypes.ts')).ReadAloudVoice,
+    Voice: (await import(ets + '/domain/model/readaloud/ReadAloudSpeechModels.ts')).ReadAloudVoice,
   };
   const castRows: Record<string, Object>[] = [];
   const voices: Record<string, Object>[] = [];
