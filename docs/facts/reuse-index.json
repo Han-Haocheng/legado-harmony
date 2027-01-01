@@ -2927,6 +2927,116 @@
       ],
       "enforceTargetCmd": "",
       "note": "2027-01-02 issue #715 help 批 H2 登记。上游 variableMap['danmaku'] → 解析产品 BookChapter.variable JSON 区分 null/空串，保证空串命中不回落。"
+    },
+    {
+      "id": "customTipPlaceholder",
+      "capability": "页眉/页脚自定义模板占位符表与校验（CustomTipPlaceholder token/key/label + extractPlaceholders/isValid）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/help/config/CustomTipPlaceholder.ets#CustomTipPlaceholder",
+      "mergeTarget": "entry/src/main/ets/help/config/CustomTipPlaceholder.ets#CustomTipPlaceholder",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/help/config/CustomTipPlaceholder.kt:1-70（pin 2e2c63c3）；golden 见 cases/help-h3-tip-source",
+      "deletePlan": "",
+      "aliases": [
+        "CustomTipPlaceholder",
+        "extractPlaceholders",
+        "isValid"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #728 help 批 H3 登记。enum class 带属性 → 类 + 静态常量实例；labelRes → Resource（$r('app.string.placeholder_*')）。"
+    },
+    {
+      "id": "sourceConfig",
+      "capability": "书源评分配置 SourceConfig（setBookScore 差量更新/getBookScore/getSourceScore/removeSource 前缀删除）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/help/config/SourceConfig.ets#SourceConfig",
+      "mergeTarget": "entry/src/main/ets/help/config/SourceConfig.ets#SourceConfig",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/help/config/SourceConfig.kt:1-44（pin 2e2c63c3）；golden 见 cases/help-h3-tip-source",
+      "deletePlan": "",
+      "aliases": [
+        "SourceConfig",
+        "setBookScore",
+        "getSourceScore",
+        "removeSource"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #728 help 批 H3 登记。统一 AppConfigStore 键加 SourceConfig: 前缀复现独立 SP 隔离；removeSource 只删该前缀下 origin 前缀键。"
+    },
+    {
+      "id": "localConfig",
+      "capability": "本地配置 LocalConfig（SharedPreferences 委托面 + password/lastBackup/privacyPolicyOk + 帮助版本标记 + 默认数据版本门控 needUp*/mark*UpToDate）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/help/config/LocalConfig.ets#LocalConfig",
+      "mergeTarget": "entry/src/main/ets/help/config/LocalConfig.ets#LocalConfig",
+      "status": "canonical",
+      "callers": 2,
+      "upstream": "app/src/main/java/io/legado/app/help/config/LocalConfig.kt:1-179（pin 2e2c63c3）；golden 见 cases/help-h3-localconfig",
+      "deletePlan": "",
+      "aliases": [
+        "LocalConfig",
+        "needUpHttpTTS",
+        "needUpTxtTocRule",
+        "needUpRssSources",
+        "needUpDictRule",
+        "lastBackup"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #728 help 批 H3 登记。同 PR 删除 help/DefaultData.ets 内联版本门控（改引 LocalConfig.needUp*/mark*）；help/storage/Backup.ets 的 readLastBackup/writeLastBackup 改走 LocalConfig.lastBackup + awaitPendingWrites。"
+    },
+    {
+      "id": "themeConfigStore",
+      "capability": "主题配置状态与切换事务 ThemeConfigStore（isNightTheme/getTheme/applyDayNight*/initNightMode/getBgImage/upConfig/save/addConfig/getConfigs/clearBg/getDurConfig + Config eq/hashCode/toMap）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/help/config/ThemeConfigStore.ets#ThemeConfigStore",
+      "mergeTarget": "entry/src/main/ets/help/config/ThemeConfigStore.ets#ThemeConfigStore",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/help/config/ThemeConfigStore.kt:1-308（pin 2e2c63c3）；golden 见 cases/help-h3-themeconfig",
+      "deletePlan": "",
+      "aliases": [
+        "ThemeConfigStore",
+        "ThemeConfigStoreConfig",
+        "applyDayNight",
+        "getDurConfig"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #728 help 批 H3 登记。嵌套 Config → 顶层 ThemeConfigStoreConfig.ets（避 DefaultData↔ThemeConfigStore 循环 import）；DefaultData.themeConfigs 内联重建 4 份预设；AppCompatDelegate/ReadConfigUpdateBus 走可注入替身。"
+    },
+    {
+      "id": "readStyleResolver",
+      "capability": "阅读样式解析 ReadStyleResolver（currentMode/isNightTheme/withCurrentBackground/currentBackground/backgroundPath/currentBackgroundDrawable + resolveReadStyleMode）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/help/config/ReadStyleResolver.ets#ReadStyleResolver",
+      "mergeTarget": "entry/src/main/ets/help/config/ReadStyleResolver.ets#ReadStyleResolver",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/help/config/ReadStyleResolver.kt:1-199（pin 2e2c63c3）；golden 见 cases/help-h3-style-svg",
+      "deletePlan": "",
+      "aliases": [
+        "ReadStyleResolver",
+        "ReadStyleMode",
+        "ReadBackground",
+        "resolveReadStyleMode",
+        "withCurrentBackground"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #728 help 批 H3 登记。同 PR 删除 help/config/ReadBookConfig.ets 的 withCurBg 手写三态分支（改调 ReadStyleResolver.withCurrentBackground）；isNightTheme 转发本类；compat 判定唯一实现仍在 model/ReadSessionState.ets。"
+    },
+    {
+      "id": "packageSvgResourceResolver",
+      "capability": "包内 SVG 资源引用解析 PackageSvgResourceResolver（resolveImage 递归守卫+降采样 / resolveFont 包内字体→fallback→字体名 / isFormatSupported）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/help/config/PackageSvgResourceResolver.ets#PackageSvgResourceResolver",
+      "mergeTarget": "entry/src/main/ets/help/config/PackageSvgResourceResolver.ets#PackageSvgResourceResolver",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/help/config/PackageSvgResourceResolver.kt:1-101（pin 2e2c63c3）；golden 见 cases/help-h3-style-svg",
+      "deletePlan": "",
+      "aliases": [
+        "PackageSvgResourceResolver",
+        "resolveImage",
+        "resolveFont",
+        "isFormatSupported"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #728 help 批 H3 登记。依赖既有 help/config/PackageResource.ets（PackageResourcePolicy），不重写寻址；Bitmap/Typeface/SvgUtils/BitmapFactory 走可注入 PackageSvgPlatformPort。"
     }
   ],
   "exempt": [
