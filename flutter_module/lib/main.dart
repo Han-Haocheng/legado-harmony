@@ -3,7 +3,7 @@
 // bus.phase != ready 落引导/断连屏（重试=重拉 bootstrap.status），/pending 承载迁移中清单页。
 //
 // boot 门：先 app.bootstrap.status（BusHub.ensureConnected），ready 之前不调任何其它能力；
-// ready 后进书架页；命名路由 /settings /settings/read /settings/theme /settings/other /book /pending /reader /read_record /about /replace/rules /replace/edit /rss/subscription /dict/rule /highlight/tag/rule /book/readaloud/cast/regex /book/readaloud/cast/effects /book/readaloud/cast/roles /book/readaloud/cast/voices /book/readaloud/cloudtts /book/cache/manage /book/cache/maintenance /import/remote 见 routes 表（#522 缺表缺陷修复口径）。
+// ready 后进书架页；命名路由 /settings /settings/read /settings/theme /settings/other /book /pending /reader /read_record /about /replace/rules /replace/edit /rss/subscription /dict/rule /highlight/tag/rule /book/readaloud/cast/regex /book/readaloud/cast/effects /book/readaloud/cast/roles /book/readaloud/cast/voices /book/readaloud/cast/capsule_style /book/readaloud/cloudtts /book/cache/manage /book/cache/maintenance /import/remote 见 routes 表（#522 缺表缺陷修复口径）。
 // #527 settings 子路由深链：/settings/read、/settings/theme、/settings/other 复用 SettingsPage 对应 section 面板。
 // 主题：AppThemeController 单例（state 提升），light/dark 双 ThemeData 由 app_theme.dart
 // 从 appTheme 序号 + 12 套静态色板映射；themeMode（appShell 实体）'1' 亮/'2' 暗/其它跟随系统。
@@ -27,6 +27,7 @@ import 'pages/about_page.dart';
 import 'pages/book_page.dart';
 import 'pages/cache_maintenance_page.dart';
 import 'pages/cache_manage_page.dart';
+import 'pages/cast_capsule_style_page.dart';
 import 'pages/cast_effects_page.dart';
 import 'pages/cast_regex_rules_page.dart';
 import 'pages/cast_roles_page.dart';
@@ -148,6 +149,10 @@ class _LegadoFlutterAppState extends State<LegadoFlutterApp> {
         '/book/readaloud/cast/roles': (BuildContext context) => const CastRolesPage(),
         // issue #527 音色池屏迁移（消费 readaloud.voice.list/save，registry 116；MainNavKey.ets:68 ROUTE_CAST_VOICES）。
         '/book/readaloud/cast/voices': (BuildContext context) => const CastVoicesPage(),
+        // issue #527 朗读胶囊样式屏迁移（消费 capsuleStyle.get / capsuleStyle.set，registry 125；
+        // MainNavKey.ets:80 ROUTE_CAST_CAPSULE_STYLE='book/readaloud/cast/capsule_style'；无路由参数）。
+        '/book/readaloud/cast/capsule_style': (BuildContext context) =>
+            const CastCapsuleStylePage(),
         // issue #527 云 TTS 引擎管理屏迁移（消费 cloudTts.list/save/delete，registry 116；
         // MainNavKey.ets:84 ROUTE_CLOUD_TTS='book/readaloud/cloudtts'）。
         '/book/readaloud/cloudtts': (BuildContext context) =>
