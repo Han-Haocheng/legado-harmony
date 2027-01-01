@@ -1,16 +1,18 @@
 {
   "schemaVersion": 1,
   "id": "translation-manager",
-  "title": "章节翻译任务管理（S 档切片：10 文件闭包 / 每章 StateFlow + 异步翻译生命周期）",
+  "title": "model 批 M-4：章节翻译任务管理（TranslationManager + TranslationChapterState；上游 Kotlin 真身 golden + 产品 .ets 重放）",
   "lang": "jvm",
   "mode": "stages",
+  "layer": "model",
   "upstream": {
     "paths": [
-      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/model/translation"
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/model/translation/TranslationManager.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/model/translation/TranslationChapterState.kt"
     ],
     "license": "GPL-3.0",
     "inRepo": false,
-    "note": "上游源码不入库；闭包由 extract-closure 依据 ${refs}/b2/translation-manager/closure-min 提供（3b 已删 tools/ 路径）"
+    "note": "上游 pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd（HapeLee/legado-with-MD3）。闭包 = TranslationManager.kt + TranslationChapterState.kt + TranslationCacheGateway.kt + TranslationCache.kt（4 文件，prepare.mjs 从 pin commit git blob 就位）；边界 stub（kotlinx.coroutines / flow、Koin、BookHelp、Coroutine、TranslateChapterUseCase 等）只经 manual-extractions 内联注入，闭包自身干净。旧案 14 场景/36 项全保留，转写主体从 case 内 TS 改为产品 .ets 真身重放。"
   },
   "external": {
     "refsEnv": "ARKTS_PORT_CASE_REFS",
@@ -23,10 +25,10 @@
   "stages": [
     {
       "name": "prepare",
-      "title": "harness 就位 + store-only 落盘 + stub 镜像校验",
+      "title": "产品 sha 钉 + 上游闭包（pin commit git blob）+ 产品 .ets→.ts 重放树",
       "argv": [
         "node",
-        "cases/translation-manager/prepare.mjs",
+        "cases/translation-manager/src/prepare.mjs",
         "--refs",
         "${refs}"
       ],
@@ -36,38 +38,17 @@
       }
     },
     {
-      "name": "golden",
-      "title": "golden 稳定（14 场景）",
+      "name": "replay",
+      "title": "重放 14 场景（36 项：缓存查读写、startTranslation 去重/队列、进度与思考态、失败文案、删缓存、清状态、targetLanguage）",
       "argv": [
-        "apk2hap",
-        "gen-golden",
-        "--lang",
-        "jvm",
-        "--src",
-        "${refs}/b2/translation-manager/closure-min",
-        "--main",
-        "${refs}/b2/translation-manager/closure-min/Main.kt",
-        "--manual-extractions",
-        "cases/translation-manager/manual-extractions.json",
-        "--out",
-        "out/case/translation-manager/golden",
-        "--json"
+        "node",
+        "--experimental-strip-types",
+        "cases/translation-manager/src/scenarios.ts"
       ],
       "optional": false,
       "expect": {
         "exit": 0
       }
-    },
-    {
-      "name": "replay",
-      "title": "重放 14 场景（36 项）",
-      "argv": [
-        "node",
-        "--experimental-strip-types",
-        "cases/translation-manager/src/replay.ts"
-      ],
-      "stdoutFile": "out/case/translation-manager/actual.json",
-      "optional": false
     },
     {
       "name": "fidelity",
@@ -86,30 +67,17 @@
         "exit": 0,
         "report": {
           "fidelityPct": 100,
+          "missingScenarios": 0,
           "sameItems": 36,
-          "totalItems": 36
+          "totalItems": 36,
+          "sameScenarios": 14
         }
       }
-    },
-    {
-      "name": "adapt",
-      "title": "适配残留 0",
-      "argv": [
-        "apk2hap",
-        "adapt-arkts",
-        "--src",
-        "cases/translation-manager/src/store-only",
-        "--out",
-        "out/case/translation-manager/ets",
-        "--ets",
-        "--report",
-        "out/case/translation-manager/adapt-report.json",
-        "--fail-on-residual"
-      ],
-      "optional": false,
-      "expect": {
-        "exit": 0
-      }
     }
-  ]
+  ],
+  "expected": {
+    "scenarios": 14,
+    "items": 36,
+    "note": "判据：verdict=PASS、fidelityPct=100、missingScenarios=0、totalItems=36；14 场景 / 36 项。"
+  }
 }

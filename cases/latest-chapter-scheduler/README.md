@@ -1,70 +1,77 @@
-# case: latest-chapter-scheduler（S 档切片）
+# latest-chapter-scheduler —— model 批 M-4：最新章节任务调度器（1 文件）
 
-> **证据边界（先读这条）**：golden 由 **同步协程替身**（`kotlinx.coroutines` 的 `CoroutineScope / launch / Job / CompletableDeferred / Dispatchers / runBlocking` 最小实现）驱动，
-> 调度器本身（`LatestChapterTaskScheduler`）是真实源码、未改一行。
-> 它证明的是「TS 转写与**该替身语义**下的调度表行为逐项一致」，**不等于**与原 Android 实现（真实 `Dispatchers.IO` 并发、真实协程取消）等价：
-> 替身把启动/恢复做成单线程同步，真机上 `cancel` 与 `onTaskFinished` 的时序在别的线程，本 case 没有验证真实并发竞争。
+来源：任务卡 #651（承接 #632 侦察 §2.6 / §4 M-4）；上游 pin `2e2c63c3a7d2786719919fd0b11a197af9cf29bd`。
+本 case 接续既有同名切片（原 10 场景 / 17 项）：就地改为「pin 真身 golden + 产品 .ets 重放」，不另立第二份；
+旧 `src/store.ts`、`src/replay.ts`、`src/store-only/store.ts` 与根 `prepare.mjs` 已删除。
+
+## 证据边界
+
+- golden 由 pin commit 的 `model/LatestChapterTaskScheduler.kt`(126 行) 真身编译执行产出；唯一边界替身是
+  `kotlinx.coroutines`（同步协程替身，`manual-extractions.json` 内联 227 行，闭包目录保持干净）。
+- 重放驱动产品 `LatestChapterTaskScheduler.ets`（复制为 `.ts`），协程挂起/恢复由重放侧 generator 驱动的
+  `CoroutineRuntime` 承担；证明的是与本案替身语义下的调度表逐项一致，**不是**真实 `Dispatchers.IO` 并发下的行为证明。
+- `synchronized(lock)` 在 ArkTS 单线程模型下省略；`TaskJob.cancel` 的扩展口径「异常完成也算 cancelled」按旧案替身口径保留。
 
 ## 范围
 
 | 项 | 值 |
 |---|---|
-| 上游 | `app/src/main/java/io/legado/app/model/LatestChapterTaskScheduler.kt`（**126 行**，单文件） |
-| 闭包 | `minimal`：**1 文件 / 126 行**（`closureMode=minimal`） |
-| 边界 stub | 1 个：`kotlinx.coroutines`（内联 227 行替身，只经 `--manual-extractions` 的 `content` 落到 `.src-manual`） |
-| 场景 | 10 个 / 17 项（同步完成、挂起 running、pending 替换、cancel(key)、cancelIf、运行中异常、pending 提升后异常、成功不触发 onError、block 内重入 submit、cancelAll） |
-| 转写产物 | `src/store.ts`（调度表语义 + 协程 runtime 端口）；`src/replay.ts` 是等价 harness（generator 驱动，不进 adapt 判定） |
-| 期望数字 | fidelity **100%（17/17 项、10/10 场景、missingScenarios=0）**；adapt 残留 **0**；`case.ts` counts `{pass:5,warn:0,fail:0,skip:0}` |
+| 上游 | `model/LatestChapterTaskScheduler.kt`（126 行，单文件） |
+| 闭包 | `minimal`：1 文件，从 pin commit 的 git blob 就位到 `${refs}/latest-chapter-scheduler/closure` |
+| 边界 stub | 1 个：`kotlinx.coroutines` 同步替身（`manual-extractions.json` 内联；`stubs/` 为文档镜像） |
+| 场景 | **10 个场景 / 17 项** |
+| 转写产物 | `entry/src/main/ets/model/LatestChapterTaskScheduler.ets`(301 行) |
+| 期望数字 | fidelity **100%（17/17 项、10/10 场景）**；case 三 stage PASS |
+
+## 上游 → 产品对照（1 文件 / 126 行）
+
+| 上游声明 | 产品落点 | 形态映射 |
+|---|---|---|
+| `CancellationException`（kotlinx） | `CancellationException`（同文件导出） | 继承 `Error`，`name='CancellationException'` |
+| `CompletableDeferred<Unit>` / `Job` / `CoroutineRuntime` | `TaskDeferred` / `TaskJob` / `CoroutineRuntime<B>` | 状态位 + `complete` / `cancel` / `settledError`；任务由注入 runtime 启动/取消 |
+| `scope.launch(context, LAZY) { try/catch/finally }` | `LaunchCompletion` 四回调（成功/取消/失败/结束）+ `SchedulerCompletion` | 顺序由 runtime 保证；调度表本体 `submit` / `cancel` / `cancelIf` / `stateOf` 逐行对齐 |
+| `synchronized(lock)` | 省略 | 单线程顺序模型；并发交错未证 |
+| `Entry` / `Running` / `Request` / `TaskState` | 同名类（Entry/Running/Request 私有，TaskState 导出） | `TaskState(running=false, pending=false)` 默认值对齐 |
+
+## 场景表（10 场景 / 17 项）
+
+| 场景 | 项 | 断言的行为 |
+|---|---|---|
+| `s1_sync_complete` | 1 | 提交后同步完成：条目清理、completed=true |
+| `s2_running_suspended` | 2 | 挂起后 running=true；gate 完成后回落 |
+| `s3_pending_replace` | 2 | 运行中再提交→pending；重复提交替换并把旧 deferred 标 cancelled；gate 后自动接续 |
+| `s4_cancel_key` | 3 | `cancel(key)` 先摘条目再取消 pending/running；缺失 key 与重复 cancel 幂等 |
+| `s5_cancelif` | 2 | `cancelIf` 只取消命中 key，其余继续 |
+| `s6_error_sync` | 1 | 同步异常 → completeExceptionally + onError，条目清理 |
+| `s7_error_pending` | 1 | pending 提升后异常再次触发 onError |
+| `s8_success_no_error` | 1 | 成功路径不触发 onError |
+| `s9_reentrant` | 1 | block 内重入 submit，内层任务独立完成 |
+| `s10_cancelall` | 3 | cancelAll 清空 key；gate 完成不再恢复 |
 
 ## 复现
 
 ```bash
-cd /mnt/d/Project/legado-with-MD3/harmony
-"$APK2HAP_BIN" case --case "cases/latest-chapter-scheduler" --refs .tmp-work/refs --timeout 120000 --json
-# 期望 pass=true counts={pass:5,warn:0,fail:0,skip:0}
+apk2hap case --case cases/latest-chapter-scheduler --refs .tmp-work/refs --json
+node cases/latest-chapter-scheduler/src/prepare.mjs --refs .tmp-work/refs
+apk2hap gen-golden --lang jvm --src .tmp-work/refs/latest-chapter-scheduler/closure --main .tmp-work/refs/latest-chapter-scheduler/closure/Main.kt --manual-extractions cases/latest-chapter-scheduler/manual-extractions.json --out out/case/latest-chapter-scheduler/golden --json
+node --experimental-strip-types cases/latest-chapter-scheduler/src/scenarios.ts
 ```
-
-复现环境与 CLI 说明见 `docs/facts/case-readme-standard.md` §1。
-
-单步（与 case.json 五阶段一致）：
-
-```bash
-cd /mnt/d/Project/legado-with-MD3/harmony
-
-node cases/latest-chapter-scheduler/prepare.mjs --refs .tmp-work/refs
-"$APK2HAP_BIN" gen-golden --lang jvm --src .tmp-work/refs/b1/latest-chapter-scheduler/closure-min \
-  --main .tmp-work/refs/b1/latest-chapter-scheduler/closure-min/Main.kt \
-  --manual-extractions cases/latest-chapter-scheduler/manual-extractions.json --out out/case/latest-chapter-scheduler/golden --json
-node --experimental-strip-types cases/latest-chapter-scheduler/src/replay.ts > out/case/latest-chapter-scheduler/actual.json
-"$APK2HAP_BIN" verify-fidelity --golden cases/latest-chapter-scheduler/golden.json --actual out/case/latest-chapter-scheduler/actual.json --json
-# 产物落 out/case/latest-chapter-scheduler/actual.json（仓库内相对路径；该目录由本节上一条 `gen-golden` 的 `--out` 建出，
-# 与 case.json 的 replay 阶段 stdoutFile、fidelity 阶段 `--actual` 完全同一路径）
-"$APK2HAP_BIN" adapt-arkts --src cases/latest-chapter-scheduler/src/store-only --out out/case/latest-chapter-scheduler/ets \
-  --ets --report out/case/latest-chapter-scheduler/adapt-report.json --fail-on-residual
-```
-
-闭包重建（新增/同步上游时）：`"$APK2HAP_BIN" extract-closure --root /mnt/d/Project/legado-with-MD3 --entry app/src/main/java/io/legado/app/model/LatestChapterTaskScheduler.kt --out <refs>/b1/latest-chapter-scheduler/closure-min --report <refs>/b1/latest-chapter-scheduler/closure-min.json --minimal-closure --json`。
-
-⚠️ 工具仓库已是工作区内的**实体副本**（不再是符号链接），以仓库根为 `--root` 时 `extract-closure` 会把 `tools/arkts-port/cases/<别案>/stubs/*.kt` 当项目源码带进闭包（`closure-min.json` 里 `files=2 / loc=155`，第 2 个文件是 `tools/arkts-port/cases/regex-cast-store/stubs/kotlinx_coroutines.kt` 的**索引假阳性**）。
-实际转写闭包是 **1 文件 / 126 行**；`prepare.mjs` 每轮清掉 `closure/tools`、`closure/cases` 与 `closure/stubs`，golden 只编译 `app/.../LatestChapterTaskScheduler.kt` + 内联协程替身 + harness。重建闭包后务必先跑 prepare 再产 golden。
 
 ## 固定产物（sha256）
 
 | 文件 | sha256 |
 |---|---|
 | `golden.json` | `09ae4de918cac1e22ab7bc6308c5ef68fdce6cbb3d8938543a33036cd171273f` |
-| `src/store.ts` | `fc5a90b27824d737edb566d2071ed5f4e6bdb5e965d7343afa3f0a123286f481` |
 | `harness/Main.kt` | `49e62627633f52dc412a43eaaeca2703f7dd75951a30daa6dc2f612dc78f5866` |
-| `stubs/kotlinx_coroutines.kt` | `9274ca18873bb08b2a6a1d8f923eefb2c8b20eacde0a237931d77adcfe55ded8` |
+| `manual-extractions.json` | `7b56521e382b7b20375a9639ba557f9fafdfbf79181c1708d8a293f65fe8202e` |
+| `src/prepare.mjs` | `1228ff52469bf3ec6aab15bc5f760d2abe4d221a13a7457d23953be9aceb276a` |
+| `src/scenarios.ts` | `2f66ead4c68754eeb000ecc4710df9e9034702cd4c8158f23d857087228fc4b4` |
+| `case.json` | `496f24e306842647cff7b61b2e08c79b5e0ba7ae11339a057a4b1c4587c17060` |
+| 产品 `LatestChapterTaskScheduler.ets` | `d12fe326cb68655b17a26544566244d71102d614907eadea38a3f2e800d59549` |
 
-## 语义要点（TS 侧必须一致的三处）
+## 未验证风险
 
-1. **pending 只保留最后一个**：同 key 运行中再 submit 会替换 pending，并把被替换的 deferred 以 `CancellationException("Replaced by a newer chapter task")` 取消（`s3`：old=cancelled，new 在 gate 完成后自动接续执行）。
-2. **cancel 先摘条目再取消**：`cancel(key)` 先 `entries.remove`，再取消 pending 与 running job；因此 running 的 finally 回调 `onTaskFinished` 找不到条目、不会把 pending 提升起来（`s4`：after 后 state 为空，log 停在 `c1`）。
-3. **onError 只走失败路径**：正常完成与取消都不调用 `onError`（`s6`/`s7` 记录 `errors`，`s8` 为空）；成功后条目立即清理，`stateOf` 回落 `run=false|pending=false`。
-
-## 未验证与风险
-
-- **并发语义未验证**：替身是单线程同步调度；真实 `Dispatchers.IO` 下 `submit`/`cancel`/`onTaskFinished` 可能交错，锁内启动与 finally 的先后、取消竞争本 case 都没有覆盖。
-- **协程替身是近似的**：`Job.cancel` 只恢复该 job 当前挂起点（`OnceContinuation` 防重复恢复），没有真实协程的父子 Job、异常聚合与结构化并发；`Deferred.isCancelled` 对「异常完成」也返回 true（对齐 kotlinx 的 Job 语义），TS 侧按同一口径转写。
-- **runtime 端口是转写取舍**：`scope.launch(...)` 的四段 try/catch/finally 在 TS 里由 `LaunchCompletion` 四个回调表达、挂起/恢复交给 `CoroutineRuntime`（replay 用 generator 实现），属于平台边界替换，不是逐行等价。
+1. 并发语义未验证：真实 `Dispatchers.IO` 下 submit/cancel/onTaskFinished 交错与锁竞争未覆盖。
+2. 产品 runtime 端口（`CoroutineRuntime`）尚无产品实现（`help/coroutine` 未移植）；模型目前无产品调用方。
+3. `TaskDeferred` 未实现 `await()` 挂起等待面；调度器只用到状态位与取消/完成。
+4. 产品树无 import 接线，可达性由 Lead 全量构建复核。
