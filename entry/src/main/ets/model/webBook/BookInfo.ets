@@ -198,4 +198,3 @@ export function ruleDataOf(variable: string | null): RuleData {
   }
   return ruleData;
 }
-
