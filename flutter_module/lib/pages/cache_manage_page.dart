@@ -1,5 +1,5 @@
 // cache_manage_page.dart —— 缓存管理屏（#527；消费 cache.overview / cache.chapters /
-// cache.deleteChapters / cache.clearBook，registry 125 的批 3c 写路径）。
+// cache.deleteChapters / cache.clearBook，registry 129 的批 3c 写路径）。
 //
 // 真源（只读）：
 //   entry/src/main/ets/ui/book/cache/manage/BookCacheManageScreen.ets

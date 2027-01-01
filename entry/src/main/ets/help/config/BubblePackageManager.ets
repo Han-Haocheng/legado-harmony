@@ -1,7 +1,7 @@
 import { fileIo as fs } from '@kit.CoreFileKit';
 import { util } from '@kit.ArkTS';
 import { AppModule } from '../../di/AppModule';
-import { normalizeFileName } from '../webdav/WebDavUtils';
+import { normalizeFileName } from '../../utils/StringExtensions';
 import { crc32 } from '../http/Zlib';
 import {
   AtomicTextFileStore,

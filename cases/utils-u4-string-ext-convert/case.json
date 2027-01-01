@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "id": "utils-u4-string-ext-convert",
+  "title": "utils 批 U4：字符串扩展/转换/配置/缓存/协程 5 文件（StringExtensions / ConvertExtensions / ConfigurationExtensions / TTSCacheUtils / CoroutineExtensions；上游 Kotlin 真身 golden + 产品 .ets 重放）",
+  "lang": "jvm",
+  "mode": "stages",
+  "layer": "logic",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/utils/StringExtensions.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/utils/ConvertExtensions.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/utils/ConfigurationExtensions.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/utils/TTSCacheUtils.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/utils/CoroutineExtensions.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/constant/AppPattern.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "上游 pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd。闭包 = 5 个目标文件 + AppPattern.kt（prepare.mjs 从 pin commit 用 git show 读 blob，逐文件 sha256 断言：fc780f50…/cbefa938…/61365440…/640fa885…/4ef0373f…/71feafed…）+ harness/Main.kt；边界符号（android.* / androidx.core.net / splitties.init / FileUtils / kotlinx.coroutines / Coroutine）与注解剥离经 manual-extractions 内联注入，闭包自身不预置 stub。cnCompare 的 37 场景矩阵复用既有 cases/cn-compare-golden，本 case 不重复。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "产品 sha 钉 + 上游闭包（pin commit 的 git blob）+ 产品 .ets→.ts 重放树（含 @kit.ArkTS 与 FileUtils 记录器两处平台替身）",
+      "argv": [
+        "node",
+        "cases/utils-u4-string-ext-convert/src/prepare.mjs",
+        "--refs",
+        "${refs}"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "重放 29 场景（287 项：safeTrim/isContentScheme/isUri/isAbsUrl/isDataUrl/isJson*/isXml/isTrue/isHex/splitNotBlank/splitNotBlankRegex/memorySize/isChinese/toStringArray/escapeRegex/encodeURI/normalizeFileName/escapeForJs/quoteReplacementJs/parseIpsFromString；toInt/toFloat/toString/formatFileSize/toStringFromStream/hexString；isNightMode/sysConfiguration；clearTtsCache；withTimeoutAsync/withTimeoutOrNullAsync/TimeoutCancellationException）",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/utils-u4-string-ext-convert/src/scenarios.ts"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（287/287 项、29/29 场景）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/utils-u4-string-ext-convert/golden.json",
+        "--actual",
+        "out/case/utils-u4-string-ext-convert/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "fidelityPct": 100,
+          "missingScenarios": 0,
+          "sameItems": 287,
+          "totalItems": 287
+        }
+      }
+    }
+  ],
+  "expected": {
+    "scenarios": 29,
+    "items": 287,
+    "note": "判据：verdict=PASS、fidelityPct=100、missingScenarios=0、totalItems=287；29 场景 / 287 项。"
+  }
+}

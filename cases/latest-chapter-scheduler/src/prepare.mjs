@@ -34,7 +34,7 @@ assertProductPins({
   caseDir: CASE_DIR,
   fail,
   pins: [
-    ['entry/src/main/ets/model/LatestChapterTaskScheduler.ets', 'd12fe326cb68655b17a26544566244d71102d614907eadea38a3f2e800d59549'],
+    ['entry/src/main/ets/model/LatestChapterTaskScheduler.ets', 'f89fddbfcf056a91cd39cd6af4d76e5eb3fd0ca38020b364c3ee28c86bd0d75b'],
   ],
 });
 
