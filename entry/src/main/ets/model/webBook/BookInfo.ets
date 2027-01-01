@@ -17,10 +17,10 @@ import { NoStackTraceException } from '../../service/localBook/import/Models';
 import { AnalyzeRule, RuleData } from '../analyzeRule/AnalyzeRule';
 import { Debug } from '../Debug';
 import { format as formatHtml } from '../../utils/HtmlFormatter';
-import { BookHelp, stringToInt } from '../../help/book/BookHelp';
+import { BookHelp } from '../../help/book/BookHelp';
 import { isWebFile } from '../../help/book/BookExtensions';
 import { getAbsoluteURL } from '../../service/source/engine/Utils';
-import { wordCountFormat } from '../../service/localBook/Utils';
+import { StringUtils } from '../../utils/StringUtils';
 import { Logger } from '../../utils/AppLog';
 
 /** 获取详情（上游 BookInfo.analyzeBookInfo 的两个重载：公开入口 + 已建好 AnalyzeRule 的内部入口） */
@@ -93,7 +93,7 @@ export class BookInfo {
 
     Debug.log(bookSource.bookSourceUrl, '┌获取字数');
     try {
-      const wordCountText: string = wordCountFormatText(analyzeRule.getString(infoRule.wordCount));
+      const wordCountText: string = StringUtils.wordCountFormatText(analyzeRule.getString(infoRule.wordCount));
       if (wordCountText.length > 0) {
         book.wordCount = wordCountText;
       }
@@ -199,27 +199,3 @@ export function ruleDataOf(variable: string | null): RuleData {
   return ruleData;
 }
 
-/** 上游 StringUtils.wordCountFormat(wc: String?)：null -> ""；纯数字按字数格式化；其它原样返回 */
-export function wordCountFormatText(wc: string | null): string {
-  if (wc === null) {
-    return '';
-  }
-  if (isNumericText(wc)) {
-    return wordCountFormat(stringToInt(wc));
-  }
-  return wc;
-}
-
-/** 上游 StringUtils.isNumeric：要求全为 ASCII 数字且非空 */
-function isNumericText(text: string): boolean {
-  if (text.length === 0) {
-    return false;
-  }
-  for (let i: number = 0; i < text.length; i++) {
-    const code: number = text.charCodeAt(i);
-    if (code < 0x30 || code > 0x39) {
-      return false;
-    }
-  }
-  return true;
-}

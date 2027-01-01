@@ -19,7 +19,7 @@
  */
 import { util } from '@kit.ArkTS';
 import { hilog } from '@kit.PerformanceAnalysisKit';
-import { stringToInt } from '../../help/book/BookHelp';
+import { StringUtils } from '../../utils/StringUtils';
 import { CacheManager, WebCacheManager } from '../../help/CacheManager';
 import { CookieStore } from '../../help/http/CookieStore';
 import { formatKeepImg } from '../../utils/HtmlFormatter';
@@ -35,14 +35,14 @@ const TAG: string = 'JsHostBridge';
 /** 上游 AppPattern.titleNumPattern。 */
 const TITLE_NUM_PATTERN: RegExp = new RegExp('(第)(.+?)(章)');
 
-/** 上游 JsExtensions.toNumChapter 的下游：StringUtils.stringToInt（见 BookHelp.stringToInt）。 */
+/** 上游 JsExtensions.toNumChapter 的下游：StringUtils.stringToInt（utils/StringUtils.ets 的 canonical）。 */
 export function numChapterOf(s: string | null): string | null {
   if (s === null || s === undefined) {
     return null;
   }
   const match: RegExpExecArray | null = TITLE_NUM_PATTERN.exec(s);
   if (match !== null) {
-    const intStr: number = stringToInt(match[2]);
+    const intStr: number = StringUtils.stringToInt(match[2]);
     return match[1] + intStr + match[3];
   }
   return s;
