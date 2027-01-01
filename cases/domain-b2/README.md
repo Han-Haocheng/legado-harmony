@@ -10,7 +10,7 @@
   只经 `manual-extractions.json` 内联注入（`BookContentProcess` 实体、`GSON`+`fromJsonObject`、`@Keep`、`ImmutableList`、`@Stable`、
   `@Serializable`、`@JsonNames`、`Json`、`MangaAiTypesetting`、`AiReasoningLevel`、`TranslationConstants`），闭包目录自身保持干净。
 - 重放跑的是产品 `.ets` 复制出的 `.ts`（Node `--experimental-strip-types`；prepare 仅补 import `.ts` 后缀并展开枚举），
-  证明的是 ETS 语义与本案替身语义一致；**不是** ArkTS 运行时等价，也**不等于**与原 Android 实现等价。
+  验证的是产品 ETS 语义与本案 stub 边界语义相符；**不是** ArkTS 运行时等价，也**不**代表与原 Android 实现等价。
 - 替身可证范围：GSON stub 覆盖 `TextProcessAnchor` / `TextProcessAction` 的平面 JSON 反序列化（解析失败 -> null）；`Json` stub 的
   `decodeFromString` 永不调用（MangaTranslationPlan 的 parse/companion 路径不在场景内）；`MangaAiTypesetting` stub 只保留类型与空 `validate`。
 - 替身失效范围：GSON 对复杂嵌套 JSON / 缺字段非空型的真实行为、kotlinx.serialization 行为、`MangaAiTypesetting` 的排版校验。
