@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "android.content.Context",
+    "android.content.SharedPreferences",
+    "android.content.InMemorySharedPreferences",
+    "android.content.res.Configuration",
+    "androidx.core.content.edit",
+    "splitties.init.appCtx",
+    "io.legado.app.utils.getBoolean",
+    "io.legado.app.utils.putBoolean",
+    "io.legado.app.utils.putLong",
+    "io.legado.app.utils.putString",
+    "io.legado.app.utils.remove",
+    "io.legado.app.data.local.preferences.LocalPreferencesKeys",
+    "io.legado.app.data.repository.SettingsRepository",
+    "kotlinx.coroutines.runBlocking",
+    "kotlinx.coroutines.flow.Flow",
+    "kotlinx.coroutines.flow.first",
+    "org.koin.java.KoinJavaComponent"
+  ],
+  "stubs": [
+    {
+      "symbol": "android.content.Context",
+      "path": "stubs/android/content/Context.java",
+      "stub": "../_shared-stubs/help-h3/android/Context.java"
+    },
+    {
+      "symbol": "android.content.SharedPreferences",
+      "path": "stubs/android/content/SharedPreferences.java",
+      "stub": "../_shared-stubs/help-h3/android/SharedPreferences.java"
+    },
+    {
+      "symbol": "android.content.InMemorySharedPreferences",
+      "path": "stubs/android/content/InMemorySharedPreferences.java",
+      "stub": "../_shared-stubs/help-h3/android/InMemorySharedPreferences.java"
+    },
+    {
+      "symbol": "android.content.res.Configuration",
+      "path": "stubs/android/content/res/Configuration.kt",
+      "stub": "../_shared-stubs/help-h3/configuration.kt"
+    },
+    {
+      "symbol": "androidx.core.content.edit",
+      "path": "stubs/androidx/core/edit.kt",
+      "stub": "../_shared-stubs/help-h3/androidx_core_edit.kt"
+    },
+    {
+      "symbol": "splitties.init.appCtx",
+      "path": "stubs/splitties/init/AppCtx.kt",
+      "stub": "../_shared-stubs/help-h3/splitties_init.kt"
+    },
+    {
+      "symbol": "io.legado.app.utils.getBoolean",
+      "path": "stubs/io/legado/app/utils/PreferencesExtensions.kt",
+      "stub": "../_shared-stubs/help-h3/prefs_extensions.kt"
+    },
+    {
+      "symbol": "io.legado.app.data.local.preferences.LocalPreferencesKeys",
+      "path": "stubs/io/legado/app/data/local/preferences/LocalPreferences.kt",
+      "stub": "../_shared-stubs/help-h3/local_preferences_keys.kt"
+    },
+    {
+      "symbol": "io.legado.app.data.repository.SettingsRepository",
+      "path": "stubs/io/legado/app/data/repository/SettingsRepository.kt",
+      "stub": "../_shared-stubs/help-h3/settings_repository_stub.kt"
+    },
+    {
+      "symbol": "kotlinx.coroutines.runBlocking",
+      "path": "stubs/kotlinx/coroutines/Coroutines.kt",
+      "stub": "../_shared-stubs/help-h3/kotlinx_coroutines_stub.kt"
+    },
+    {
+      "symbol": "kotlinx.coroutines.flow.Flow",
+      "path": "stubs/kotlinx/coroutines/flow/Flow.kt",
+      "stub": "../_shared-stubs/help-h3/kotlinx_flow_stub.kt"
+    },
+    {
+      "symbol": "org.koin.java.KoinJavaComponent",
+      "path": "stubs/org/koin/java/KoinJavaComponent.kt",
+      "stub": "../_shared-stubs/help-h3/koin_java_stub.kt"
+    }
+  ]
+}

@@ -373,7 +373,7 @@ export class AppWebDav {
    *      ArkTS 无全局 appCtx（与同文件 backUpWebDav 的第二参数同一平台边界口径）；
    *   2. 未配置（authorization == null）时**不**沿用上游的静默 no-op，改为显式抛错——
    *      静默正是「配置能填、恢复实际不成立却看起来成功」的来源；
-   *   3. LocalConfig.lastBackup 由 Backup.writeLastBackup 承担（LocalConfig.kt 整体未移植），
+   *   3. LocalConfig.lastBackup 由 Backup.writeLastBackup 转发到 help/config/LocalConfig.ets（help 批 H3 落点），
    *      写在 lock 内、与上游同一位置。
    * 失败语义：链上任一步抛错都直接透出（不解压半套、不吞），锁在 finally 内释放（BackupRestoreLock）。
    */

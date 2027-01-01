@@ -1,0 +1,263 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "com.google.gson",
+    "com.google.gson.stream",
+    "com.google.gson.reflect",
+    "com.google.gson.internal",
+    "androidx.annotation.Keep",
+    "android.content.Context",
+    "android.content.SharedPreferences",
+    "android.content.InMemorySharedPreferences",
+    "android.content.res.Configuration",
+    "android.graphics.Bitmap",
+    "android.util.DisplayMetrics",
+    "androidx.appcompat.app.AppCompatDelegate",
+    "androidx.core.graphics.toColorInt",
+    "splitties.init.appCtx",
+    "io.legado.app.R",
+    "io.legado.app.domain.gateway.AppShellSettingsGateway",
+    "io.legado.app.domain.gateway.ThemeSettingsGateway",
+    "io.legado.app.ui.book.read.ConfigUpdateAction",
+    "io.legado.app.ui.book.read.ReadConfigUpdateBus",
+    "io.legado.app.help.DefaultData",
+    "io.legado.app.utils.BitmapUtils",
+    "io.legado.app.utils.FileUtils",
+    "io.legado.app.utils.GSON",
+    "io.legado.app.utils.fromJsonArray",
+    "io.legado.app.utils.fromJsonObject",
+    "io.legado.app.utils.sysConfiguration",
+    "io.legado.app.utils.isNightMode",
+    "io.legado.app.utils.getPrefInt",
+    "io.legado.app.utils.getPrefString",
+    "io.legado.app.utils.getCompatColor",
+    "io.legado.app.utils.externalFiles",
+    "io.legado.app.utils.getFile",
+    "io.legado.app.utils.hexString",
+    "io.legado.app.utils.printOnDebug",
+    "io.legado.app.utils.stackBlur",
+    "org.koin.core.context.GlobalContext"
+  ],
+  "stubs": [
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/Gson.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/Gson.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/GsonBuilder.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/GsonBuilder.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonArray.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonArray.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonCodec.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonCodec.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonDeserializationContext.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonDeserializationContext.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonDeserializer.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonDeserializer.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonElement.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonElement.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonIOException.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonIOException.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonNull.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonNull.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonObject.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonObject.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonParseException.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonParseException.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonParser.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonParser.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonPrimitive.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonPrimitive.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonSerializationContext.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonSerializationContext.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonSerializer.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonSerializer.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonSyntaxException.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonSyntaxException.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/SerializedName.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/SerializedName.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/Strictness.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/Strictness.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/ToNumberPolicy.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/ToNumberPolicy.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/internal/LazilyParsedNumber.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/internal/LazilyParsedNumber.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/internal/LinkedTreeMap.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/internal/LinkedTreeMap.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/reflect/TypeToken.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/reflect/TypeToken.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/reflect/TypeTokens.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/reflect/TypeTokens.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/stream/JsonWriter.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/stream/JsonWriter.java"
+    },
+    {
+      "symbol": "androidx.annotation.Keep",
+      "path": "stubs/androidx/annotation/Keep.kt",
+      "stub": "../_shared-stubs/help-h3/androidx_annotations.kt"
+    },
+    {
+      "symbol": "android.content.Context",
+      "path": "stubs/android/content/Context.java",
+      "stub": "../_shared-stubs/help-h3/android/Context.java"
+    },
+    {
+      "symbol": "android.content.SharedPreferences",
+      "path": "stubs/android/content/SharedPreferences.java",
+      "stub": "../_shared-stubs/help-h3/android/SharedPreferences.java"
+    },
+    {
+      "symbol": "android.content.InMemorySharedPreferences",
+      "path": "stubs/android/content/InMemorySharedPreferences.java",
+      "stub": "../_shared-stubs/help-h3/android/InMemorySharedPreferences.java"
+    },
+    {
+      "symbol": "android.content.res.Configuration",
+      "path": "stubs/android/content/res/Configuration.kt",
+      "stub": "../_shared-stubs/help-h3/configuration.kt"
+    },
+    {
+      "symbol": "android.graphics.Bitmap",
+      "path": "stubs/android/graphics/Bitmap.kt",
+      "stub": "../_shared-stubs/help-h3/android_graphics_stub.kt"
+    },
+    {
+      "symbol": "android.util.DisplayMetrics",
+      "path": "stubs/android/util/DisplayMetrics.kt",
+      "stub": "../_shared-stubs/help-h3/android_util_stub.kt"
+    },
+    {
+      "symbol": "androidx.appcompat.app.AppCompatDelegate",
+      "path": "stubs/androidx/appcompat/app/AppCompatDelegate.kt",
+      "stub": "../_shared-stubs/help-h3/appcompat_delegate_stub.kt"
+    },
+    {
+      "symbol": "androidx.core.graphics.toColorInt",
+      "path": "stubs/androidx/core/graphics/ColorInt.kt",
+      "stub": "../_shared-stubs/help-h3/to_color_int_stub.kt"
+    },
+    {
+      "symbol": "splitties.init.appCtx",
+      "path": "stubs/splitties/init/AppCtx.kt",
+      "stub": "../_shared-stubs/help-h3/splitties_init.kt"
+    },
+    {
+      "symbol": "io.legado.app.R",
+      "path": "stubs/io/legado/app/R.kt",
+      "stub": "../_shared-stubs/help-h3/R.kt"
+    },
+    {
+      "symbol": "io.legado.app.domain.gateway.AppShellSettingsGateway",
+      "path": "stubs/io/legado/app/domain/gateway/Gateways.kt",
+      "stub": "../_shared-stubs/help-h3/gateways_stub.kt"
+    },
+    {
+      "symbol": "io.legado.app.ui.book.read.ConfigUpdateAction",
+      "path": "stubs/io/legado/app/ui/book/read/ReadConfigUpdateBus.kt",
+      "stub": "../_shared-stubs/help-h3/read_config_update_bus_stub.kt"
+    },
+    {
+      "symbol": "io.legado.app.help.DefaultData",
+      "path": "stubs/io/legado/app/help/DefaultData.kt",
+      "stub": "../_shared-stubs/help-h3/default_data_stub.kt"
+    },
+    {
+      "symbol": "io.legado.app.utils.BitmapUtils",
+      "path": "stubs/io/legado/app/utils/BitmapUtils.kt",
+      "stub": "../_shared-stubs/help-h3/bitmap_utils_stub.kt"
+    },
+    {
+      "symbol": "io.legado.app.utils.FileUtils",
+      "path": "stubs/io/legado/app/utils/FileUtils.kt",
+      "stub": "../_shared-stubs/help-h3/file_utils_stub.kt"
+    },
+    {
+      "symbol": "io.legado.app.utils.GSON",
+      "path": "stubs/io/legado/app/utils/GsonExtensions.kt",
+      "stub": "../_shared-stubs/help-h3/gson_extensions_h3.kt"
+    },
+    {
+      "symbol": "io.legado.app.utils.sysConfiguration",
+      "path": "stubs/io/legado/app/utils/ContextExtensions.kt",
+      "stub": "../_shared-stubs/help-h3/context_extensions.kt"
+    },
+    {
+      "symbol": "io.legado.app.utils.hexString",
+      "path": "stubs/io/legado/app/utils/MiscUtils.kt",
+      "stub": "../_shared-stubs/help-h3/misc_utils_stub.kt"
+    },
+    {
+      "symbol": "org.koin.core.context.GlobalContext",
+      "path": "stubs/org/koin/core/context/GlobalContext.kt",
+      "stub": "../_shared-stubs/help-h3/koin_context_stub.kt"
+    }
+  ]
+}

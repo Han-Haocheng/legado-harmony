@@ -1,0 +1,218 @@
+[
+  {
+    "scenario": "s1_theme_mode",
+    "pages": [
+      {
+        "text": "day=Day/false"
+      },
+      {
+        "text": "night=Night/true"
+      },
+      {
+        "text": "followLight=Day/false"
+      },
+      {
+        "text": "followDark=Night/true"
+      },
+      {
+        "text": "eink=EInk/true"
+      },
+      {
+        "text": "einkDay=EInk/false"
+      },
+      {
+        "text": "overrideTrue=Night/true"
+      },
+      {
+        "text": "overrideFalse=Day/false"
+      },
+      {
+        "text": "argNight=Night/Day"
+      },
+      {
+        "text": "resolve=EInk/Night/Day/EInk"
+      }
+    ]
+  },
+  {
+    "scenario": "s2_current_background",
+    "pages": [
+      {
+        "text": "day=0:#FFFFFF"
+      },
+      {
+        "text": "night=0:#000000"
+      },
+      {
+        "text": "eink=0:#EEEEEE"
+      },
+      {
+        "text": "argNight=0:#000000"
+      },
+      {
+        "text": "argDay=0:#FFFFFF"
+      }
+    ]
+  },
+  {
+    "scenario": "s3_background_path",
+    "pages": [
+      {
+        "text": "idx0=null"
+      },
+      {
+        "text": "idx1=bg/pic.png"
+      },
+      {
+        "text": "idx2=abs.png"
+      },
+      {
+        "text": "typeNot2=null"
+      },
+      {
+        "text": "bgType2Bare=bg/bare.png"
+      },
+      {
+        "text": "bgType2Abs=abs.png"
+      },
+      {
+        "text": "bgType2RelMissing=files/none.png"
+      }
+    ]
+  },
+  {
+    "scenario": "s4_background_drawable",
+    "pages": [
+      {
+        "text": "color=color:-5588020"
+      },
+      {
+        "text": "asset=bitmap:resized:asset:bg/a.png:100x200:100x200"
+      },
+      {
+        "text": "assetMissing=color:-1"
+      },
+      {
+        "text": "image=bitmap:resized:decoded:img:photo:100x200:100x200"
+      },
+      {
+        "text": "zeroSize=color:-1"
+      },
+      {
+        "text": "badColor=color:-1"
+      },
+      {
+        "text": "missingImage=color:-1"
+      },
+      {
+        "text": "argNight=bitmap:resized:asset:bg/b.png:100x200:100x200"
+      }
+    ]
+  },
+  {
+    "scenario": "s5_with_current_background",
+    "pages": [
+      {
+        "text": "day=2:day.png|0:#000000|0:#EEEEEE"
+      },
+      {
+        "text": "night=0:#FFFFFF|1:night.png|0:#EEEEEE"
+      },
+      {
+        "text": "eink=0:#FFFFFF|0:#000000|2:eink.png"
+      }
+    ]
+  },
+  {
+    "scenario": "s6_svg_format",
+    "pages": [
+      {
+        "text": "png=true|upper=true|text=false|empty=false"
+      }
+    ]
+  },
+  {
+    "scenario": "s7_svg_resolve_image",
+    "pages": [
+      {
+        "text": "svg=svg:svg:logo:10x10/10x10"
+      },
+      {
+        "text": "alias=svg:svg:logo:10x10/10x10"
+      },
+      {
+        "text": "raster=raster:pic:4/25x12"
+      },
+      {
+        "text": "missing=null"
+      },
+      {
+        "text": "traversal=null"
+      },
+      {
+        "text": "empty=null"
+      },
+      {
+        "text": "wrongType=null"
+      },
+      {
+        "text": "badImg=null"
+      },
+      {
+        "text": "zeroSvg=svg:svg:logo:1x1/1x1"
+      },
+      {
+        "text": "zeroRaster=raster:pic:32/3x1"
+      },
+      {
+        "text": "nullRoot=null"
+      }
+    ]
+  },
+  {
+    "scenario": "s8_svg_recursion_guard",
+    "pages": [
+      {
+        "text": "outer=svg:svg:logo:10x10/10x10|inner=null"
+      },
+      {
+        "text": "after=svg:svg:logo:10x10/10x10"
+      }
+    ]
+  },
+  {
+    "scenario": "s9_svg_resolve_font",
+    "pages": [
+      {
+        "text": "pkg=MyFont#0"
+      },
+      {
+        "text": "pkgBoldItalic=MyFont#0"
+      },
+      {
+        "text": "badBoldItalic=Pref#3"
+      },
+      {
+        "text": "badBold=Pref#1"
+      },
+      {
+        "text": "badOblique=Pref#2"
+      },
+      {
+        "text": "badNormal=Pref#0"
+      },
+      {
+        "text": "badUnder=Pref#2"
+      },
+      {
+        "text": "blankName=sans-serif#3"
+      },
+      {
+        "text": "customName=Custom#0"
+      },
+      {
+        "text": "nullRootFont=assets/font.ttf#0"
+      }
+    ]
+  }
+]

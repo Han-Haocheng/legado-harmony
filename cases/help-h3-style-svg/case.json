@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "id": "help-h3-style-svg",
+  "title": "help 批 H3：ReadStyleResolver + PackageSvgResourceResolver（阅读样式解析 / 包内 SVG 资源解析；上游 Kotlin 真身 golden + 产品 .ets 重放）",
+  "lang": "jvm",
+  "mode": "stages",
+  "layer": "logic",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/config/ReadStyleResolver.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/config/PackageSvgResourceResolver.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/config/PackageResource.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "上游 pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd。闭包 = 2 个目标文件 + PackageResource.kt（真实依赖），prepare.mjs 从 pin commit 用 git show 读 blob 就位到 ${refs}/help-h3-style-svg/closure。边界 stub（ReadBookConfig.Config / ReadSessionState / 两个 settings gateway / Koin GlobalContext / appCtx / Android Drawable+Bitmap+BitmapFactory+Typeface+Color / androidx toDrawable+toColorInt / MaterialColors+R.attr / SvgUtils / SVGExternalFileResolver / BitmapUtils / FileUtils / sysConfiguration / printOnDebug）只经 manual-extractions.json 注入（共享于 cases/_shared-stubs/help-h3/），闭包自身干净。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "产品 sha 钉 + 上游闭包（pin commit git blob）+ 产品 .ets→.ts 重放树（@kit.CoreFileKit/@kit.ImageKit 换 node:fs / 占位垫片，ReadBookConfig 边缘依赖同形替身）",
+      "argv": [
+        "node",
+        "cases/help-h3-style-svg/src/prepare.mjs",
+        "--refs",
+        "${refs}"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "重放 9 场景（57 项）",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/help-h3-style-svg/src/scenarios.ts"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（57/57 项、9/9 场景）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/help-h3-style-svg/golden.json",
+        "--actual",
+        "out/case/help-h3-style-svg/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "fidelityPct": 100,
+          "missingScenarios": 0,
+          "sameItems": 57,
+          "totalItems": 57
+        }
+      }
+    }
+  ],
+  "expected": {
+    "scenarios": 9,
+    "items": 57,
+    "note": "判据：verdict=PASS、fidelityPct=100、missingScenarios=0、totalItems=57；9 场景 / 57 项。"
+  }
+}
