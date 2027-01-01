@@ -1,0 +1,457 @@
+[
+  {
+    "scenario": "s01_search_rule",
+    "pages": [
+      {
+        "text": "defaults|rule|checkKeyWord=null|bookList=null|name=null|author=null|intro=null|kind=null|lastChapter=null|updateTime=null|bookUrl=null|coverUrl=null|wordCount=null"
+      },
+      {
+        "text": "bindFull|rule|checkKeyWord=[kw]|bookList=[@css:list]|name=[@css:name]|author=[@css:author]|intro=[@css:intro]|kind=[@css:kind]|lastChapter=[@css:last]|updateTime=[@css:ut]|bookUrl=[@css:bu]|coverUrl=[@css:cu]|wordCount=[@css:wc]"
+      },
+      {
+        "text": "fromJsonObject|rule|checkKeyWord=[kw]|bookList=[@css:list]|name=[@css:name]|author=[@css:author]|intro=[@css:intro]|kind=[@css:kind]|lastChapter=[@css:last]|updateTime=[@css:ut]|bookUrl=[@css:bu]|coverUrl=[@css:cu]|wordCount=[@css:wc]"
+      },
+      {
+        "text": "partialUnknown|rule|checkKeyWord=null|bookList=null|name=[@css:name]|author=null|intro=null|kind=null|lastChapter=null|updateTime=null|bookUrl=null|coverUrl=null|wordCount=null"
+      },
+      {
+        "text": "primitiveString|rule|checkKeyWord=[kw]|bookList=[@css:list]|name=[@css:name]|author=[@css:author]|intro=[@css:intro]|kind=[@css:kind]|lastChapter=[@css:last]|updateTime=[@css:ut]|bookUrl=[@css:bu]|coverUrl=[@css:cu]|wordCount=[@css:wc]"
+      },
+      {
+        "text": "nullLiteral|null"
+      },
+      {
+        "text": "arrayLiteral|null"
+      },
+      {
+        "text": "fieldCoercion|rule|checkKeyWord=[123]|bookList=[true]|name=[{\"a\":1,\"b\":[2]}]|author=[[\"x\",\"y\"]]|intro=[]|kind=null|lastChapter=null|updateTime=null|bookUrl=null|coverUrl=null|wordCount=null"
+      },
+      {
+        "text": "serialize|{\"checkKeyWord\":\"kw\",\"bookList\":\"@css:list\",\"name\":\"@css:name\",\"author\":\"@css:author\",\"intro\":\"@css:intro\",\"kind\":\"@css:kind\",\"lastChapter\":\"@css:last\",\"updateTime\":\"@css:ut\",\"bookUrl\":\"@css:bu\",\"coverUrl\":\"@css:cu\",\"wordCount\":\"@css:wc\"}"
+      },
+      {
+        "text": "serializePartial|{\"name\":\"@css:name\"}"
+      },
+      {
+        "text": "parseObject|rule|checkKeyWord=[kw]|bookList=[@css:list]|name=[@css:name]|author=[@css:author]|intro=[@css:intro]|kind=[@css:kind]|lastChapter=[@css:last]|updateTime=[@css:ut]|bookUrl=[@css:bu]|coverUrl=[@css:cu]|wordCount=[@css:wc]"
+      },
+      {
+        "text": "parseJsonString|rule|checkKeyWord=[kw]|bookList=[@css:list]|name=[@css:name]|author=[@css:author]|intro=[@css:intro]|kind=[@css:kind]|lastChapter=[@css:last]|updateTime=[@css:ut]|bookUrl=[@css:bu]|coverUrl=[@css:cu]|wordCount=[@css:wc]"
+      },
+      {
+        "text": "parseEmptyObject|rule|checkKeyWord=null|bookList=null|name=null|author=null|intro=null|kind=null|lastChapter=null|updateTime=null|bookUrl=null|coverUrl=null|wordCount=null"
+      },
+      {
+        "text": "parseNullLiteral|null"
+      },
+      {
+        "text": "parseArray|null"
+      },
+      {
+        "text": "parseNumber|null"
+      },
+      {
+        "text": "parseBool|null"
+      },
+      {
+        "text": "parseEmpty|null"
+      },
+      {
+        "text": "parseBad|null"
+      },
+      {
+        "text": "parseNullInput|null"
+      },
+      {
+        "text": "parseStringNonObject|null"
+      },
+      {
+        "text": "parseStringArray|null"
+      },
+      {
+        "text": "parseDoubleEncoded|null"
+      }
+    ]
+  },
+  {
+    "scenario": "s02_explore_rule",
+    "pages": [
+      {
+        "text": "defaults|rule|bookList=null|name=null|author=null|intro=null|kind=null|lastChapter=null|updateTime=null|bookUrl=null|coverUrl=null|wordCount=null|pageParam=null"
+      },
+      {
+        "text": "bindFull|rule|bookList=[@css:list]|name=[@css:name]|author=[@css:author]|intro=[@css:intro]|kind=[@css:kind]|lastChapter=[@css:last]|updateTime=[@css:ut]|bookUrl=[@css:bu]|coverUrl=[@css:cu]|wordCount=[@css:wc]|pageParam=[pageNo]"
+      },
+      {
+        "text": "fromJsonObject|rule|bookList=[@css:list]|name=[@css:name]|author=[@css:author]|intro=[@css:intro]|kind=[@css:kind]|lastChapter=[@css:last]|updateTime=[@css:ut]|bookUrl=[@css:bu]|coverUrl=[@css:cu]|wordCount=[@css:wc]|pageParam=[pageNo]"
+      },
+      {
+        "text": "partialUnknown|rule|bookList=null|name=null|author=null|intro=null|kind=null|lastChapter=null|updateTime=null|bookUrl=null|coverUrl=null|wordCount=null|pageParam=[p]"
+      },
+      {
+        "text": "primitiveString|rule|bookList=[@css:list]|name=[@css:name]|author=[@css:author]|intro=[@css:intro]|kind=[@css:kind]|lastChapter=[@css:last]|updateTime=[@css:ut]|bookUrl=[@css:bu]|coverUrl=[@css:cu]|wordCount=[@css:wc]|pageParam=[pageNo]"
+      },
+      {
+        "text": "nullLiteral|null"
+      },
+      {
+        "text": "arrayLiteral|null"
+      },
+      {
+        "text": "fieldCoercion|rule|bookList=[42]|name=[false]|author=[{\"x\":\"y\"}]|intro=[[1,2]]|kind=[]|lastChapter=null|updateTime=null|bookUrl=null|coverUrl=null|wordCount=null|pageParam=null"
+      },
+      {
+        "text": "serialize|{\"bookList\":\"@css:list\",\"name\":\"@css:name\",\"author\":\"@css:author\",\"intro\":\"@css:intro\",\"kind\":\"@css:kind\",\"lastChapter\":\"@css:last\",\"updateTime\":\"@css:ut\",\"bookUrl\":\"@css:bu\",\"coverUrl\":\"@css:cu\",\"wordCount\":\"@css:wc\",\"pageParam\":\"pageNo\"}"
+      },
+      {
+        "text": "serializePartial|{\"pageParam\":\"p\"}"
+      },
+      {
+        "text": "parseObject|rule|bookList=[@css:list]|name=[@css:name]|author=[@css:author]|intro=[@css:intro]|kind=[@css:kind]|lastChapter=[@css:last]|updateTime=[@css:ut]|bookUrl=[@css:bu]|coverUrl=[@css:cu]|wordCount=[@css:wc]|pageParam=[pageNo]"
+      },
+      {
+        "text": "parseJsonString|rule|bookList=[@css:list]|name=[@css:name]|author=[@css:author]|intro=[@css:intro]|kind=[@css:kind]|lastChapter=[@css:last]|updateTime=[@css:ut]|bookUrl=[@css:bu]|coverUrl=[@css:cu]|wordCount=[@css:wc]|pageParam=[pageNo]"
+      },
+      {
+        "text": "parseEmptyObject|rule|bookList=null|name=null|author=null|intro=null|kind=null|lastChapter=null|updateTime=null|bookUrl=null|coverUrl=null|wordCount=null|pageParam=null"
+      },
+      {
+        "text": "parseNullLiteral|null"
+      },
+      {
+        "text": "parseArray|null"
+      },
+      {
+        "text": "parseNumber|null"
+      },
+      {
+        "text": "parseBool|null"
+      },
+      {
+        "text": "parseEmpty|null"
+      },
+      {
+        "text": "parseBad|null"
+      },
+      {
+        "text": "parseNullInput|null"
+      },
+      {
+        "text": "parseStringNonObject|null"
+      },
+      {
+        "text": "parseStringArray|null"
+      },
+      {
+        "text": "parseDoubleEncoded|null"
+      }
+    ]
+  },
+  {
+    "scenario": "s03_book_info_rule",
+    "pages": [
+      {
+        "text": "defaults|rule|init=null|name=null|author=null|intro=null|kind=null|lastChapter=null|updateTime=null|coverUrl=null|tocUrl=null|wordCount=null|canReName=null|downloadUrls=null|relatedBooks=null"
+      },
+      {
+        "text": "bindFull|rule|init=[@js:init]|name=[@css:name]|author=[@css:author]|intro=[@css:intro]|kind=[@css:kind]|lastChapter=[@css:last]|updateTime=[@css:ut]|coverUrl=[@css:cu]|tocUrl=[@css:toc]|wordCount=[@css:wc]|canReName=[true]|downloadUrls=[@css:dl]|relatedBooks=[@css:rb]"
+      },
+      {
+        "text": "fromJsonObject|rule|init=[@js:init]|name=[@css:name]|author=[@css:author]|intro=[@css:intro]|kind=[@css:kind]|lastChapter=[@css:last]|updateTime=[@css:ut]|coverUrl=[@css:cu]|tocUrl=[@css:toc]|wordCount=[@css:wc]|canReName=[true]|downloadUrls=[@css:dl]|relatedBooks=[@css:rb]"
+      },
+      {
+        "text": "partialUnknown|rule|init=null|name=null|author=null|intro=null|kind=null|lastChapter=null|updateTime=null|coverUrl=null|tocUrl=[@css:toc]|wordCount=null|canReName=null|downloadUrls=null|relatedBooks=null"
+      },
+      {
+        "text": "primitiveString|rule|init=[@js:init]|name=[@css:name]|author=[@css:author]|intro=[@css:intro]|kind=[@css:kind]|lastChapter=[@css:last]|updateTime=[@css:ut]|coverUrl=[@css:cu]|tocUrl=[@css:toc]|wordCount=[@css:wc]|canReName=[true]|downloadUrls=[@css:dl]|relatedBooks=[@css:rb]"
+      },
+      {
+        "text": "nullLiteral|null"
+      },
+      {
+        "text": "arrayLiteral|null"
+      },
+      {
+        "text": "fieldCoercion|rule|init=[7]|name=[true]|author=[{\"z\":null}]|intro=[[\"a\"]]|kind=[]|lastChapter=null|updateTime=null|coverUrl=null|tocUrl=null|wordCount=null|canReName=null|downloadUrls=null|relatedBooks=null"
+      },
+      {
+        "text": "serialize|{\"init\":\"@js:init\",\"name\":\"@css:name\",\"author\":\"@css:author\",\"intro\":\"@css:intro\",\"kind\":\"@css:kind\",\"lastChapter\":\"@css:last\",\"updateTime\":\"@css:ut\",\"coverUrl\":\"@css:cu\",\"tocUrl\":\"@css:toc\",\"wordCount\":\"@css:wc\",\"canReName\":\"true\",\"downloadUrls\":\"@css:dl\",\"relatedBooks\":\"@css:rb\"}"
+      },
+      {
+        "text": "serializePartial|{\"tocUrl\":\"@css:toc\"}"
+      },
+      {
+        "text": "parseObject|rule|init=[@js:init]|name=[@css:name]|author=[@css:author]|intro=[@css:intro]|kind=[@css:kind]|lastChapter=[@css:last]|updateTime=[@css:ut]|coverUrl=[@css:cu]|tocUrl=[@css:toc]|wordCount=[@css:wc]|canReName=[true]|downloadUrls=[@css:dl]|relatedBooks=[@css:rb]"
+      },
+      {
+        "text": "parseJsonString|rule|init=[@js:init]|name=[@css:name]|author=[@css:author]|intro=[@css:intro]|kind=[@css:kind]|lastChapter=[@css:last]|updateTime=[@css:ut]|coverUrl=[@css:cu]|tocUrl=[@css:toc]|wordCount=[@css:wc]|canReName=[true]|downloadUrls=[@css:dl]|relatedBooks=[@css:rb]"
+      },
+      {
+        "text": "parseEmptyObject|rule|init=null|name=null|author=null|intro=null|kind=null|lastChapter=null|updateTime=null|coverUrl=null|tocUrl=null|wordCount=null|canReName=null|downloadUrls=null|relatedBooks=null"
+      },
+      {
+        "text": "parseNullLiteral|null"
+      },
+      {
+        "text": "parseArray|null"
+      },
+      {
+        "text": "parseNumber|null"
+      },
+      {
+        "text": "parseBool|null"
+      },
+      {
+        "text": "parseEmpty|null"
+      },
+      {
+        "text": "parseBad|null"
+      },
+      {
+        "text": "parseNullInput|null"
+      },
+      {
+        "text": "parseStringNonObject|null"
+      },
+      {
+        "text": "parseStringArray|null"
+      },
+      {
+        "text": "parseDoubleEncoded|null"
+      }
+    ]
+  },
+  {
+    "scenario": "s04_toc_rule",
+    "pages": [
+      {
+        "text": "defaults|rule|preUpdateJs=null|chapterList=null|chapterName=null|chapterUrl=null|formatJs=null|isVolume=null|isVip=null|isPay=null|updateTime=null|nextTocUrl=null"
+      },
+      {
+        "text": "bindFull|rule|preUpdateJs=[@js:pre]|chapterList=[@css:list]|chapterName=[@css:name]|chapterUrl=[@css:url]|formatJs=[@js:fmt]|isVolume=[@css:vol]|isVip=[@css:vip]|isPay=[@css:pay]|updateTime=[@css:ut]|nextTocUrl=[@css:next]"
+      },
+      {
+        "text": "fromJsonObject|rule|preUpdateJs=[@js:pre]|chapterList=[@css:list]|chapterName=[@css:name]|chapterUrl=[@css:url]|formatJs=[@js:fmt]|isVolume=[@css:vol]|isVip=[@css:vip]|isPay=[@css:pay]|updateTime=[@css:ut]|nextTocUrl=[@css:next]"
+      },
+      {
+        "text": "partialUnknown|rule|preUpdateJs=null|chapterList=null|chapterName=[@css:name]|chapterUrl=null|formatJs=null|isVolume=null|isVip=null|isPay=null|updateTime=null|nextTocUrl=null"
+      },
+      {
+        "text": "primitiveString|rule|preUpdateJs=[@js:pre]|chapterList=[@css:list]|chapterName=[@css:name]|chapterUrl=[@css:url]|formatJs=[@js:fmt]|isVolume=[@css:vol]|isVip=[@css:vip]|isPay=[@css:pay]|updateTime=[@css:ut]|nextTocUrl=[@css:next]"
+      },
+      {
+        "text": "nullLiteral|null"
+      },
+      {
+        "text": "arrayLiteral|null"
+      },
+      {
+        "text": "fieldCoercion|rule|preUpdateJs=[1]|chapterList=[false]|chapterName=[{\"k\":\"v\"}]|chapterUrl=[[\"c\"]]|formatJs=[]|isVolume=null|isVip=null|isPay=null|updateTime=null|nextTocUrl=null"
+      },
+      {
+        "text": "serialize|{\"preUpdateJs\":\"@js:pre\",\"chapterList\":\"@css:list\",\"chapterName\":\"@css:name\",\"chapterUrl\":\"@css:url\",\"formatJs\":\"@js:fmt\",\"isVolume\":\"@css:vol\",\"isVip\":\"@css:vip\",\"isPay\":\"@css:pay\",\"updateTime\":\"@css:ut\",\"nextTocUrl\":\"@css:next\"}"
+      },
+      {
+        "text": "serializePartial|{\"chapterName\":\"@css:name\"}"
+      },
+      {
+        "text": "parseObject|rule|preUpdateJs=[@js:pre]|chapterList=[@css:list]|chapterName=[@css:name]|chapterUrl=[@css:url]|formatJs=[@js:fmt]|isVolume=[@css:vol]|isVip=[@css:vip]|isPay=[@css:pay]|updateTime=[@css:ut]|nextTocUrl=[@css:next]"
+      },
+      {
+        "text": "parseJsonString|rule|preUpdateJs=[@js:pre]|chapterList=[@css:list]|chapterName=[@css:name]|chapterUrl=[@css:url]|formatJs=[@js:fmt]|isVolume=[@css:vol]|isVip=[@css:vip]|isPay=[@css:pay]|updateTime=[@css:ut]|nextTocUrl=[@css:next]"
+      },
+      {
+        "text": "parseEmptyObject|rule|preUpdateJs=null|chapterList=null|chapterName=null|chapterUrl=null|formatJs=null|isVolume=null|isVip=null|isPay=null|updateTime=null|nextTocUrl=null"
+      },
+      {
+        "text": "parseNullLiteral|null"
+      },
+      {
+        "text": "parseArray|null"
+      },
+      {
+        "text": "parseNumber|null"
+      },
+      {
+        "text": "parseBool|null"
+      },
+      {
+        "text": "parseEmpty|null"
+      },
+      {
+        "text": "parseBad|null"
+      },
+      {
+        "text": "parseNullInput|null"
+      },
+      {
+        "text": "parseStringNonObject|null"
+      },
+      {
+        "text": "parseStringArray|null"
+      },
+      {
+        "text": "parseDoubleEncoded|null"
+      }
+    ]
+  },
+  {
+    "scenario": "s05_content_rule",
+    "pages": [
+      {
+        "text": "defaults|rule|content=null|subContent=null|title=null|nextContentUrl=null|webJs=null|sourceRegex=null|replaceRegex=null|imageStyle=null|imageDecode=null|payAction=null|callBackJs=null"
+      },
+      {
+        "text": "bindFull|rule|content=[@css:content]|subContent=[@css:sub]|title=[@css:title]|nextContentUrl=[@css:next]|webJs=[@js:web]|sourceRegex=[src]|replaceRegex=[rep]|imageStyle=[FULL]|imageDecode=[@js:dec]|payAction=[act]|callBackJs=[@js:cb]"
+      },
+      {
+        "text": "fromJsonObject|rule|content=[@css:content]|subContent=[@css:sub]|title=[@css:title]|nextContentUrl=[@css:next]|webJs=[@js:web]|sourceRegex=[src]|replaceRegex=[rep]|imageStyle=[FULL]|imageDecode=[@js:dec]|payAction=[act]|callBackJs=[@js:cb]"
+      },
+      {
+        "text": "partialUnknown|rule|content=[@css:c]|subContent=null|title=null|nextContentUrl=null|webJs=null|sourceRegex=null|replaceRegex=null|imageStyle=null|imageDecode=null|payAction=null|callBackJs=null"
+      },
+      {
+        "text": "primitiveString|rule|content=[@css:content]|subContent=[@css:sub]|title=[@css:title]|nextContentUrl=[@css:next]|webJs=[@js:web]|sourceRegex=[src]|replaceRegex=[rep]|imageStyle=[FULL]|imageDecode=[@js:dec]|payAction=[act]|callBackJs=[@js:cb]"
+      },
+      {
+        "text": "nullLiteral|null"
+      },
+      {
+        "text": "arrayLiteral|null"
+      },
+      {
+        "text": "fieldCoercion|rule|content=[5]|subContent=[true]|title=[{\"t\":1}]|nextContentUrl=[[\"n\"]]|webJs=[]|sourceRegex=null|replaceRegex=null|imageStyle=null|imageDecode=null|payAction=null|callBackJs=null"
+      },
+      {
+        "text": "serialize|{\"content\":\"@css:content\",\"subContent\":\"@css:sub\",\"title\":\"@css:title\",\"nextContentUrl\":\"@css:next\",\"webJs\":\"@js:web\",\"sourceRegex\":\"src\",\"replaceRegex\":\"rep\",\"imageStyle\":\"FULL\",\"imageDecode\":\"@js:dec\",\"payAction\":\"act\",\"callBackJs\":\"@js:cb\"}"
+      },
+      {
+        "text": "serializePartial|{\"content\":\"@css:c\"}"
+      },
+      {
+        "text": "parseObject|rule|content=[@css:content]|subContent=[@css:sub]|title=[@css:title]|nextContentUrl=[@css:next]|webJs=[@js:web]|sourceRegex=[src]|replaceRegex=[rep]|imageStyle=[FULL]|imageDecode=[@js:dec]|payAction=[act]|callBackJs=[@js:cb]"
+      },
+      {
+        "text": "parseJsonString|rule|content=[@css:content]|subContent=[@css:sub]|title=[@css:title]|nextContentUrl=[@css:next]|webJs=[@js:web]|sourceRegex=[src]|replaceRegex=[rep]|imageStyle=[FULL]|imageDecode=[@js:dec]|payAction=[act]|callBackJs=[@js:cb]"
+      },
+      {
+        "text": "parseEmptyObject|rule|content=null|subContent=null|title=null|nextContentUrl=null|webJs=null|sourceRegex=null|replaceRegex=null|imageStyle=null|imageDecode=null|payAction=null|callBackJs=null"
+      },
+      {
+        "text": "parseNullLiteral|null"
+      },
+      {
+        "text": "parseArray|null"
+      },
+      {
+        "text": "parseNumber|null"
+      },
+      {
+        "text": "parseBool|null"
+      },
+      {
+        "text": "parseEmpty|null"
+      },
+      {
+        "text": "parseBad|null"
+      },
+      {
+        "text": "parseNullInput|null"
+      },
+      {
+        "text": "parseStringNonObject|null"
+      },
+      {
+        "text": "parseStringArray|null"
+      },
+      {
+        "text": "parseDoubleEncoded|null"
+      }
+    ]
+  },
+  {
+    "scenario": "s06_review_rule",
+    "pages": [
+      {
+        "text": "defaults|rule|reviewUrl=null|avatarRule=null|contentRule=null|postTimeRule=null|reviewQuoteUrl=null|voteUpUrl=null|voteDownUrl=null|postReviewUrl=null|postQuoteUrl=null|deleteUrl=null"
+      },
+      {
+        "text": "bindFull|rule|reviewUrl=[u1]|avatarRule=[a1]|contentRule=[c1]|postTimeRule=[p1]|reviewQuoteUrl=[q1]|voteUpUrl=[v1]|voteDownUrl=[v2]|postReviewUrl=[p2]|postQuoteUrl=[q2]|deleteUrl=[d1]"
+      },
+      {
+        "text": "fromJsonObject|rule|reviewUrl=[u1]|avatarRule=[a1]|contentRule=[c1]|postTimeRule=[p1]|reviewQuoteUrl=[q1]|voteUpUrl=[v1]|voteDownUrl=[v2]|postReviewUrl=[p2]|postQuoteUrl=[q2]|deleteUrl=[d1]"
+      },
+      {
+        "text": "partialUnknown|rule|reviewUrl=[u1]|avatarRule=null|contentRule=null|postTimeRule=null|reviewQuoteUrl=null|voteUpUrl=null|voteDownUrl=null|postReviewUrl=null|postQuoteUrl=null|deleteUrl=null"
+      },
+      {
+        "text": "primitiveString|rule|reviewUrl=[u1]|avatarRule=[a1]|contentRule=[c1]|postTimeRule=[p1]|reviewQuoteUrl=[q1]|voteUpUrl=[v1]|voteDownUrl=[v2]|postReviewUrl=[p2]|postQuoteUrl=[q2]|deleteUrl=[d1]"
+      },
+      {
+        "text": "nullLiteral|null"
+      },
+      {
+        "text": "arrayLiteral|null"
+      },
+      {
+        "text": "fieldCoercion|rule|reviewUrl=[9]|avatarRule=[false]|contentRule=[{\"r\":1}]|postTimeRule=[[\"p\"]]|reviewQuoteUrl=[]|voteUpUrl=null|voteDownUrl=null|postReviewUrl=null|postQuoteUrl=null|deleteUrl=null"
+      },
+      {
+        "text": "serialize|{\"reviewUrl\":\"u1\",\"avatarRule\":\"a1\",\"contentRule\":\"c1\",\"postTimeRule\":\"p1\",\"reviewQuoteUrl\":\"q1\",\"voteUpUrl\":\"v1\",\"voteDownUrl\":\"v2\",\"postReviewUrl\":\"p2\",\"postQuoteUrl\":\"q2\",\"deleteUrl\":\"d1\"}"
+      },
+      {
+        "text": "serializePartial|{\"reviewUrl\":\"u1\"}"
+      },
+      {
+        "text": "parseObject|rule|reviewUrl=[u1]|avatarRule=[a1]|contentRule=[c1]|postTimeRule=[p1]|reviewQuoteUrl=[q1]|voteUpUrl=[v1]|voteDownUrl=[v2]|postReviewUrl=[p2]|postQuoteUrl=[q2]|deleteUrl=[d1]"
+      },
+      {
+        "text": "parseJsonString|rule|reviewUrl=[u1]|avatarRule=[a1]|contentRule=[c1]|postTimeRule=[p1]|reviewQuoteUrl=[q1]|voteUpUrl=[v1]|voteDownUrl=[v2]|postReviewUrl=[p2]|postQuoteUrl=[q2]|deleteUrl=[d1]"
+      },
+      {
+        "text": "parseEmptyObject|rule|reviewUrl=null|avatarRule=null|contentRule=null|postTimeRule=null|reviewQuoteUrl=null|voteUpUrl=null|voteDownUrl=null|postReviewUrl=null|postQuoteUrl=null|deleteUrl=null"
+      },
+      {
+        "text": "parseNullLiteral|null"
+      },
+      {
+        "text": "parseArray|null"
+      },
+      {
+        "text": "parseNumber|null"
+      },
+      {
+        "text": "parseBool|null"
+      },
+      {
+        "text": "parseEmpty|null"
+      },
+      {
+        "text": "parseBad|null"
+      },
+      {
+        "text": "parseNullInput|null"
+      },
+      {
+        "text": "parseStringNonObject|null"
+      },
+      {
+        "text": "parseStringArray|null"
+      },
+      {
+        "text": "parseDoubleEncoded|null"
+      }
+    ]
+  },
+  {
+    "scenario": "s07_book_list_rule",
+    "pages": [
+      {
+        "text": "search|bookList=null|name=null|author=null|intro=null|kind=null|lastChapter=null|updateTime=null|bookUrl=null|coverUrl=null|wordCount=null"
+      },
+      {
+        "text": "explore|bookList=null|name=null|author=null|intro=null|kind=null|lastChapter=null|updateTime=null|bookUrl=null|coverUrl=null|wordCount=null"
+      }
+    ]
+  }
+]
