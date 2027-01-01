@@ -59,6 +59,7 @@ copy('data/entities/ReadRecord.ets');
 copy('data/entities/ReadRecordDetail.ets');
 copy('data/entities/ReadRecordSession.ets');
 copy('ui/book/readRecord/ReadRecordModels.ets');
+copy('utils/ReadRecordTimeFormatter.ets');
 copy('ui/book/readRecord/ReadRecordFormatter.ets');
 copy('ui/book/readRecord/ReadRecordOverviewUseCase.ets');
 copy('ui/book/readRecord/ReadRecordDataSource.ets');

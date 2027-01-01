@@ -276,11 +276,3 @@ export function md5Hex(input: Uint8Array): string {
 export function md5Encode16(str: string): string {
   return md5Hex(utf8Encode(str)).substring(8, 24);
 }
-
-/** Utf8BomUtils.hasBom */
-export function hasBom(bytes: Uint8Array): boolean {
-  return (bytes.length > 3
-    && bytes[0] === 0xef
-    && bytes[1] === 0xbb
-    && bytes[2] === 0xbf);
-}
