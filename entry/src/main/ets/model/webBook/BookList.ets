@@ -13,7 +13,8 @@
 //  5. checkExploreJson：依赖调试会话 + GSONStrict；产品 Debug.hasActiveSession 恒 false，上游同样早退，
 //     JSON 规范性检查的剩余分支属调试 UI，TODO 保留。
 import { Book } from '../../data/entities/Book';
-import { BookListRule, BookSource } from '../../data/entities/BookSource';
+import { BookSource } from '../../data/entities/BookSource';
+import { BookListRule } from '../../data/entities/rule/BookListRule';
 import { SearchBook } from '../../data/entities/SearchBook';
 import { NoStackTraceException } from '../../service/localBook/import/Models';
 import { AnalyzeUrl } from '../analyzeRule/AnalyzeUrl';

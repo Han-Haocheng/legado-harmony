@@ -1,5 +1,11 @@
 import { relationalStore } from '@kit.ArkData';
-import { BookInfoRule, BookSource, ContentRule, ExploreRule, ReviewRule, SearchRule, TocRule } from './entities/BookSource';
+import { BookSource } from './entities/BookSource';
+import { BookInfoRule } from './entities/rule/BookInfoRule';
+import { ContentRule } from './entities/rule/ContentRule';
+import { ExploreRule } from './entities/rule/ExploreRule';
+import { ReviewRule } from './entities/rule/ReviewRule';
+import { SearchRule } from './entities/rule/SearchRule';
+import { TocRule } from './entities/rule/TocRule';
 import { BookSourcePart } from './entities/BookSourcePart';
 import { Logger } from '../utils/AppLog';
 import { BookSourceDao } from './dao/BookSourceDao';

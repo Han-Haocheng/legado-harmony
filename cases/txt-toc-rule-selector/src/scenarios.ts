@@ -46,7 +46,7 @@ async function main(): Promise<void> {
   const TT: any = await import('file://' + ETS + '/data/entities/TxtTocRule.ts');
   const U: any = await import('file://' + ETS + '/service/localBook/Utils.ts');
   const DD: any = await import('file://' + ETS + '/help/DefaultData.ts');
-  const BS: any = await import('file://' + ETS + '/data/entities/BookSource.ts');
+  const TR: any = await import('file://' + ETS + '/data/entities/rule/TocRule.ts');
 
   const out: Scenario[] = [];
 
@@ -133,7 +133,7 @@ async function main(): Promise<void> {
   });
   out.push({ scenario: 's05_default_toc_rules_27', pages: rulePages });
 
-  // s06 / s07 / s08 TocRule.parse 三景
+  // s06 / s07 / s08 TocRule.parse 三景（TocRule 已拆到 data/entities/rule/TocRule.ets）
   const parsePage = (toc: any): string => {
     if (toc === null || toc === undefined) return 'parse|null';
     const values = [toc.preUpdateJs, toc.chapterList, toc.chapterName, toc.chapterUrl, toc.formatJs,
@@ -156,15 +156,15 @@ async function main(): Promise<void> {
   const primitiveInner = '{"chapterName":"c2","isVip":"vip"}';
   out.push({
     scenario: 's06_parse_object',
-    pages: [{ text: parsePage(BS.TocRule.parse(objectText)) }],
+    pages: [{ text: parsePage(TR.TocRule.parse(objectText)) }],
   });
   out.push({
     scenario: 's07_parse_primitive',
-    pages: [{ text: parsePage(BS.TocRule.parse(JSON.stringify(primitiveInner))) }],
+    pages: [{ text: parsePage(TR.TocRule.parse(JSON.stringify(primitiveInner))) }],
   });
   out.push({
     scenario: 's08_parse_null',
-    pages: [{ text: parsePage(BS.TocRule.parse(null)) }, { text: parsePage(BS.TocRule.parse('null')) }],
+    pages: [{ text: parsePage(TR.TocRule.parse(null)) }, { text: parsePage(TR.TocRule.parse('null')) }],
   });
 
   const target = join(REPO, 'out', 'case', 'txt-toc-rule-selector', 'actual.json');
