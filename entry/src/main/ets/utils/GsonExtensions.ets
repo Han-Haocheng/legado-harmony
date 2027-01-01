@@ -494,4 +494,3 @@ export const INITIAL_GSON: Gson = new GsonBuilder()
 export const GSON: Gson = INITIAL_GSON.newBuilder().create();
 
 export const GSONStrict: Gson = GSON.newBuilder().setStrictness('STRICT').create();
-
