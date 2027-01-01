@@ -14,7 +14,7 @@
 | `ReadRecordFormatter.kt` | 15 | `ReadRecordFormatter.ets` | 逐函数移植 |
 | `component/ReadRecordStats.kt` | 109 | `ReadRecordCharts.ets`（ReadRecordStatsCard） | 已移植 |
 | `component/ReadRecordCharts.kt` | 181 | `ReadRecordCharts.ets`（ReadingTimeBarChartCard） | 已移植（含最大值对齐分档） |
-| `domain/usecase/readRecord/GetReadRecordOverviewUseCase.kt` | 176 | `ReadRecordOverviewUseCase.ets` | 逐行移植 |
+| `domain/usecase/readRecord/GetReadRecordOverviewUseCase.kt` | 176 | `domain/usecase/readRecord/GetReadRecordOverviewUseCase.ets` | 逐行移植（2027-01-02 issue #652 归位到上游规范路径，旧 ui 位置删除） |
 
 上游这两个目录合计 3,012 行；加上 use case 与实体后本波次覆盖的阅读记录逻辑约 3,200 行。
 
@@ -26,7 +26,6 @@
 | `ReadRecordFormatter.ets` | 阅读时长格式化（"1天2小时3分钟4秒"/"0秒"）与上游各 format 字符串 |
 | `ReadRecordDataSource.ets` | 数据端口（对齐 ReadRecordRepository 的读写契约）+ 书籍表兜底实现 |
 | `ReadRecordViewModel.ets` | 上游 ViewModel 的状态机：搜索 / 视图切换 / 日期过滤 / 增删改 / 合并 / 修复 |
-| `ReadRecordOverviewUseCase.ets` | 总览统计（日/周/月/年/总，排行，补零柱状图） |
 | `ReadRecordCharts.ets` | 统计宫格 + 阅读时长分布柱状图两个卡片 |
 | `ReadRecordScreen.ets` | 阅读记录页 |
 | `ReadRecordOverviewScreen.ets` | 总览页 |
