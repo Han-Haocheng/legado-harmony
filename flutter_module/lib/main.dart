@@ -3,7 +3,7 @@
 // bus.phase != ready 落引导/断连屏（重试=重拉 bootstrap.status），/pending 承载迁移中清单页。
 //
 // boot 门：先 app.bootstrap.status（BusHub.ensureConnected），ready 之前不调任何其它能力；
-// ready 后进书架页；命名路由 /settings /settings/read /settings/theme /settings/other /book /pending /reader /read_record /about /replace/rules /replace/edit /dict/rule 见 routes 表（#522 缺表缺陷修复口径）。
+// ready 后进书架页；命名路由 /settings /settings/read /settings/theme /settings/other /book /pending /reader /read_record /about /replace/rules /replace/edit /dict/rule /book/cache/manage /book/cache/maintenance 见 routes 表（#522 缺表缺陷修复口径）。
 // #527 settings 子路由深链：/settings/read、/settings/theme、/settings/other 复用 SettingsPage 对应 section 面板。
 // 主题：AppThemeController 单例（state 提升），light/dark 双 ThemeData 由 app_theme.dart
 // 从 appTheme 序号 + 12 套静态色板映射；themeMode（appShell 实体）'1' 亮/'2' 暗/其它跟随系统。
@@ -25,6 +25,8 @@ import 'package:flutter/material.dart';
 import 'bus/bus_hub.dart';
 import 'pages/about_page.dart';
 import 'pages/book_page.dart';
+import 'pages/cache_maintenance_page.dart';
+import 'pages/cache_manage_page.dart';
 import 'pages/crash_report_page.dart';
 import 'pages/dict_rules_page.dart';
 import 'pages/highlight_rules_page.dart';
@@ -128,6 +130,12 @@ class _LegadoFlutterAppState extends State<LegadoFlutterApp> {
         // MainNavKey.ets:126-127 ROUTE_HIGHLIGHT_TAG_RULE）。
         '/highlight/tag/rule': (BuildContext context) =>
             const HighlightRulesPage(),
+        // issue #527 缓存管理/维护屏迁移（消费 cache.overview/chapters/deleteChapters/clearBook +
+        // cache.maintenance.run，registry 125；MainNavKey.ets:43 ROUTE_BOOK_CACHE_MANAGE='book/cache/manage'、
+        // :102 ROUTE_CACHE_MAINTENANCE='book/cache/maintenance'）。
+        '/book/cache/manage': (BuildContext context) => const CacheManagePage(),
+        '/book/cache/maintenance': (BuildContext context) =>
+            const CacheMaintenancePage(),
       },
     );
   }
