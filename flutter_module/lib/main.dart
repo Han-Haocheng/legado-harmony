@@ -3,7 +3,7 @@
 // bus.phase != ready 落引导/断连屏（重试=重拉 bootstrap.status），/pending 承载迁移中清单页。
 //
 // boot 门：先 app.bootstrap.status（BusHub.ensureConnected），ready 之前不调任何其它能力；
-// ready 后进书架页；命名路由 /settings /settings/read /settings/theme /settings/other /book /pending /reader /read_record /about /replace/rules /replace/edit /rss/subscription /dict/rule /book/readaloud/cast/roles /book/readaloud/cast/voices 见 routes 表（#522 缺表缺陷修复口径）。
+// ready 后进书架页；命名路由 /settings /settings/read /settings/theme /settings/other /book /pending /reader /read_record /about /replace/rules /replace/edit /rss/subscription /dict/rule /highlight/tag/rule /book/readaloud/cast/regex /book/readaloud/cast/effects /book/readaloud/cast/roles /book/readaloud/cast/voices /book/readaloud/cloudtts /book/cache/manage /book/cache/maintenance /import/remote 见 routes 表（#522 缺表缺陷修复口径）。
 // #527 settings 子路由深链：/settings/read、/settings/theme、/settings/other 复用 SettingsPage 对应 section 面板。
 // 主题：AppThemeController 单例（state 提升），light/dark 双 ThemeData 由 app_theme.dart
 // 从 appTheme 序号 + 12 套静态色板映射；themeMode（appShell 实体）'1' 亮/'2' 暗/其它跟随系统。
@@ -25,6 +25,10 @@ import 'package:flutter/material.dart';
 import 'bus/bus_hub.dart';
 import 'pages/about_page.dart';
 import 'pages/book_page.dart';
+import 'pages/cache_maintenance_page.dart';
+import 'pages/cache_manage_page.dart';
+import 'pages/cast_effects_page.dart';
+import 'pages/cast_regex_rules_page.dart';
 import 'pages/cast_roles_page.dart';
 import 'pages/cast_voices_page.dart';
 import 'pages/cloud_tts_engines_page.dart';
@@ -126,6 +130,13 @@ class _LegadoFlutterAppState extends State<LegadoFlutterApp> {
         '/about/crashReport': (BuildContext context) => const CrashReportPage(),
         // issue #527 规则订阅屏迁移（消费 rssRuleSub.list/save/delete，registry 99；MainNavKey.ets:110 ROUTE_RULE_SUB）。
         '/rss/subscription': (BuildContext context) => const RssSubscriptionPage(),
+        // issue #527 朗读 cast 正则规则屏/音效与 BGM 场景屏迁移（消费 cast.regex.list/save/delete +
+        // voiceEffect.list/save + bgmScene.list/save，registry 116；MainNavKey.ets:70/:75
+        // ROUTE_CAST_REGEX / ROUTE_CAST_EFFECTS → '/'+路径；effects 路由 arguments = CastPageParam 形状 Map）。
+        '/book/readaloud/cast/regex': (BuildContext context) =>
+            const CastRegexRulesPage(),
+        '/book/readaloud/cast/effects': (BuildContext context) =>
+            const CastEffectsPage(),
         // issue #527 词典规则屏迁移（消费 dictRule.list/save/delete，registry 99；MainNavKey.ets:125 ROUTE_DICT_RULE='dict/rule'）。
         '/dict/rule': (BuildContext context) => const DictRulesPage(),
         // issue #527 高亮标签规则屏迁移（消费 highlightRule.* + bookGroup.* + shelf.groups.list，registry 99；
@@ -141,6 +152,12 @@ class _LegadoFlutterAppState extends State<LegadoFlutterApp> {
         // MainNavKey.ets:84 ROUTE_CLOUD_TTS='book/readaloud/cloudtts'）。
         '/book/readaloud/cloudtts': (BuildContext context) =>
             const CloudTtsEnginesPage(),
+        // issue #527 缓存管理/维护屏迁移（消费 cache.overview/chapters/deleteChapters/clearBook +
+        // cache.maintenance.run，registry 125；MainNavKey.ets:43 ROUTE_BOOK_CACHE_MANAGE='book/cache/manage'、
+        // :102 ROUTE_CACHE_MAINTENANCE='book/cache/maintenance'）。
+        '/book/cache/manage': (BuildContext context) => const CacheManagePage(),
+        '/book/cache/maintenance': (BuildContext context) =>
+            const CacheMaintenancePage(),
         // issue #527 远程服务器管理屏迁移（消费 remoteServer.list/save/delete +
         // settings.read/update(importBook) 当前服务器，registry 125；
         // MainNavKey.ets:39 ROUTE_IMPORT_REMOTE='import/remote'）。
