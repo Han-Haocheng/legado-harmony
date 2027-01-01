@@ -3,7 +3,7 @@
 // bus.phase != ready 落引导/断连屏（重试=重拉 bootstrap.status），/pending 承载迁移中清单页。
 //
 // boot 门：先 app.bootstrap.status（BusHub.ensureConnected），ready 之前不调任何其它能力；
-// ready 后进书架页；命名路由 /settings /settings/read /settings/theme /settings/other /book /pending /reader /read_record /about /replace/rules /replace/edit /rss/subscription /dict/rule /highlight/tag/rule /book/readaloud/cast/regex /book/readaloud/cast/effects /book/readaloud/cast/roles /book/readaloud/cast/voices /book/readaloud/cast/capsule_style /book/readaloud/cloudtts /book/cache/manage /book/cache/maintenance /book/searchContent /import/remote 见 routes 表（#522 缺表缺陷修复口径）。
+// ready 后进书架页；命名路由 /settings /settings/read /settings/theme /settings/other /book /pending /reader /read_record /about /replace/rules /replace/edit /rss/subscription /dict/rule /highlight/tag/rule /book/readaloud/cast/regex /book/readaloud/cast/effects /book/readaloud/cast/roles /book/readaloud/cast/voices /book/readaloud/cast/capsule_style /book/readaloud/cloudtts /book/cache/manage /book/cache/maintenance /book/searchContent /import/remote /source/book/debug 见 routes 表（#522 缺表缺陷修复口径）。
 // #527 settings 子路由深链：/settings/read、/settings/theme、/settings/other 复用 SettingsPage 对应 section 面板。
 // 主题：AppThemeController 单例（state 提升），light/dark 双 ThemeData 由 app_theme.dart
 // 从 appTheme 序号 + 12 套静态色板映射；themeMode（appShell 实体）'1' 亮/'2' 暗/其它跟随系统。
@@ -26,6 +26,7 @@ import 'bus/bus_hub.dart';
 import 'pages/about_page.dart';
 import 'pages/book_knowledge_page.dart';
 import 'pages/book_page.dart';
+import 'pages/book_source_debug_page.dart';
 import 'pages/cache_maintenance_page.dart';
 import 'pages/cache_manage_page.dart';
 import 'pages/cast_capsule_style_page.dart';
@@ -178,6 +179,11 @@ class _LegadoFlutterAppState extends State<LegadoFlutterApp> {
         // settings.read/update(importBook) 当前服务器，registry 129；
         // MainNavKey.ets:39 ROUTE_IMPORT_REMOTE='import/remote'）。
         '/import/remote': (BuildContext context) => const RemoteServersPage(),
+        // issue #527 书源调试屏迁移（消费 debug.book.start/stop/reset + debug.event + source.get，
+        // registry 129；MainNavKey.ets:25 ROUTE_BOOK_SOURCE_DEBUG='source/book/debug'）。
+        // arguments = sourceUrl（String；兼容 BookSourceDebugParam 形状 Map{sourceUrl}）。
+        '/source/book/debug': (BuildContext context) =>
+            const BookSourceDebugPage(),
       },
     );
   }
