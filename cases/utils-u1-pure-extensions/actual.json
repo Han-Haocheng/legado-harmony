@@ -1,0 +1,549 @@
+[
+  {
+    "scenario": "s01_book_chapter_intern",
+    "pages": [
+      {
+        "text": "c01=[\\u7b2c1\\u7ae0 \\u5f00\\u59cb]|[https://example.com/book/1]"
+      },
+      {
+        "text": "c02=[abc]|[abc]"
+      },
+      {
+        "text": "c03=[]|[]"
+      },
+      {
+        "text": "c04=[same-title]|[same-title]"
+      },
+      {
+        "text": "c05=[A\\ud83d\\udcd6B]|[u]"
+      },
+      {
+        "text": "c06=[  padded title  ]|[https://e.com/p?q=1#frag]"
+      }
+    ]
+  },
+  {
+    "scenario": "s02_byte_array_index_of",
+    "pages": [
+      {
+        "text": "c01=6"
+      },
+      {
+        "text": "c02=4"
+      },
+      {
+        "text": "c03=-1"
+      },
+      {
+        "text": "c04=0"
+      },
+      {
+        "text": "c05=-1"
+      },
+      {
+        "text": "c06=-1"
+      },
+      {
+        "text": "c07=-1"
+      },
+      {
+        "text": "c08=0"
+      },
+      {
+        "text": "c09=-1"
+      },
+      {
+        "text": "c10=2"
+      },
+      {
+        "text": "c11=3"
+      },
+      {
+        "text": "c12=3"
+      },
+      {
+        "text": "c13=1"
+      },
+      {
+        "text": "c14=4"
+      },
+      {
+        "text": "c15=0"
+      },
+      {
+        "text": "c16=3"
+      }
+    ]
+  },
+  {
+    "scenario": "s03_byte_array_index_of_windows",
+    "pages": [
+      {
+        "text": "c01=4"
+      },
+      {
+        "text": "c02=7"
+      },
+      {
+        "text": "c03=-1"
+      },
+      {
+        "text": "c04=-1"
+      },
+      {
+        "text": "c05=-1"
+      },
+      {
+        "text": "c06=4"
+      },
+      {
+        "text": "c07=2"
+      },
+      {
+        "text": "c08=-1"
+      },
+      {
+        "text": "c09=2"
+      },
+      {
+        "text": "c10=2"
+      },
+      {
+        "text": "c11=2"
+      },
+      {
+        "text": "c12=-1"
+      },
+      {
+        "text": "c13=0"
+      },
+      {
+        "text": "c14=3"
+      },
+      {
+        "text": "c15=-1"
+      },
+      {
+        "text": "c16=-1"
+      },
+      {
+        "text": "c17=-1"
+      },
+      {
+        "text": "c18=2"
+      },
+      {
+        "text": "c19=-1"
+      },
+      {
+        "text": "c20=-1"
+      },
+      {
+        "text": "c21=1"
+      }
+    ]
+  },
+  {
+    "scenario": "s04_collection_fast_sum",
+    "pages": [
+      {
+        "text": "c01 in= bits=00000000"
+      },
+      {
+        "text": "c02 in=3f800000 bits=3f800000"
+      },
+      {
+        "text": "c03 in=3fc00000,40100000 bits=40700000"
+      },
+      {
+        "text": "c04 in=3dcccccd,3e4ccccd bits=3e99999a"
+      },
+      {
+        "text": "c05 in=3dcccccd,3e4ccccd,3e99999a bits=3f19999a"
+      },
+      {
+        "text": "c06 in=3f800000,322bcc77,bf800000 bits=00000000"
+      },
+      {
+        "text": "c07 in=7f7fffff,7f7fffff bits=7f800000"
+      },
+      {
+        "text": "c08 in=00000001 bits=00000001"
+      },
+      {
+        "text": "c09 in=80000000 bits=00000000"
+      },
+      {
+        "text": "c10 in=4b189680,3f800000,cb189680 bits=3f800000"
+      },
+      {
+        "text": "c11 in=7f7fffff,ff7fffff,3f800000 bits=3f800000"
+      },
+      {
+        "text": "c12 in=4b189680,cb189680,3f800000 bits=3f800000"
+      }
+    ]
+  },
+  {
+    "scenario": "s05_collection_binary_search",
+    "pages": [
+      {
+        "text": "c01=0"
+      },
+      {
+        "text": "c02=5"
+      },
+      {
+        "text": "c03=3"
+      },
+      {
+        "text": "c04=-4"
+      },
+      {
+        "text": "c05=-1"
+      },
+      {
+        "text": "c06=-2"
+      },
+      {
+        "text": "c07=-7"
+      },
+      {
+        "text": "c08=3"
+      },
+      {
+        "text": "c09=-2"
+      },
+      {
+        "text": "c10=-3"
+      },
+      {
+        "text": "c11=2"
+      },
+      {
+        "text": "c12=-5"
+      },
+      {
+        "text": "c13=1"
+      },
+      {
+        "text": "c14=-3"
+      },
+      {
+        "text": "c15=-5"
+      },
+      {
+        "text": "c16=1"
+      },
+      {
+        "text": "c17=1"
+      },
+      {
+        "text": "c18=err=IllegalArgumentException:fromIndex (2) is greater than toIndex (1)."
+      },
+      {
+        "text": "c19=err=IndexOutOfBoundsException:fromIndex (-1) is less than zero."
+      },
+      {
+        "text": "c20=err=IndexOutOfBoundsException:toIndex (4) is greater than size (3)."
+      },
+      {
+        "text": "c21=err=IllegalArgumentException:fromIndex (-1) is greater than toIndex (-2)."
+      },
+      {
+        "text": "c22=-4"
+      }
+    ]
+  },
+  {
+    "scenario": "s06_collection_binary_search_by",
+    "pages": [
+      {
+        "text": "c01=1"
+      },
+      {
+        "text": "c02=0"
+      },
+      {
+        "text": "c03=2"
+      },
+      {
+        "text": "c04=-3"
+      },
+      {
+        "text": "c05=-2"
+      },
+      {
+        "text": "c06=-4"
+      },
+      {
+        "text": "c07=1"
+      },
+      {
+        "text": "c08=-3"
+      },
+      {
+        "text": "c09=0"
+      },
+      {
+        "text": "c10=-4"
+      },
+      {
+        "text": "c11=-1"
+      },
+      {
+        "text": "c12=err=IllegalArgumentException:fromIndex (2) is greater than toIndex (1)."
+      },
+      {
+        "text": "c13=1"
+      },
+      {
+        "text": "c14=-3"
+      },
+      {
+        "text": "c15=-1"
+      },
+      {
+        "text": "c16=0"
+      }
+    ]
+  },
+  {
+    "scenario": "s07_collection_remove_move",
+    "pages": [
+      {
+        "text": "c01=3|1,2"
+      },
+      {
+        "text": "c02=only|"
+      },
+      {
+        "text": "c03=err=NoSuchElementException:List is empty."
+      },
+      {
+        "text": "c04=b,c,a,d"
+      },
+      {
+        "text": "c05=d,a,b,c"
+      },
+      {
+        "text": "c06=a,b,c,d"
+      },
+      {
+        "text": "c07=b,a"
+      },
+      {
+        "text": "c08=a,c,b"
+      },
+      {
+        "text": "c09=a"
+      },
+      {
+        "text": "c10=b,c,a"
+      },
+      {
+        "text": "c11=a,c,d,b"
+      }
+    ]
+  },
+  {
+    "scenario": "s08_map_has_get",
+    "pages": [
+      {
+        "text": "c01=true"
+      },
+      {
+        "text": "c02=false"
+      },
+      {
+        "text": "c03=true"
+      },
+      {
+        "text": "c04=true"
+      },
+      {
+        "text": "c05=false"
+      },
+      {
+        "text": "c06=[N]"
+      },
+      {
+        "text": "c07=<null>"
+      },
+      {
+        "text": "c08=[N]"
+      },
+      {
+        "text": "c09=<null>"
+      },
+      {
+        "text": "c10=false"
+      },
+      {
+        "text": "c11=<null>"
+      },
+      {
+        "text": "c12=[42]"
+      },
+      {
+        "text": "c13=true"
+      },
+      {
+        "text": "c14=[upper]"
+      },
+      {
+        "text": "c15=true"
+      },
+      {
+        "text": "c16=[acc]"
+      },
+      {
+        "text": "c17=false"
+      },
+      {
+        "text": "c18=[acc]"
+      }
+    ]
+  },
+  {
+    "scenario": "s09_map_get_or_put_limit",
+    "pages": [
+      {
+        "text": "c01=1 calls=1 keys=a=1"
+      },
+      {
+        "text": "c02=1 calls=1 keys=a=1"
+      },
+      {
+        "text": "c03=2 calls=2 keys=a=1,b=2"
+      },
+      {
+        "text": "c04=3 calls=3 keys=a=1,b=2"
+      },
+      {
+        "text": "c05=2 calls=3 keys=a=1,b=2"
+      },
+      {
+        "text": "c06=7 calls=1 keys=<empty>"
+      },
+      {
+        "text": "c07=v1=10 v2=20 calls=2 keys=p=10"
+      },
+      {
+        "text": "c08=v1=10 v2=10 calls=1 keys=p=10"
+      },
+      {
+        "text": "c09=<null> calls=0 keys=n=null"
+      },
+      {
+        "text": "c10=[v] calls=1 keys=k=v"
+      },
+      {
+        "text": "c11=v1=1 v2=2 v3=3 v4=4 calls=4 keys=a=1,b=2"
+      },
+      {
+        "text": "c12=5 calls=1 keys=<empty>"
+      }
+    ]
+  },
+  {
+    "scenario": "s10_svg_bitmap_size",
+    "pages": [
+      {
+        "text": "c01=100x50"
+      },
+      {
+        "text": "c02=50x25"
+      },
+      {
+        "text": "c03=25x12"
+      },
+      {
+        "text": "c04=20x10"
+      },
+      {
+        "text": "c05=100x50"
+      },
+      {
+        "text": "c06=5x5"
+      },
+      {
+        "text": "c07=32x24"
+      },
+      {
+        "text": "c08=150x100"
+      },
+      {
+        "text": "c09=1x50"
+      },
+      {
+        "text": "c10=2x1"
+      }
+    ]
+  },
+  {
+    "scenario": "s11_svg_bitmap_size_edges",
+    "pages": [
+      {
+        "text": "c01=null"
+      },
+      {
+        "text": "c02=null"
+      },
+      {
+        "text": "c03=null"
+      },
+      {
+        "text": "c04=null"
+      },
+      {
+        "text": "c05=null"
+      },
+      {
+        "text": "c06=20x10"
+      },
+      {
+        "text": "c07=25x12"
+      },
+      {
+        "text": "c08=50x25"
+      },
+      {
+        "text": "c09=25x12"
+      },
+      {
+        "text": "c10=100x100"
+      },
+      {
+        "text": "c11=1x1"
+      },
+      {
+        "text": "c12=1x2"
+      },
+      {
+        "text": "c13=333x166"
+      },
+      {
+        "text": "c14=1x1"
+      },
+      {
+        "text": "c15=50000x25000"
+      },
+      {
+        "text": "c16=1x1"
+      },
+      {
+        "text": "c17=100x50"
+      },
+      {
+        "text": "c18=50x25"
+      },
+      {
+        "text": "c19=100x50"
+      },
+      {
+        "text": "c20=100x50"
+      }
+    ]
+  }
+]
