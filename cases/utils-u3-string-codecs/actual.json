@@ -1,0 +1,816 @@
+[
+  {
+    "scenario": "s01_half_to_full",
+    "pages": [
+      {
+        "text": "c01=in=[abc 123] out=[\\uff41\\uff42\\uff43\\u3000\\uff11\\uff12\\uff13]"
+      },
+      {
+        "text": "c02=in=[] out=[]"
+      },
+      {
+        "text": "c03=in=[\\u4e2d\\u6587] out=[\\u4e2d\\u6587]"
+      },
+      {
+        "text": "c04=in=[~!@] out=[\\uff5e\\uff01\\uff20]"
+      },
+      {
+        "text": "c05=in=[\\u3000] out=[\\u3000]"
+      },
+      {
+        "text": "c06=in=[AZ~] out=[\\uff21\\uff3a\\uff5e]"
+      }
+    ]
+  },
+  {
+    "scenario": "s02_full_to_half",
+    "pages": [
+      {
+        "text": "c01=in=[\\uff21\\uff22\\uff23\\u3000\\uff11\\uff12\\uff13] out=[ABC 123]"
+      },
+      {
+        "text": "c02=in=[\\u4e2d\\u6587] out=[\\u4e2d\\u6587]"
+      },
+      {
+        "text": "c03=in=[] out=[]"
+      },
+      {
+        "text": "c04=in=[\\uff41\\uff42\\uff43\\uff01] out=[abc!]"
+      }
+    ]
+  },
+  {
+    "scenario": "s03_to_first_capital",
+    "pages": [
+      {
+        "text": "c01=in=[hello] out=[Hello]"
+      },
+      {
+        "text": "c02=in=[Hello world] out=[Hello world]"
+      },
+      {
+        "text": "c03=in=[1abc] out=[1abc]"
+      },
+      {
+        "text": "c04=in=[\\u4e2d\\u6587abc] out=[\\u4e2d\\u6587abc]"
+      },
+      {
+        "text": "c05=in=[\\u00e9] out=[\\u00c9]"
+      }
+    ]
+  },
+  {
+    "scenario": "s04_chinese_num_to_int",
+    "pages": [
+      {
+        "text": "c01=in=[\\u4e00\\u96f6\\u4e8c\\u4e94] out=1025"
+      },
+      {
+        "text": "c02=in=[\\u4e00\\u5343\\u96f6\\u4e8c\\u5341\\u4e94] out=1025"
+      },
+      {
+        "text": "c03=in=[\\u4e00\\u5343\\u4e8c] out=1200"
+      },
+      {
+        "text": "c04=in=[\\u5341\\u4e8c] out=12"
+      },
+      {
+        "text": "c05=in=[\\u4e00\\u767e\\u4e8c\\u5341\\u4e09] out=123"
+      },
+      {
+        "text": "c06=in=[\\u4e94\\u4e07] out=50000"
+      },
+      {
+        "text": "c07=in=[\\u4e09\\u4ebf] out=300000000"
+      },
+      {
+        "text": "c08=in=[abc] out=-1"
+      },
+      {
+        "text": "c09=in=[\\u4e24\\u5343\\u96f6\\u4e94] out=2005"
+      }
+    ]
+  },
+  {
+    "scenario": "s05_string_to_int",
+    "pages": [
+      {
+        "text": "c01=in=[123] out=123"
+      },
+      {
+        "text": "c02=in=[ 12 3 ] out=123"
+      },
+      {
+        "text": "c03=in=[\\uff11\\uff12\\uff13] out=123"
+      },
+      {
+        "text": "c04=in=[\\u4e00\\u767e\\u4e8c\\u5341\\u4e09] out=123"
+      },
+      {
+        "text": "c05=in=[-42] out=-42"
+      },
+      {
+        "text": "c06=in=[abc] out=-1"
+      },
+      {
+        "text": "c07=in=[] out=0"
+      },
+      {
+        "text": "c08=in=<null> out=-1"
+      }
+    ]
+  },
+  {
+    "scenario": "s06_contain_number",
+    "pages": [
+      {
+        "text": "c01=in=[abc123] out=true"
+      },
+      {
+        "text": "c02=in=[abc] out=false"
+      },
+      {
+        "text": "c03=in=[] out=false"
+      },
+      {
+        "text": "c04=in=[\\uff11\\uff12\\uff13] out=false"
+      }
+    ]
+  },
+  {
+    "scenario": "s07_numeric",
+    "pages": [
+      {
+        "text": "c01=in=[123] out=true"
+      },
+      {
+        "text": "c02=in=[-123] out=true"
+      },
+      {
+        "text": "c03=in=[+123] out=false"
+      },
+      {
+        "text": "c04=in=[12a] out=false"
+      },
+      {
+        "text": "c05=in=[] out=false"
+      },
+      {
+        "text": "c06=in=[\\uff11\\uff12\\uff13] out=false"
+      },
+      {
+        "text": "c07=in=[123\\u000a] out=false"
+      }
+    ]
+  },
+  {
+    "scenario": "s08_word_count_int",
+    "pages": [
+      {
+        "text": "c01=in=0 out=[]"
+      },
+      {
+        "text": "c02=in=-5 out=[]"
+      },
+      {
+        "text": "c03=in=500 out=[500\\u5b57]"
+      },
+      {
+        "text": "c04=in=10000 out=[10000\\u5b57]"
+      },
+      {
+        "text": "c05=in=10001 out=[1\\u4e07\\u5b57]"
+      },
+      {
+        "text": "c06=in=15000 out=[1.5\\u4e07\\u5b57]"
+      },
+      {
+        "text": "c07=in=20000 out=[2\\u4e07\\u5b57]"
+      },
+      {
+        "text": "c08=in=12345 out=[1.2\\u4e07\\u5b57]"
+      },
+      {
+        "text": "c09=in=16777217 out=[1677.7\\u4e07\\u5b57]"
+      }
+    ]
+  },
+  {
+    "scenario": "s09_word_count_str",
+    "pages": [
+      {
+        "text": "c01=in=[123] out=[123\\u5b57]"
+      },
+      {
+        "text": "c02=in=[15000] out=[1.5\\u4e07\\u5b57]"
+      },
+      {
+        "text": "c03=in=[abc] out=[abc]"
+      },
+      {
+        "text": "c04=in=[] out=[]"
+      },
+      {
+        "text": "c05=in=[\\uff11\\uff12\\uff13] out=[\\uff11\\uff12\\uff13]"
+      },
+      {
+        "text": "c06=in=[10000] out=[10000\\u5b57]"
+      },
+      {
+        "text": "c07=in=[-123] out=[]"
+      },
+      {
+        "text": "c08=in=<null> out=[]"
+      }
+    ]
+  },
+  {
+    "scenario": "s10_trim",
+    "pages": [
+      {
+        "text": "c01=in=[ a b ] out=[a b]"
+      },
+      {
+        "text": "c02=in=[\\u3000\\u5168\\u89d2\\u3000] out=[\\u5168\\u89d2]"
+      },
+      {
+        "text": "c03=in=[] out=[]"
+      },
+      {
+        "text": "c04=in=[   ] out=[ ]"
+      },
+      {
+        "text": "c05=in=[\\u0009abc\\u000a] out=[abc]"
+      },
+      {
+        "text": "c06=in=[\\u0000a] out=[a]"
+      }
+    ]
+  },
+  {
+    "scenario": "s11_repeat",
+    "pages": [
+      {
+        "text": "c01=in=[ab]x3 out=[ababab]"
+      },
+      {
+        "text": "c02=in=[]x5 out=[]"
+      },
+      {
+        "text": "c03=in=[x]x1 out=[x]"
+      },
+      {
+        "text": "c04=in=[y]x0 out=[]"
+      },
+      {
+        "text": "c05=in=[z]x-1 out=[]"
+      }
+    ]
+  },
+  {
+    "scenario": "s12_remove_utf",
+    "pages": [
+      {
+        "text": "c01=in=[\\\\u4e2d\\\\u6587] out=[\\u4e2d\\u6587]"
+      },
+      {
+        "text": "c02=in=[no-escape] out=[no-escape]"
+      },
+      {
+        "text": "c03=in=[\\\\u0041] out=[A]"
+      },
+      {
+        "text": "c04=in=[\\\\uZZZZ] out=[\\\\uZZZZ]"
+      },
+      {
+        "text": "c05=in=[\\\\u00e9] out=[\\u00e9]"
+      },
+      {
+        "text": "c06=in=<null> out=<null>"
+      }
+    ]
+  },
+  {
+    "scenario": "s13_gzip_roundtrip",
+    "pages": [
+      {
+        "text": "c01=in=[hello] compressed=success b64len=16 b64=[H4sIAAAAAAAA/w==] roundtrip=failure"
+      },
+      {
+        "text": "c02=in=[\\u4e2d\\u6587\\u5b57\\u7b26\\u4e32 abc] compressed=success b64len=16 b64=[H4sIAAAAAAAA/w==] roundtrip=failure"
+      },
+      {
+        "text": "c03=in=[repeat-repeat-repeat-repeat-repeat-repeat-repeat-repeat-repeat-repeat-repeat-repeat-repeat-repeat-repeat-repeat-repeat-repeat-repeat-repeat-repeat-repeat-repeat-repeat-repeat-repeat-repeat-repeat-repeat-repeat-repeat-repeat-] compressed=success b64len=16 b64=[H4sIAAAAAAAA/w==] roundtrip=failure"
+      },
+      {
+        "text": "c04=in=[] compressed=success b64len=0 b64=[] roundtrip=failure"
+      }
+    ]
+  },
+  {
+    "scenario": "s14_date_convert",
+    "pages": [
+      {
+        "text": "c01=in=[2020-01-01 00:00] pattern=yyyy-MM-dd HH:mm out=[2020-01-01]"
+      },
+      {
+        "text": "c02=in=[1999-12-31 00:00] pattern=yyyy-MM-dd HH:mm out=[1999-12-31]"
+      },
+      {
+        "text": "c03=in=[not-a-date] pattern=yyyy-MM-dd HH:mm out=[]"
+      },
+      {
+        "text": "c04=in=[2020-01-01 15:30] pattern=yyyy-MM-dd HH:mm out=[2020-01-01]"
+      }
+    ]
+  },
+  {
+    "scenario": "s15_format_friendly_date",
+    "pages": [
+      {
+        "text": "c01=in=[2020-01-01] pattern=yyyy-MM-dd out=[2020-01-01]"
+      },
+      {
+        "text": "c02=in=[2025-06-15] pattern=yyyy-MM-dd out=[2025-06-15]"
+      },
+      {
+        "text": "c03=in=[not-a-date] pattern=yyyy-MM-dd out=[not-a-date]"
+      }
+    ]
+  },
+  {
+    "scenario": "s16_uncompress_valid",
+    "pages": [
+      {
+        "text": "c01=plain=[hello] out=success=[hello]"
+      },
+      {
+        "text": "c02=plain=[\\u4e2d\\u6587\\u5b57\\u7b26\\u4e32 abc] out=success=[\\u4e2d\\u6587\\u5b57\\u7b26\\u4e32 abc]"
+      },
+      {
+        "text": "c03=plain=[gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-] out=success=[gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-gzip-]"
+      },
+      {
+        "text": "c04=plain=[] out=success=[]"
+      }
+    ]
+  },
+  {
+    "scenario": "s16_uncompress_invalid",
+    "pages": [
+      {
+        "text": "c01=raw=[not base64!!] out=failure"
+      },
+      {
+        "text": "c02=raw=[aGVsbG8=] out=failure"
+      },
+      {
+        "text": "c03=raw=[] out=failure"
+      },
+      {
+        "text": "c04=raw=[H4sIAAAAAAAA/w==] out=failure"
+      },
+      {
+        "text": "c05=raw=[!!!!] out=failure"
+      }
+    ]
+  },
+  {
+    "scenario": "s17_base64_encode_text",
+    "pages": [
+      {
+        "text": "c01=in=[hello] flags=2 out=[aGVsbG8=]"
+      },
+      {
+        "text": "c02=in=[hello] flags=0 out=[aGVsbG8=]"
+      },
+      {
+        "text": "c03=in=[hello] flags=1 out=[aGVsbG8]"
+      },
+      {
+        "text": "c04=in=[hello] flags=8 out=[aGVsbG8=]"
+      },
+      {
+        "text": "c05=in=[??>>] flags=8 out=[Pz8-Pg==]"
+      },
+      {
+        "text": "c06=in=[??>>] flags=2 out=[Pz8+Pg==]"
+      },
+      {
+        "text": "c07=in=[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa] flags=0 out=[YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFh\\u000aYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYQ==]"
+      },
+      {
+        "text": "c08=in=[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa] flags=4 out=[YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFh\\u000d\\u000aYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYQ==]"
+      },
+      {
+        "text": "c09=in=[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa] flags=2 out=[YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYQ==]"
+      },
+      {
+        "text": "c10=in=[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa] flags=6 out=[YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYQ==]"
+      },
+      {
+        "text": "c11=in=[] flags=2 out=[]"
+      },
+      {
+        "text": "c12=in=[\\u4e2d\\u6587] flags=2 out=[5Lit5paH]"
+      }
+    ]
+  },
+  {
+    "scenario": "s18_base64_encode_bytes",
+    "pages": [
+      {
+        "text": "c01=bytes=000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff len=256 flags=2 out=[AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3x9fn+AgYKDhIWGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ2en6ChoqOkpaanqKmqq6ytrq+wsbKztLW2t7i5uru8vb6/wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t/g4eLj5OXm5+jp6uvs7e7v8PHy8/T19vf4+fr7/P3+/w==]"
+      },
+      {
+        "text": "c02=bytes=000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff len=256 flags=0 out=[AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4\\u000aOTo7PD0+P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3Bx\\u000acnN0dXZ3eHl6e3x9fn+AgYKDhIWGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ2en6ChoqOkpaanqKmq\\u000aq6ytrq+wsbKztLW2t7i5uru8vb6/wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t/g4eLj\\u000a5OXm5+jp6uvs7e7v8PHy8/T19vf4+fr7/P3+/w==]"
+      },
+      {
+        "text": "c03=bytes=000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff len=256 flags=8 out=[AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4\\u000aOTo7PD0-P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3Bx\\u000acnN0dXZ3eHl6e3x9fn-AgYKDhIWGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ2en6ChoqOkpaanqKmq\\u000aq6ytrq-wsbKztLW2t7i5uru8vb6_wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t_g4eLj\\u000a5OXm5-jp6uvs7e7v8PHy8_T19vf4-fr7_P3-_w==]"
+      },
+      {
+        "text": "c04=bytes=000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff len=256 flags=1 out=[AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4\\u000aOTo7PD0+P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3Bx\\u000acnN0dXZ3eHl6e3x9fn+AgYKDhIWGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ2en6ChoqOkpaanqKmq\\u000aq6ytrq+wsbKztLW2t7i5uru8vb6/wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t/g4eLj\\u000a5OXm5+jp6uvs7e7v8PHy8/T19vf4+fr7/P3+/w]"
+      },
+      {
+        "text": "c05=bytes=68656c6c6f len=5 flags=2 out=[aGVsbG8=]"
+      },
+      {
+        "text": "c06=bytes= len=0 flags=0 out=[]"
+      }
+    ]
+  },
+  {
+    "scenario": "s19_base64_decode_bytes",
+    "pages": [
+      {
+        "text": "c01=in=[aGVsbG8=] flags=0 out=hex=68656c6c6f"
+      },
+      {
+        "text": "c02=in=[aGVsbG8=] flags=2 out=hex=68656c6c6f"
+      },
+      {
+        "text": "c03=in=[aGVsbG8=\\u000a] flags=0 out=hex=68656c6c6f"
+      },
+      {
+        "text": "c04=in=[aGVsbG8=\\u000d\\u000a] flags=2 out=hex=68656c6c6f"
+      },
+      {
+        "text": "c05=in=[Pz8-Pg==] flags=8 out=hex=3f3f3e3e"
+      },
+      {
+        "text": "c06=in=[5Lit5paH] flags=2 out=hex=e4b8ade69687"
+      },
+      {
+        "text": "c07=in=[] flags=0 out=hex="
+      },
+      {
+        "text": "c08=in=[a] flags=0 out=throws"
+      },
+      {
+        "text": "c09=in=[!!!!] flags=0 out=throws"
+      },
+      {
+        "text": "c10=in=[aGVsbG8] flags=0 out=throws"
+      },
+      {
+        "text": "c11=in=[aGVsbG8==] flags=0 out=throws"
+      }
+    ]
+  },
+  {
+    "scenario": "s20_base64_decode_text",
+    "pages": [
+      {
+        "text": "c01=in=[aGVsbG8=] flags=0 out=[hello]"
+      },
+      {
+        "text": "c02=in=[5Lit5paH] flags=2 out=[\\u4e2d\\u6587]"
+      },
+      {
+        "text": "c03=in=[!!] flags=0 out=throws"
+      },
+      {
+        "text": "c04=in=[] flags=0 out=[]"
+      },
+      {
+        "text": "c05=in=[YQ==] flags=0 out=[a]"
+      }
+    ]
+  },
+  {
+    "scenario": "s21_base64_roundtrip",
+    "pages": [
+      {
+        "text": "c01=orig=000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff enc=[AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3x9fn+AgYKDhIWGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ2en6ChoqOkpaanqKmqq6ytrq+wsbKztLW2t7i5uru8vb6/wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t/g4eLj5OXm5+jp6uvs7e7v8PHy8/T19vf4+fr7/P3+/w==] back=000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff same=true"
+      },
+      {
+        "text": "c02=orig=68656c6c6f enc=[aGVsbG8=] back=68656c6c6f same=true"
+      },
+      {
+        "text": "c03=orig=e4b8ade69687 enc=[5Lit5paH] back=e4b8ade69687 same=true"
+      },
+      {
+        "text": "c04=orig= enc=[] back= same=true"
+      }
+    ]
+  },
+  {
+    "scenario": "s22_is_json",
+    "pages": [
+      {
+        "text": "c01=len=2 out=false"
+      },
+      {
+        "text": "c02=len=2 out=false"
+      },
+      {
+        "text": "c03=len=3 out=false"
+      },
+      {
+        "text": "c04=len=4 out=false"
+      },
+      {
+        "text": "c05=len=5 out=false"
+      },
+      {
+        "text": "c06=len=4 out=false"
+      },
+      {
+        "text": "c07=len=3 out=false"
+      },
+      {
+        "text": "c08=len=0 out=false"
+      },
+      {
+        "text": "c09=len=3 out=false"
+      },
+      {
+        "text": "c10=len=202 out=true"
+      },
+      {
+        "text": "c11=len=302 out=true"
+      },
+      {
+        "text": "c12=len=308 out=true"
+      },
+      {
+        "text": "c13=len=203 out=false"
+      },
+      {
+        "text": "c14=len=301 out=false"
+      },
+      {
+        "text": "c15=len=122 out=false"
+      }
+    ]
+  },
+  {
+    "scenario": "s23_is_json_null",
+    "pages": [
+      {
+        "text": "c01=out=false"
+      }
+    ]
+  },
+  {
+    "scenario": "s24_stream_contains",
+    "pages": [
+      {
+        "text": "c01=in=[hello world] pat=[world] out=true"
+      },
+      {
+        "text": "c02=in=[hello world] pat=[xyz] out=false"
+      },
+      {
+        "text": "c03=in=[abc123def] pat=[\\\\d+] out=true"
+      },
+      {
+        "text": "c04=in=[abc] pat=[^abc$] out=true"
+      },
+      {
+        "text": "c05=in=[line1\\u000aline2] pat=[line2] out=true"
+      },
+      {
+        "text": "c06=in=[] pat=[a] out=false"
+      },
+      {
+        "text": "c07=in=[\\u4e2d\\u6587\\u6d4b\\u8bd5] pat=[\\u6d4b\\u8bd5] out=true"
+      },
+      {
+        "text": "c08=in=[aaab] pat=[a{2,}b] out=true"
+      },
+      {
+        "text": "c09=in=[abc] pat=[[A-Z]+] out=false"
+      }
+    ]
+  },
+  {
+    "scenario": "s25_stream_contains_null",
+    "pages": [
+      {
+        "text": "c01=out=false"
+      }
+    ]
+  },
+  {
+    "scenario": "s26_jsurl_full",
+    "pages": [
+      {
+        "text": "c01=in=[https://example.com/path/to?x=1&y=2] out=host=[example.com]|origin=[https://example.com:https://example.com/path/to?x=1&y=2]|path=[/path/to]|params=[x=1&y=2]"
+      },
+      {
+        "text": "c02=in=[http://example.com:8080/a/b?q=hello%20world&plus=a+b&empty=] out=host=[example.com]|origin=[http://example.com:http://example.com:8080/a/b?q=hello%20world&plus=a+b&empty=:8080]|path=[/a/b]|params=[empty=&plus=a b&q=hello world]"
+      },
+      {
+        "text": "c03=in=[https://example.com] out=host=[example.com]|origin=[https://example.com:https://example.com]|path=[]|params=<null>"
+      },
+      {
+        "text": "c04=in=[https://example.com/a?b=1=2&c=%E4%B8%AD%E6%96%87] out=host=[example.com]|origin=[https://example.com:https://example.com/a?b=1=2&c=%E4%B8%AD%E6%96%87]|path=[/a]|params=[b=1=2&c=\\\\u4e2d\\\\u6587]"
+      },
+      {
+        "text": "c05=in=[file://localhost/tmp/a.txt] out=host=[localhost]|origin=[file://localhost:file://localhost/tmp/a.txt]|path=[/tmp/a.txt]|params=<null>"
+      },
+      {
+        "text": "c06=in=[ftp://user@host.example:21/dir/file] out=host=[host.example]|origin=[ftp://host.example:ftp://user@host.example:21/dir/file:21]|path=[/dir/file]|params=<null>"
+      },
+      {
+        "text": "c07=in=[http://example.com/path] out=host=[example.com]|origin=[http://example.com:http://example.com/path]|path=[/path]|params=<null>"
+      },
+      {
+        "text": "c08=in=[http://example.com/?a=1] out=host=[example.com]|origin=[http://example.com:http://example.com/?a=1]|path=[/]|params=[a=1]"
+      },
+      {
+        "text": "c09=in=[http://example.com/path?] throws"
+      },
+      {
+        "text": "c10=in=[http://example.com/path?a] throws"
+      },
+      {
+        "text": "c11=in=[http://example.com/path?a=%ZZ] throws"
+      },
+      {
+        "text": "c12=in=[not a url] throws"
+      },
+      {
+        "text": "c13=in=[https://example.com/a/b?x=1&x=2] out=host=[example.com]|origin=[https://example.com:https://example.com/a/b?x=1&x=2]|path=[/a/b]|params=[x=2]"
+      }
+    ]
+  },
+  {
+    "scenario": "s27_jsurl_base",
+    "pages": [
+      {
+        "text": "c01=rel=[b?z=9] base=[https://example.com/a/c] out=host=[example.com]|origin=[https://example.com:https://example.com/a/b?z=9]|path=[/a/b]|params=[z=9]"
+      },
+      {
+        "text": "c02=rel=[/root?k=v] base=[https://example.com/a/c?old=1] out=host=[example.com]|origin=[https://example.com:https://example.com/root?k=v]|path=[/root]|params=[k=v]"
+      },
+      {
+        "text": "c03=rel=[?q=2] base=[https://example.com/a/c?old=1] out=host=[example.com]|origin=[https://example.com:https://example.com/a/?q=2]|path=[/a/]|params=[q=2]"
+      },
+      {
+        "text": "c04=rel=[http://other.org/x?p=1] base=[https://example.com/a/c] out=host=[other.org]|origin=[http://other.org:http://other.org/x?p=1]|path=[/x]|params=[p=1]"
+      },
+      {
+        "text": "c05=rel=[c] base=[https://example.com/a] out=host=[example.com]|origin=[https://example.com:https://example.com/c]|path=[/c]|params=<null>"
+      },
+      {
+        "text": "c06=rel=[c] base=[https://example.com:8443/a/b] out=host=[example.com]|origin=[https://example.com:https://example.com:8443/a/c:8443]|path=[/a/c]|params=<null>"
+      }
+    ]
+  },
+  {
+    "scenario": "s28_intent_type",
+    "pages": [
+      {
+        "text": "c01=in=[a/b/c.mp3] out=[video/*]"
+      },
+      {
+        "text": "c02=in=[a/b/c.m4a] out=[video/*]"
+      },
+      {
+        "text": "c03=in=[a/b/c.mp4] out=[audio/*]"
+      },
+      {
+        "text": "c04=in=[c.3gp] out=[audio/*]"
+      },
+      {
+        "text": "c05=in=[c.MP3] out=[video/*]"
+      },
+      {
+        "text": "c06=in=[img.JPG] out=[image/*]"
+      },
+      {
+        "text": "c07=in=[a.txt] out=[text/plain]"
+      },
+      {
+        "text": "c08=in=[a.json] out=[text/plain]"
+      },
+      {
+        "text": "c09=in=[a.log] out=[text/plain]"
+      },
+      {
+        "text": "c10=in=[a.apk] out=[application/vnd.android.package-archive]"
+      },
+      {
+        "text": "c11=in=[a.tar.gz] out=[*/*]"
+      },
+      {
+        "text": "c12=in=[noext] out=[text/plain]"
+      },
+      {
+        "text": "c13=in=[dir/] out=[text/plain]"
+      },
+      {
+        "text": "c14=in=[file.] out=[text/plain]"
+      },
+      {
+        "text": "c15=in=[a.b/c] out=[text/plain]"
+      },
+      {
+        "text": "c16=in=[/] out=[text/plain]"
+      },
+      {
+        "text": "c17=in=[c.mid] out=[video/*]"
+      },
+      {
+        "text": "c18=in=[c.xmf] out=[video/*]"
+      },
+      {
+        "text": "c19=in=[c.ogg] out=[video/*]"
+      },
+      {
+        "text": "c20=in=[c.wav] out=[video/*]"
+      },
+      {
+        "text": "c21=in=[c.gif] out=[image/*]"
+      },
+      {
+        "text": "c22=in=[c.png] out=[image/*]"
+      },
+      {
+        "text": "c23=in=[c.jpeg] out=[image/*]"
+      },
+      {
+        "text": "c24=in=[c.bmp] out=[image/*]"
+      },
+      {
+        "text": "c25=in=<null> out=[*/*]"
+      }
+    ]
+  },
+  {
+    "scenario": "s29_intent_type_uri_file",
+    "pages": [
+      {
+        "text": "c01=uri=[content://x/a.mp3] out=[video/*]"
+      },
+      {
+        "text": "c02=uri=[https://x/y.PNG?z=1] out=[*/*]"
+      },
+      {
+        "text": "c03=file=[/storage/a.txt] out=[text/plain]"
+      },
+      {
+        "text": "c04=file=[/storage/a.MP4] out=[audio/*]"
+      }
+    ]
+  },
+  {
+    "scenario": "s30_random_color",
+    "pages": [
+      {
+        "text": "c01=a=255 l=80 u=200 alphaOk=true rangeOk=true buildThrows=false"
+      },
+      {
+        "text": "c02=a=0 l=0 u=255 alphaOk=true rangeOk=true buildThrows=false"
+      },
+      {
+        "text": "c03=a=300 l=-10 u=300 alphaOk=true rangeOk=true buildThrows=false"
+      },
+      {
+        "text": "c04=a=-5 l=100 u=150 alphaOk=true rangeOk=true buildThrows=false"
+      },
+      {
+        "text": "c05=a=128 l=0 u=255 alphaOk=true rangeOk=true buildThrows=false"
+      },
+      {
+        "text": "c06=a=10 l=200 u=300 alphaOk=true rangeOk=true buildThrows=false"
+      },
+      {
+        "text": "c07=a=10 l=-5 u=-1 alphaOk=true rangeOk=true buildThrows=true"
+      },
+      {
+        "text": "c08=a=999999 l=80 u=200 alphaOk=true rangeOk=true buildThrows=false"
+      }
+    ]
+  },
+  {
+    "scenario": "s31_random_color_default",
+    "pages": [
+      {
+        "text": "c01=a=255 l=80 u=200 alphaOk=true rangeOk=true"
+      }
+    ]
+  }
+]
