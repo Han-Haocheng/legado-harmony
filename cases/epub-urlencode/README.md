@@ -72,7 +72,7 @@ $HOME/.local/bin/apk2hap verify-fidelity --golden cases/epub-urlencode/golden.js
 
 ## 固定产物（sha256）
 
-> 复算一致性：`prepare.mjs` 重现同一闭包，重跑 `gen-golden` 产出的 `golden.json` sha256 与入库值逐字节一致（2026-12-25 批次自验实测）。`actual.json` 不入库（随 CI warn-only 缺失口径），重放命令见上节。
+> 复算一致性（epub-urlencode · 1 文件闭包 / 118 行）：`prepare.mjs` 重现同一闭包，重跑 `gen-golden` 产出的 `golden.json` sha256 与入库值逐字节一致（2026-12-25 批次自验实测）。`actual.json` 不入库（随 CI warn-only 缺失口径），重放命令见上节。
 
 | 文件 | 行数 | sha256 |
 |---|---|---|

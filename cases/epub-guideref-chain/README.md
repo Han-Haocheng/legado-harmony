@@ -1,7 +1,7 @@
 # case: epub-guideref-chain（modules/book epub 解析核心批次 1 · 切片 c1）
 
 > **证据边界（先读这条）**：golden 由**库内上游真实** Java 源码（8 文件闭包，Resource IO 面裁剪后 1,059 行）经 `javac` 直接编译执行，
-> stubFiles=0、manualExtractions=0。golden 只证明「这批 Java 源在 JDK 27 上的等价物」，
+> stubFiles=0、manualExtractions=0（8 文件闭包 / 1,059 行）。golden 只证明「这批 Java 源在 JDK 27 上的等价物」，
 > **不等于与原 Android 实现等价**：`toLowerCase()` 默认 locale 语义（g1 "Cover"→"cover"）在土耳其语等 locale 下会分叉，
 > golden 在宿主默认 locale（非 tr）产出。
 
@@ -73,7 +73,7 @@ $HOME/.local/bin/apk2hap verify-fidelity --golden cases/epub-guideref-chain/gold
 
 ## 固定产物（sha256）
 
-> 复算一致性：`prepare.mjs` 重现同一闭包，重跑 `gen-golden` 产出的 `golden.json` sha256 与入库值逐字节一致（2026-12-25 批次自验实测）。`actual.json` 不入库（随 CI warn-only 缺失口径），重放命令见上节。
+> 复算一致性（epub-guideref-chain · 8 文件闭包 / 1,059 行）：`prepare.mjs` 重现同一闭包，重跑 `gen-golden` 产出的 `golden.json` sha256 与入库值逐字节一致（2026-12-25 批次自验实测）。`actual.json` 不入库（随 CI warn-only 缺失口径），重放命令见上节。
 
 | 文件 | 行数 | sha256 |
 |---|---|---|

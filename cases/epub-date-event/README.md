@@ -49,7 +49,7 @@
 | 6 golden | exit 0、stable=true、runs=2 |
 | 7 转写 | `src/epubDateEvent.ts`（Date 112 行全量、JsDate 结构类型承载 java.util.Date 触达面） |
 | 8 重放 | 4 场景 JSON 数组 |
-| 9 保真 | verdict=PASS、fidelityPct=100、totalItems=33、missingScenarios=0 |
+| 9 保真 | verdict=PASS、fidelityPct=100、sameItems=33/33、totalItems=33、missingScenarios=0 |
 | 10 适配 | adapt-arkts --fail-on-residual：残留 0 处（globalThis 残留 4 处已改结构类型后归零）、rc=0 |
 
 ## 与本端实现的关系（替换即删除）
@@ -71,7 +71,7 @@ $HOME/.local/bin/apk2hap verify-fidelity --golden cases/epub-date-event/golden.j
 
 ## 固定产物（sha256）
 
-> 复算一致性：`prepare.mjs` 重现同一闭包，重跑 `gen-golden` 产出的 `golden.json` sha256 与入库值逐字节一致（2026-12-25 批次自验实测）。`actual.json` 不入库（随 CI warn-only 缺失口径），重放命令见上节。
+> 复算一致性（epub-date-event · 2 文件闭包 / 207 行）：`prepare.mjs` 重现同一闭包，重跑 `gen-golden` 产出的 `golden.json` sha256 与入库值逐字节一致（2026-12-25 批次自验实测）。`actual.json` 不入库（随 CI warn-only 缺失口径），重放命令见上节。
 
 | 文件 | 行数 | sha256 |
 |---|---|---|
