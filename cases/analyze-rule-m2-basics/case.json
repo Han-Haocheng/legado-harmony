@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "id": "analyze-rule-m2-basics",
+  "title": "model 批 M-2：analyzeRule 基础——CustomUrl 与 QueryTTF（上游 Kotlin/Java 真身 golden + 产品 .ets 重放）",
+  "lang": "jvm",
+  "mode": "stages",
+  "layer": "model",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/model/analyzeRule/CustomUrl.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/model/analyzeRule/QueryTTF.java"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "上游 pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd（HapeLee/legado-with-MD3）。闭包 = CustomUrl.kt + QueryTTF.java（2 文件，prepare.mjs 从 pin commit git blob 就位）；边界 stub（GSON/fromJsonObject、AnalyzeUrl.paramPattern、androidx.annotation.Keep、共享 gson 库）只经 manual-extractions 内联注入，闭包自身干净。RuleData.kt / RuleDataInterface.kt 的 golden 延续在既有 cases/book-detail-wave2-models（同 PR 扩到 12 场景），本 case 不重复建第二份。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "产品 sha 钉 + 上游闭包（pin commit git blob）+ 产品 .ets→.ts 重放树",
+      "argv": [
+        "node",
+        "cases/analyze-rule-m2-basics/src/prepare.mjs",
+        "--refs",
+        "${refs}"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "重放 7 场景（46 项：CustomUrl URL/属性解析/putAttribute/坏 JSON/嵌套 JSON；QueryTTF TTF 表解析、字形映射、反查、空白判定、长 loca）",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/analyze-rule-m2-basics/src/scenarios.ts"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（46/46 项、7/7 场景）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/analyze-rule-m2-basics/golden.json",
+        "--actual",
+        "out/case/analyze-rule-m2-basics/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "fidelityPct": 100,
+          "missingScenarios": 0,
+          "sameItems": 46,
+          "totalItems": 46,
+          "sameScenarios": 7
+        }
+      }
+    }
+  ],
+  "expected": {
+    "scenarios": 7,
+    "items": 46,
+    "note": "判据：verdict=PASS、fidelityPct=100、missingScenarios=0、totalItems=46；7 场景 / 46 项。"
+  }
+}

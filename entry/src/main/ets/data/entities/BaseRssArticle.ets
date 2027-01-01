@@ -3,13 +3,13 @@
  *
  * 平台边界：上游是 interface BaseRssArticle : RuleDataInterface，靠 Kotlin 接口默认实现把
  * putVariable/getBigVariable 挂到两个数据类上；ArkTS 没有接口默认实现、也没有多实现，
- * 因此这里落成「继承 model/analyzeRule/AnalyzeRule 的 RuleData 类 + 这三个字段」的基类：
+ * 因此这里落成「继承 model/analyzeRule/RuleData 的 RuleData 类 + 这三个字段」的基类：
  *  - RuleData 是 AnalyzeRule.setRuleData 接受的类型，RssArticle/RssStar 直接是 RuleData，
  *    复用同一套变量语义，不另造一套；
  *  - variableMap 的懒解析（上游 variableMap by lazy { GSON... }）落在 ensureVariableMap()，
  *    第一次读写变量时解析一次；putVariable 之后按上游口径把 JSON 写回 variable 列。
  */
-import { RuleData } from '../../model/analyzeRule/AnalyzeRule';
+import { RuleData } from '../../model/analyzeRule/RuleData';
 import { getRssVariable, putRssVariable } from '../../model/rss/RssBigData';
 
 export class BaseRssArticle extends RuleData {
