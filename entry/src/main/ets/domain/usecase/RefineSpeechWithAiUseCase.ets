@@ -11,7 +11,7 @@ import {
 import { ContentSplitPolicy, speechEmotionFromStorage } from '../../model/audio/ReadAloudTypes';
 import { AiTextGateway } from '../gateway/AiTextGateway';
 
-import { ChapterSpeechGateway } from './AnalyzeChapterSpeechUseCase';
+import { ChapterSpeechGateway } from '../gateway/ChapterSpeechGateway';
 import { ruleResolverVersion } from './PrepareChapterSpeechPlanUseCase';
 import { AiProfileGateway } from './GenerateChapterSummaryUseCase';
 import { md5Encode } from '../../utils/MD5Utils';
@@ -43,7 +43,7 @@ import {
  *
  * TODO(接入)：
  *  1. help/readaloud/segment/AiSpeechAtomizer + AiSpeechAtom 未移植 → RefineSpeechAtomizerPort / RefineSpeechAtom；
- *  2. ChapterSpeechGateway 见 AnalyzeChapterSpeechUseCase 的同名端口（同一缺口）；
+ *  2. ChapterSpeechGateway 已归位 canonical domain/gateway/ChapterSpeechGateway.ets（原内联副本已删）；
  *  3. BookKnowledgeGateway 产品有同名文件、签名未核对 → RefineSpeechKnowledgePort；
  *     BookCharacterProfile.STATUS_ACTIVE 无常量 → 字面量 1；
  *  4. SpeechRoleType 上游有 storageValue/fromStorage，本端枚举是静态字符串常量 → 本地 storageValue/fromStorage 映射函数；

@@ -7,7 +7,7 @@ import { AppDatabase } from '../AppDatabase';
 
 
 import { ReadAloudVoiceRepository } from './ReadAloudVoiceRepository';
-import { ReadAloudVoiceGateway } from '../../domain/usecase/SyncReadAloudVoicesUseCase';
+import { ReadAloudVoiceGateway } from '../../domain/gateway/ReadAloudVoiceGateway';
 import {
   ReadAloudVoice,
   BookVoiceBinding
@@ -27,7 +27,7 @@ import {
  *
  * 形态差异（唯一允许）：Flow → Promise；withContext(IO) → 直接 await。
  */
-export class ReadAloudVoiceRepositoryImpl implements ReadAloudVoiceRepository {
+export class ReadAloudVoiceRepositoryImpl implements ReadAloudVoiceRepository, ReadAloudVoiceGateway {
   private readonly dao: ReadAloudVoiceDao;
   private readonly httpTtsDao: HttpTTSDao;
 
@@ -188,11 +188,11 @@ export class ReadAloudVoiceRepositoryImpl implements ReadAloudVoiceRepository {
 }
 
 /**
- * 实体面网关（显式适配类，round-3 从 RepositoryImpl 类体内移出为文件级类）：
- * domain/usecase/SyncReadAloudVoicesUseCase 的 ReadAloudVoiceGateway 以实体为行类型，
- * 而本文件主面按上游签名用 domain 模型——同名方法返回类型不同，不能由一类同时 implements，
- * 故按「参数组合确需适配层且接口已有声明」的例外立此显式类。4 个方法全部直通
- * （upsertVoice 经 repository 主面复用孤儿守卫，守卫语义仍在主面 19ae8ce 版内）。
+ * AppModule 装配适配类（round-3 从 RepositoryImpl 类体内移出为文件级类）：
+ * canonical 网关 ReadAloudVoiceGateway 已按上游签名用 domain 模型作行类型，本类把全部 13 个成员
+ * 委托给 repository（ReadAloudVoiceRepositoryImpl 同时实现 ReadAloudVoiceRepository 与 ReadAloudVoiceGateway）。
+ * 构造签名 (dao, repository) 保持 AppModule 既有装配调用不变；上游没有这个适配类（Koin 直接把
+ * ReadAloudVoiceRepository 实现挂到网关上），它只为兼容本端装配点而留。
  */
 export class ReadAloudVoiceEntityGateway implements ReadAloudVoiceGateway {
   private readonly dao: ReadAloudVoiceDao;
@@ -203,23 +203,69 @@ export class ReadAloudVoiceEntityGateway implements ReadAloudVoiceGateway {
     this.repository = repository;
   }
 
-  /** 上游 withTransaction：本端入口 AppDatabase.withTransaction（可嵌套） */
+  /** 上游 withTransaction：委托 repository（ReadAloudVoiceRepositoryImpl → AppDatabase.withTransaction，可嵌套） */
   async withTransaction<T>(action: () => Promise<T>): Promise<T> {
-    return AppDatabase.withTransaction(action);
+    return this.repository.withTransaction(action);
   }
 
-  /** 实体面 getVoices（上游 gateway 的行类型在本端按实体承载） */
-  async getVoices(): Promise<ReadAloudVoiceEntity[]> {
-    return this.dao.getVoices();
+  /** 上游 countExcludedVoices */
+  async countExcludedVoices(): Promise<number> {
+    return this.repository.countExcludedVoices();
   }
 
-  /** 实体面 upsertVoice：经 repository 主面走孤儿守卫（与上游同一份守卫语义） */
-  async upsertVoice(voice: ReadAloudVoiceEntity): Promise<void> {
-    await this.repository.upsertVoice(ReadAloudVoiceRepositoryImpl.toDomain(voice));
+  /** 上游 observeVoices（Flow -> 一次性快照） */
+  async observeVoices(): Promise<ReadAloudVoice[]> {
+    return this.repository.observeVoices();
   }
 
-  /** 实体面 deleteVoice */
-  async deleteVoice(voice: ReadAloudVoiceEntity): Promise<void> {
-    await this.dao.deleteVoice(voice);
+  /** 上游 getVoices：直接经 dao 取行再映射 domain（与适配前同一取数路径） */
+  async getVoices(): Promise<ReadAloudVoice[]> {
+    const rows: ReadAloudVoiceEntity[] = await this.dao.getVoices();
+    return rows.map((row: ReadAloudVoiceEntity) => ReadAloudVoiceRepositoryImpl.toDomain(row));
+  }
+
+  /** 上游 getEnabledVoices */
+  async getEnabledVoices(): Promise<ReadAloudVoice[]> {
+    return this.repository.getEnabledVoices();
+  }
+
+  /** 上游 getVoice(id) */
+  async getVoice(id: string): Promise<ReadAloudVoice | null> {
+    return this.repository.getVoice(id);
+  }
+
+  /** 上游 upsertVoice：经 repository 主面走孤儿守卫（与上游同一份守卫语义） */
+  async upsertVoice(voice: ReadAloudVoice): Promise<void> {
+    await this.repository.upsertVoice(voice);
+  }
+
+  /** 上游 deleteVoice */
+  async deleteVoice(voice: ReadAloudVoice): Promise<void> {
+    await this.repository.deleteVoice(voice);
+  }
+
+  /** 上游 observeBindings */
+  async observeBindings(bookUrl: string): Promise<BookVoiceBinding[]> {
+    return this.repository.observeBindings(bookUrl);
+  }
+
+  /** 上游 getBindings(bookUrl) */
+  async getBindings(bookUrl: string): Promise<BookVoiceBinding[]> {
+    return this.repository.getBindings(bookUrl);
+  }
+
+  /** 上游 getBinding(bookUrl, subjectType, subjectId) */
+  async getBinding(bookUrl: string, subjectType: string, subjectId: string): Promise<BookVoiceBinding | null> {
+    return this.repository.getBinding(bookUrl, subjectType, subjectId);
+  }
+
+  /** 上游 upsertBinding */
+  async upsertBinding(binding: BookVoiceBinding): Promise<void> {
+    await this.repository.upsertBinding(binding);
+  }
+
+  /** 上游 deleteBinding */
+  async deleteBinding(binding: BookVoiceBinding): Promise<void> {
+    await this.repository.deleteBinding(binding);
   }
 }

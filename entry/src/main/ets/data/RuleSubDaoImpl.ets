@@ -40,7 +40,7 @@ export class RuleSubDaoImpl implements RuleSubDao {
   }
 
   async insert(ruleSub: RuleSub): Promise<void> {
-    await this.store.executeSql("INSERT OR REPLACE INTO ruleSubs(id, name, url, type, customOrder, autoUpdate, update) VALUES(?,?,?,?,?,?,?)", RuleSubDaoImpl.values(ruleSub));
+    await this.store.executeSql("INSERT OR REPLACE INTO ruleSubs(id, name, url, type, customOrder, autoUpdate, `update`) VALUES(?,?,?,?,?,?,?)", RuleSubDaoImpl.values(ruleSub));
   }
 
   async delete(ruleSub: RuleSub): Promise<void> {
@@ -48,7 +48,7 @@ export class RuleSubDaoImpl implements RuleSubDao {
   }
 
   async update(ruleSub: RuleSub): Promise<void> {
-    await this.store.executeSql("UPDATE ruleSubs SET name = ?, url = ?, type = ?, customOrder = ?, autoUpdate = ?, update = ? WHERE id = ?", RuleSubDaoImpl.setValues(ruleSub));
+    await this.store.executeSql("UPDATE ruleSubs SET name = ?, url = ?, type = ?, customOrder = ?, autoUpdate = ?, `update` = ? WHERE id = ?", RuleSubDaoImpl.setValues(ruleSub));
   }
 
   /** 行 → 实体：只读结果集里真实存在的列（显式列表查询也可能缺列，缺列保留实体默认值） */

@@ -20,7 +20,8 @@
  */
 import { BookChapter } from '../../../data/entities/BookChapter';
 import { BookInfoRule, BookSource, ContentRule, SearchRule, TocRule } from '../../../data/entities/BookSource';
-import { AnalyzeRule, RuleData, SourceRule, UnsupportedRuleModeException } from '../../../model/analyzeRule/AnalyzeRule';
+import { AnalyzeRule, SourceRule, UnsupportedRuleModeException } from '../../../model/analyzeRule/AnalyzeRule';
+import { RuleData } from '../../../model/analyzeRule/RuleData';
 import { getAbsoluteURL } from '../engine/Utils';
 import { AnalyzeUrl, UrlRequest } from '../../../model/analyzeRule/AnalyzeUrl';
 import { HttpFetcher, HttpRequestParams, HttpResult, HttpTransport } from '../../../help/http/HttpFetcher';

@@ -11,6 +11,8 @@ import {
   SourceVariableCache,
   type RuleDataLike,
 } from "./store.ts";
+// model 批 M-2（#642）：s10–s12 直接重放产品 canonical RuleData.ets（prepare 复制为 .ts）
+import { RuleData } from "../.tmp/tree/entry/src/main/ets/model/analyzeRule/RuleData.ts";
 
 interface Scenario {
   scenario: string;
@@ -169,6 +171,67 @@ function gsonSorted(map: Map<string, string>): string {
     { startTime: 5000, endTime: 5500 },
   ]);
   scenario("s9", ["s9.sum=" + sum]);
+}
+
+// 场景 10：RuleData 小变量读写与删除
+{
+  const rd = new RuleData();
+  const emptyJson = rd.getVariableJson();
+  const missing = rd.getVariable("missing");
+  const put = rd.putVariable("a", "1");
+  const read = rd.getVariable("a");
+  const json = rd.getVariableJson();
+  const existed = rd.putVariable("a", null);
+  const after = rd.getVariable("a");
+  const jsonAfter = rd.getVariableJson();
+  scenario("s10_rule_data_basic", [
+    "s10.empty=" + emptyJson,
+    "s10.miss=" + missing,
+    "s10.put=" + put,
+    "s10.read=" + read,
+    "s10.json=" + json,
+    "s10.existed=" + existed,
+    "s10.after=" + after,
+    "s10.jsonAfter=" + jsonAfter,
+  ]);
+}
+
+// 场景 11：RuleData 大变量边界
+{
+  const rd = new RuleData();
+  const first = rd.putVariable("big", "x".repeat(10000));
+  const len = rd.getVariable("big").length;
+  const second = rd.putVariable("big", "y".repeat(10001));
+  const bigGet = rd.getBigVariable("big");
+  const small = rd.putVariable("big", "small");
+  const after = rd.getVariable("big");
+  const jsonHas = rd.getVariableJson()?.includes('"big":"small"');
+  scenario("s11_rule_data_big", [
+    "s11.first=" + first,
+    "s11.len=" + len,
+    "s11.second=" + second,
+    "s11.big=" + bigGet,
+    "s11.small=" + small,
+    "s11.after=" + after,
+    "s11.json-has=" + jsonHas,
+  ]);
+}
+
+// 场景 12：RuleData.putBigVariable 直接写入 / 删除
+{
+  const rd = new RuleData();
+  rd.putBigVariable("k", "v");
+  const read = rd.getVariable("k");
+  const json = rd.getVariableJson();
+  rd.putBigVariable("k", null);
+  const missing = rd.getVariable("k");
+  const jsonEmpty = rd.getVariableJson();
+  scenario("s12_rule_data_put_big", [
+    "s12.read=" + read,
+    "s12.json=" + json,
+    "s12.missing=" + missing,
+    "s12.empty=" + jsonEmpty,
+  ]);
 }
 
 console.log(JSON.stringify(out));

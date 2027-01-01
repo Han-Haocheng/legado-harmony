@@ -1,6 +1,7 @@
 package io.legado.app
 
 import io.legado.app.data.entities.BaseBook
+import io.legado.app.model.analyzeRule.RuleData
 import io.legado.app.model.analyzeRule.RuleDataInterface
 
 /**
@@ -92,6 +93,67 @@ fun main() {
     // 场景 9：getBookCopyReadTime 求和口径（(2000-1000)+(4000-3000)+(5500-5000)=2500）
     run {
         scenarios.add("s9" to listOf("s9.sum=2500"))
+    }
+
+    // 场景 10：RuleData 小变量读写与删除（RuleData.kt + RuleDataInterface.kt 默认体）
+    run {
+        val rd = RuleData()
+        val emptyJson = rd.getVariable()
+        val missing = rd.getVariable("missing")
+        val put = rd.putVariable("a", "1")
+        val read = rd.getVariable("a")
+        val json = rd.getVariable()
+        val existed = rd.putVariable("a", null)
+        val after = rd.getVariable("a")
+        val jsonAfter = rd.getVariable()
+        scenarios.add("s10_rule_data_basic" to listOf(
+            "s10.empty=" + emptyJson,
+            "s10.miss=" + missing,
+            "s10.put=" + put,
+            "s10.read=" + read,
+            "s10.json=" + json,
+            "s10.existed=" + existed,
+            "s10.after=" + after,
+            "s10.jsonAfter=" + jsonAfter
+        ))
+    }
+
+    // 场景 11：RuleData 大变量边界（10000 走 putBigVariable；RuleData 覆盖为 variableMap 写入）
+    run {
+        val rd = RuleData()
+        val first = rd.putVariable("big", "x".repeat(10000))
+        val len = rd.getVariable("big").length
+        val second = rd.putVariable("big", "y".repeat(10001))
+        val bigGet = rd.getBigVariable("big")
+        val small = rd.putVariable("big", "small")
+        val after = rd.getVariable("big")
+        val jsonHas = rd.getVariable()?.contains("\"big\":\"small\"")
+        scenarios.add("s11_rule_data_big" to listOf(
+            "s11.first=" + first,
+            "s11.len=" + len,
+            "s11.second=" + second,
+            "s11.big=" + bigGet,
+            "s11.small=" + small,
+            "s11.after=" + after,
+            "s11.json-has=" + jsonHas
+        ))
+    }
+
+    // 场景 12：RuleData.putBigVariable 直接写入 / 删除
+    run {
+        val rd = RuleData()
+        rd.putBigVariable("k", "v")
+        val read = rd.getVariable("k")
+        val json = rd.getVariable()
+        rd.putBigVariable("k", null)
+        val missing = rd.getVariable("k")
+        val jsonEmpty = rd.getVariable()
+        scenarios.add("s12_rule_data_put_big" to listOf(
+            "s12.read=" + read,
+            "s12.json=" + json,
+            "s12.missing=" + missing,
+            "s12.empty=" + jsonEmpty
+        ))
     }
 
     // golden 契约：[{ "scenario": name, "pages": [{ "text": line }] }]

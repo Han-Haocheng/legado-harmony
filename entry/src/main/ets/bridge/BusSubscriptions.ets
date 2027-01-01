@@ -3,9 +3,14 @@
  *
  * 单流：ArkTS 只挂一个 EventSink，所有 topic 共用；Dart 侧按 payload.topic 分流。
  * topic 复用现有 AppEventBus 的 14 类事件常量（含 sourceChanged），不新造 AppEventBus 事件名；
- * 另加一个 **bridge 原生 topic** `reader.progress`（issue #537）：payload 由桥自己组装（不走 AppEventBus 的 payload 联合类型），
- * 因此不需要改 utils/AppEventBus.ets。
+ * 另有 3 个 **bridge 原生 topic**：`reader.progress`（issue #537）、`debug.event` / `search.progress`（issue #571 批 4a）——
+ * payload 由桥自己组装（不走 AppEventBus 的 payload 联合类型），因此不需要改 utils/AppEventBus.ets。
  * 订阅走 RPC（bus.subscribe / bus.unsubscribe），退订按 topic 粒度；sink 取消时全部退订。
+ *
+ * 事件帧向后兼容扩展（issue #571 批 4a）：bridge 原生 topic 的帧在 `{topic, seq, payload}` 之上恒带
+ * `done:boolean` / `error:string|null`（publishTopic 的 done/error 缺省 false/null）；AppEventBus 产生的旧帧
+ * 仍只有三字段，Dart 侧 BusEvent 对缺省帧按 done=false / error=null 解析。
+ * 终帧语义：整 run 结束（含失败/被停止/被替换）发 done=true，失败时 error 填可读串（不替代 RPC err 信封）。
  */
 
 import { EventSink } from '@ohos/flutter_ohos';
@@ -26,6 +31,10 @@ const TAG: string = 'LegadoBus';
 
 /** bridge 原生 topic（payload 由桥组装，不经 AppEventBus 联合类型）：阅读进度上行后的下行广播（issue #537） */
 export const READER_PROGRESS_TOPIC: string = 'reader.progress';
+/** bridge 原生 topic：书源调试会话事件流（issue #571 批 4a；payload {sessionId, kind, payload:{message,timestamp,elapsedMillis}}） */
+export const DEBUG_EVENT_TOPIC: string = 'debug.event';
+/** bridge 原生 topic：多源搜索逐源完成 + 终帧（issue #571 批 4a；payload 带 runId 区分并发 run） */
+export const SEARCH_PROGRESS_TOPIC: string = 'search.progress';
 
 const BUS_TOPICS: string[] = [
   APP_EVENT_SOURCE_CHANGED,
@@ -42,7 +51,9 @@ const BUS_TOPICS: string[] = [
   APP_EVENT_AUDIO_SIZE,
   APP_EVENT_AUDIO_SPEED,
   APP_EVENT_NOTIFY_MAIN,
-  READER_PROGRESS_TOPIC
+  READER_PROGRESS_TOPIC,
+  DEBUG_EVENT_TOPIC,
+  SEARCH_PROGRESS_TOPIC
 ];
 
 /** 上游 payload 类 -> 信封 Map 的逐类投影（topic 恒在，字段名与上游 payload 同名） */
@@ -182,24 +193,29 @@ export class BusSubscriptions {
 
   /** bridge 原生 topic 集合：订阅只登记，不挂 AppEventBus（下行由 publishTopic 直接推） */
   private static isBridgeNativeTopic(topic: string): boolean {
-    return topic === READER_PROGRESS_TOPIC;
+    return topic === READER_PROGRESS_TOPIC || topic === DEBUG_EVENT_TOPIC
+      || topic === SEARCH_PROGRESS_TOPIC;
   }
 
   /**
-   * bridge 原生 topic 的下行投递（issue #537）：与 publish() 同一帧形状 {topic, seq, payload}，
-   * 但 payload 由调用方组装，不经过 AppEventBus 的 payloadOf 联合类型。
+   * bridge 原生 topic 的下行投递（issue #537；批 4a 扩容）：帧 = {topic, seq, payload, done, error}，
+   * payload 由调用方组装，不经过 AppEventBus 的 payloadOf 联合类型。
+   * done / error 缺省 false / null；整 run 结束发 done=true（失败时 error 填可读串）。
    * 返回 false = 当前没有 EventSink（丢弃，B0 无重放语义，与 publish() 一致）。
    */
-  static publishTopic(topic: string, payload: BusMap): boolean {
+  static publishTopic(topic: string, payload: BusMap, done: boolean = false,
+    error: string | null = null): boolean {
     const sink: EventSink | null = BusSubscriptions.sink;
     if (sink === null) {
       return false;
     }
-    const frame: BusMap = new Map<string, Object>();
+    const frame: BusMap = new Map<string, Object | null>();
     BusSubscriptions.seq = BusSubscriptions.seq + 1;
     frame.set('topic', topic);
     frame.set('seq', BusSubscriptions.seq);
     frame.set('payload', payload);
+    frame.set('done', done);
+    frame.set('error', error);
     sink.success(frame as Object);
     return true;
   }

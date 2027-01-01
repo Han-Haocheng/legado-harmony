@@ -1,9 +1,10 @@
 {
   "schemaVersion": 1,
   "id": "reader-session",
-  "title": "阅读会话桥接（S 档切片：会话事件流 / 快照投影契约）",
+  "title": "model 批 M-4：阅读会话桥接（ReaderSession；上游 Kotlin 真身 golden + 产品 .ets 重放）",
   "lang": "jvm",
   "mode": "stages",
+  "layer": "model",
   "upstream": {
     "paths": [
       "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/model/ReaderSession.kt",
@@ -11,7 +12,7 @@
     ],
     "license": "GPL-3.0",
     "inRepo": false,
-    "note": "上游源码不入库；闭包由 prepare.mjs 依据 ${refs}/b2/reader-session/closure-min（extract-closure --entry app/src/main/java/io/legado/app/model/ReaderSession.kt）"
+    "note": "上游 pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd（HapeLee/legado-with-MD3）。闭包 = ReaderSession.kt + BookProgress.kt（prepare.mjs 从 pin commit git blob 就位）；边界 stub（ReadBook / LegacyReaderSnapshot / Book / kotlinx.coroutines.flow）只经 manual-extractions 内联注入，闭包自身干净。旧案 11 场景/13 项全保留，转写主体从 case 内 TS 改为产品 .ets 真身重放。"
   },
   "external": {
     "refsEnv": "ARKTS_PORT_CASE_REFS",
@@ -24,10 +25,10 @@
   "stages": [
     {
       "name": "prepare",
-      "title": "harness 就位（闭包保持干净）",
+      "title": "产品 sha 钉 + 上游闭包（pin commit git blob）+ 产品 .ets→.ts 重放树",
       "argv": [
         "node",
-        "cases/reader-session/prepare.mjs",
+        "cases/reader-session/src/prepare.mjs",
         "--refs",
         "${refs}"
       ],
@@ -37,22 +38,12 @@
       }
     },
     {
-      "name": "golden",
-      "title": "golden 稳定（11 场景 / 13 项）",
+      "name": "replay",
+      "title": "重放 11 场景（13 项：快照投影、事件流、attach/detach、跳章/进度、当前书判定、空会话）",
       "argv": [
-        "apk2hap",
-        "gen-golden",
-        "--lang",
-        "jvm",
-        "--src",
-        "${refs}/b2/reader-session/closure-min",
-        "--main",
-        "${refs}/b2/reader-session/closure-min/Main.kt",
-        "--manual-extractions",
-        "cases/reader-session/manual-extractions.json",
-        "--out",
-        "out/case/reader-session/golden",
-        "--json"
+        "node",
+        "--experimental-strip-types",
+        "cases/reader-session/src/scenarios.ts"
       ],
       "optional": false,
       "expect": {
@@ -60,19 +51,8 @@
       }
     },
     {
-      "name": "replay",
-      "title": "重放 11 场景（13 项）",
-      "argv": [
-        "node",
-        "--experimental-strip-types",
-        "cases/reader-session/src/replay.ts"
-      ],
-      "stdoutFile": "out/case/reader-session/actual.json",
-      "optional": false
-    },
-    {
       "name": "fidelity",
-      "title": "保真 100%（13/13）",
+      "title": "保真 100%（13/13 项、11/11 场景）",
       "argv": [
         "apk2hap",
         "verify-fidelity",
@@ -87,30 +67,17 @@
         "exit": 0,
         "report": {
           "fidelityPct": 100,
+          "missingScenarios": 0,
           "sameItems": 13,
-          "totalItems": 13
+          "totalItems": 13,
+          "sameScenarios": 11
         }
       }
-    },
-    {
-      "name": "adapt",
-      "title": "适配残留 0",
-      "argv": [
-        "apk2hap",
-        "adapt-arkts",
-        "--src",
-        "cases/reader-session/src/store-only",
-        "--out",
-        "out/case/reader-session/ets",
-        "--ets",
-        "--report",
-        "out/case/reader-session/adapt-report.json",
-        "--fail-on-residual"
-      ],
-      "optional": false,
-      "expect": {
-        "exit": 0
-      }
     }
-  ]
+  ],
+  "expected": {
+    "scenarios": 11,
+    "items": 13,
+    "note": "判据：verdict=PASS、fidelityPct=100、missingScenarios=0、totalItems=13；11 场景 / 13 项。"
+  }
 }
