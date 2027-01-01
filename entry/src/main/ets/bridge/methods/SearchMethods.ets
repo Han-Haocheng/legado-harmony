@@ -43,6 +43,14 @@
  *   - `keyword` 去空白非空；`page` 缺省 1、必须为正整数；本方法不写搜索历史（历史由 `search.history.save` 管，同 Batch 3c 已有入口）。
  *   - `searchContent.run` 不做流式：现有 `BookSearchService.search` 管线静态单飞（逐章 await、上限 80 条），一次 RPC 返回最终数组，字段沿用 `SearchHit`；
  *     `keyword` 去空白非空、书不存在 fail-closed；不写搜索历史（同屏幕由 UI 调 saveHistory，Flutter 侧可走 `searchContent.history.save`）。
+ *
+ * ===== 批 4b 写路径 1 点（issue #571）=====
+ * | 方法 | 入参 | 出参 | canonical / 上游依据 |
+ * |---|---|---|---|
+ * | `search.book.addShelf` | `book:object`（SearchBook 投影：10 字段同 `search.progress.books`；`lastChapter` 缺失时回落 `latestChapterTitle` 兼容 `explore.books` 20 字段实体投影） | `object(bookUrl,added,status)`（status=added/exists） | `BookShelfAdd.add(book)`（`service/BookShelfAdd.ets`，与 `ui/book/search/BookSearchModel.ets#addToShelf` 共用同一 canonical：查重 `books.getBook` → 整实体构造 → `books.insert`）；上游 `ui/book/search/SearchViewModel.kt` onAddToShelf（本端只做查重+插入，同原注释）；doc 依据 `BookSearchModel.ets:602/:628` |
+ *
+ * 批 4b 口径：`book` 非 Map → `BUS_BAD_REQUEST`；`book.bookUrl` 缺失/非字符串/去空白为空、其它字段类型不符 → err 信封（fail-closed，不补脏数据）。
+ * 已在书架不报错：返回 `added:false, status:'exists'`（不新增行）；新增成功返回 `added:true, status:'added'` + 落库行 bookUrl。
  */
 import { AppModule } from '../../di/AppModule';
 import { Book } from '../../data/entities/Book';
@@ -54,7 +62,8 @@ import { SearchContentHistory } from '../../data/entities/SearchContentHistory';
 import { BookSearchScope, ScopeSourceItem } from '../../domain/model/BookSearchScope';
 import { SearchBook, SourceScheduler } from '../../service/source/schedule/SourceScheduler';
 import { BookSearchService, SearchHit } from '../../service/BookSearchService';
-import { BusMap, BusHandler, BusMethodSpec, BusOkFn, BusErrorFn, arktsCodeOf, errorMessageOf, paramBool, paramInt, paramString, paramStringArray } from '../BusSpec';
+import { BookShelfAdd, BookShelfAddResult } from '../../service/BookShelfAdd';
+import { asBusMap, BusMap, BusHandler, BusMethodSpec, BusOkFn, BusErrorFn, arktsCodeOf, errorMessageOf, paramBool, paramInt, paramString, paramStringArray } from '../BusSpec';
 import { pagePayload, pageQueryOf, pageSlice, PageQuery } from '../BusPage';
 import { BusSubscriptions, SEARCH_PROGRESS_TOPIC } from '../BusSubscriptions';
 
@@ -626,6 +635,68 @@ class ContentHistoryDeleteHandler implements BusHandler {
   }
 }
 
+// ===== 批 4b：search.book.addShelf（整实体入库；canonical service/BookShelfAdd.ets）=====
+
+/** book 字段取字符串：缺省/null 取 ''；present 但非字符串 fail-closed */
+function shelfBookTextOf(entry: BusMap, key: string): string {
+  const raw: Object | null | undefined = entry.get(key);
+  if (raw === undefined || raw === null) {
+    return '';
+  }
+  if (typeof raw !== 'string') {
+    throw new Error('search.book.addShelf 字段 book.' + key + ' 需要字符串');
+  }
+  return raw as string;
+}
+
+/** book:object → SourceScheduler.SearchBook（lastChapter 缺失回落 latestChapterTitle，兼容两种 SearchBook 投影） */
+function searchBookFromParam(entry: BusMap): SearchBook {
+  const book: SearchBook = new SearchBook();
+  book.bookUrl = shelfBookTextOf(entry, 'bookUrl');
+  if (book.bookUrl.trim().length === 0) {
+    throw new Error('search.book.addShelf 需要非空 book.bookUrl');
+  }
+  book.origin = shelfBookTextOf(entry, 'origin');
+  book.originName = shelfBookTextOf(entry, 'originName');
+  book.name = shelfBookTextOf(entry, 'name');
+  book.author = shelfBookTextOf(entry, 'author');
+  book.kind = shelfBookTextOf(entry, 'kind');
+  book.intro = shelfBookTextOf(entry, 'intro');
+  book.coverUrl = shelfBookTextOf(entry, 'coverUrl');
+  book.wordCount = shelfBookTextOf(entry, 'wordCount');
+  const lastChapter: string = shelfBookTextOf(entry, 'lastChapter');
+  book.lastChapter = lastChapter.length > 0 ? lastChapter : shelfBookTextOf(entry, 'latestChapterTitle');
+  return book;
+}
+
+async function runSearchBookAddShelf(params: BusMap): Promise<BusMap> {
+  const entry: BusMap | null = asBusMap(params.get('book'));
+  if (entry === null) {
+    throw new Error('search.book.addShelf 需要 book 为 Map');
+  }
+  const book: SearchBook = searchBookFromParam(entry);
+  const result: BookShelfAddResult = await BookShelfAdd.add(book);
+  if (result.status === BookShelfAdd.STATUS_EMPTY_URL) {
+    throw new Error('search.book.addShelf 需要非空 book.bookUrl');
+  }
+  const payload: BusMap = new Map<string, Object | null>();
+  payload.set('bookUrl', result.bookUrl);
+  payload.set('added', result.status === BookShelfAdd.STATUS_ADDED);
+  payload.set('status', result.status);
+  return payload;
+}
+
+class SearchBookAddShelfHandler implements BusHandler {
+  invoke(params: BusMap, ok: BusOkFn, err: BusErrorFn): void {
+    if (asBusMap(params.get('book')) === null) {
+      err('BUS_BAD_REQUEST', 'search.book.addShelf 需要 book 为 Map', null);
+      return;
+    }
+    runSearchBookAddShelf(params).then((payload: BusMap): void => { ok(payload); })
+      .catch((error: Object): void => { err(arktsCodeOf(error), errorMessageOf(error), null); });
+  }
+}
+
 export function searchMethodSpecs(): BusMethodSpec[] {
   return [
     { name: 'search.history.list', params: 'limit:int?, cursor:string?', returns: 'object(items:SearchKeyword[],total,nextCursor)', handler: new SearchHistoryListHandler() },
@@ -637,6 +708,7 @@ export function searchMethodSpecs(): BusMethodSpec[] {
     { name: 'searchContent.history.save', params: 'bookUrl:string, keyword:string', returns: 'SearchContentHistory', handler: new ContentHistorySaveHandler() },
     { name: 'searchContent.history.delete', params: 'id:int?, bookUrl:string?, all:bool?', returns: 'object(removed)', handler: new ContentHistoryDeleteHandler() },
     { name: 'search.book.run', params: 'keyword:string, page:int?, scope:string[]?', returns: 'object(runId)', handler: new SearchBookRunHandler() },
+    { name: 'search.book.addShelf', params: 'book:object', returns: 'object(bookUrl,added,status)', handler: new SearchBookAddShelfHandler() },
     { name: 'searchContent.run', params: 'bookUrl:string, keyword:string', returns: 'SearchHit[]', handler: new SearchContentRunHandler() }
   ];
 }

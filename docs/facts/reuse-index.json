@@ -2345,6 +2345,23 @@
       ],
       "enforceTargetCmd": "",
       "note": "2027-01-02 issue #670 utils 批 U5 登记。同 PR 收口：help/webdav/WebDavUtils.ets 的 replaceReservedChar 实现删除为转发指针（normalizeFileName 已在 U4 #650 收口到 StringExtensions），help/AppWebDav.ets 改引 UrlUtil.replaceReservedChar（callers=1）；HEAD 走注入式 registerUrlHeadProvider，recordLog 走 registerUrlRecordLogProvider。"
+    },
+    {
+      "id": "apiReturnData",
+      "capability": "HTTP API 返回信封（isSuccess / errorMsg / data + setErrorMsg/setData 链式 setter）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/api/ReturnData.ets#ReturnData",
+      "mergeTarget": "entry/src/main/ets/api/ReturnData.ets#ReturnData",
+      "status": "migrating",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/api/ReturnData.kt（pin 2e2c63c3）；golden cases/data-d1-api s01（4 项）",
+      "deletePlan": "entry/src/main/ets/service/web/WebApi.ets:75 ApiResult 与 :251-265 okJson/failJson 改走 api/ReturnData.ets#ReturnData（service/web 不在 #682 写域，另开卡同 PR 删除 ApiResult）",
+      "aliases": [
+        "ReturnData",
+        "ApiResult",
+        "WebApi 返回信封"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 issue #682 data 层批 D1 登记：api/ReturnData.ets 为上游 1:1 真源（golden cases/data-d1-api）；service/web/WebApi.ets:75 的 ApiResult 是既有异名等价物，本 PR 写域不含 service/web，按迁移期登记，后续同 PR 删除 ApiResult 并把 okJson/failJson 改走 ReturnData。"
     }
   ],
   "exempt": [

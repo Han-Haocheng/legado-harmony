@@ -1,0 +1,185 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "com.google.gson",
+    "com.google.gson.stream",
+    "com.google.gson.reflect",
+    "com.google.gson.internal",
+    "androidx.annotation.Keep",
+    "android.text.TextUtils",
+    "org.jsoup.nodes",
+    "io.legado.app.data.appDb",
+    "io.legado.app.data.entities.ReplaceRule",
+    "io.legado.app.data.entities.BookSource",
+    "io.legado.app.data.entities.RssSource",
+    "io.legado.app.help.source.SourceHelp",
+    "io.legado.app.feature.reader.core.source.ReaderChapterSource",
+    "io.legado.app.utils.GSON",
+    "io.legado.app.utils.fromJsonObject",
+    "io.legado.app.utils.fromJsonArray",
+    "io.legado.app.utils.replace",
+    "io.legado.app.utils.stackTraceStr"
+  ],
+  "stubs": [
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/Gson.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/Gson.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/GsonBuilder.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/GsonBuilder.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonArray.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonArray.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonCodec.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonCodec.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonDeserializationContext.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonDeserializationContext.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonDeserializer.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonDeserializer.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonElement.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonElement.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonIOException.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonIOException.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonNull.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonNull.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonObject.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonObject.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonParseException.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonParseException.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonParser.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonParser.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonPrimitive.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonPrimitive.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonSerializationContext.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonSerializationContext.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonSerializer.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonSerializer.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonSyntaxException.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonSyntaxException.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/SerializedName.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/SerializedName.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/Strictness.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/Strictness.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/ToNumberPolicy.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/ToNumberPolicy.java"
+    },
+    {
+      "symbol": "com.google.gson.gson",
+      "path": "stubs-gson/com/google/gson/stream/JsonWriter.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/stream/JsonWriter.java"
+    },
+    {
+      "symbol": "com.google.gson.gson",
+      "path": "stubs-gson/com/google/gson/reflect/TypeToken.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/reflect/TypeToken.java"
+    },
+    {
+      "symbol": "com.google.gson.gson",
+      "path": "stubs-gson/com/google/gson/reflect/TypeTokens.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/reflect/TypeTokens.java"
+    },
+    {
+      "symbol": "com.google.gson.gson",
+      "path": "stubs-gson/com/google/gson/internal/LinkedTreeMap.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/internal/LinkedTreeMap.java"
+    },
+    {
+      "symbol": "com.google.gson.gson",
+      "path": "stubs-gson/com/google/gson/internal/LazilyParsedNumber.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/internal/LazilyParsedNumber.java"
+    },
+    {
+      "symbol": "androidx.annotation.Keep",
+      "path": "stubs/Keep.kt",
+      "content": "package androidx.annotation\n\n@Retention(AnnotationRetention.SOURCE)\nannotation class Keep\n"
+    },
+    {
+      "symbol": "android.text.TextUtils",
+      "path": "stubs/TextUtils.kt",
+      "content": "package android.text\n\nobject TextUtils {\n    @JvmStatic\n    fun isEmpty(str: CharSequence?): Boolean = str == null || str.length == 0\n}\n"
+    },
+    {
+      "symbol": "org.jsoup.nodes.TextNode",
+      "path": "stubs/Nodes.kt",
+      "content": "package org.jsoup.nodes\n\n/** 边界替身：jsoup 1.16.2 TextNode.outerHtml() / Element(\"img\").attr(...).outerHtml()。 */\nclass TextNode(private val value: String) {\n    fun outerHtml(): String = escapeEntities(value, false, true, false, false)\n}\n\nclass Element(private val tag: String) {\n    private val attributes = LinkedHashMap<String, String>()\n\n    fun attr(name: String, value: String): Element {\n        attributes[name] = value\n        return this\n    }\n\n    fun outerHtml(): String {\n        val sb = StringBuilder(\"<\").append(tag)\n        for ((key, value) in attributes) {\n            sb.append(' ').append(key).append(\"=\\\"\").append(escapeEntities(value, true, false, false, false)).append('\"')\n        }\n        sb.append('>')\n        return sb.toString()\n    }\n}\n\nprivate fun isWhitespaceCp(cp: Int): Boolean = cp == 32 || cp == 9 || cp == 10 || cp == 12 || cp == 13\n\nprivate fun escapeEntities(str: String, inAttribute: Boolean, normaliseWhite: Boolean, stripLeadingWhite: Boolean, trimTrailing: Boolean): String {\n    val out = StringBuilder()\n    var lastWasWhite = false\n    var reachedNonWhite = false\n    var skipped = false\n    val len = str.length\n    var i = 0\n    while (i < len) {\n        val c = str.codePointAt(i)\n        val width = if (c > 0xffff) 2 else 1\n        if (normaliseWhite) {\n            if (isWhitespaceCp(c)) {\n                if (stripLeadingWhite && !reachedNonWhite) { i += width; continue }\n                if (lastWasWhite) { i += width; continue }\n                if (trimTrailing) { skipped = true; i += width; continue }\n                out.append(' ')\n                lastWasWhite = true\n                i += width\n                continue\n            }\n            lastWasWhite = false\n            reachedNonWhite = true\n            if (skipped) { out.append(' '); skipped = false }\n        }\n        when {\n            c == 38 -> out.append(\"&amp;\")\n            c == 160 -> out.append(\"&nbsp;\")\n            c == 60 -> out.append(if (inAttribute) \"<\" else \"&lt;\")\n            c == 62 -> out.append(if (inAttribute) \">\" else \"&gt;\")\n            c == 34 -> out.append(if (inAttribute) \"&quot;\" else \"\\\"\")\n            c == 9 || c == 10 || c == 13 -> out.appendCodePoint(c)\n            c < 0x20 -> out.append(\"&#\").append(c).append(';')\n            else -> out.appendCodePoint(c)\n        }\n        i += width\n    }\n    return out.toString()\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.data.entities.ReplaceRule",
+      "path": "stubs/Entities.kt",
+      "content": "package io.legado.app.data.entities\n\nclass ReplaceRule(\n    var id: Long = 0,\n    var name: String = \"\",\n    var group: String? = null,\n    var pattern: String = \"\",\n    var replacement: String = \"\",\n    var scope: String? = null,\n    var scopeTitle: Boolean = false,\n    var scopeContent: Boolean = true,\n    var excludeScope: String? = null,\n    var isEnabled: Boolean = true,\n    var isRegex: Boolean = true,\n    var timeoutMillisecond: Long = 3000L,\n    var order: Int = Int.MIN_VALUE,\n) {\n    fun getValidTimeoutMillisecond(): Long = if (timeoutMillisecond <= 0) 3000L else timeoutMillisecond\n}\n\nclass BookSource(\n    var bookSourceUrl: String = \"\",\n    var bookSourceName: String = \"\",\n    var bookSourceGroup: String? = null,\n    var bookSourceType: Int = 0,\n    var customOrder: Int = 0,\n    var enabled: Boolean = true,\n    var enabledExplore: Boolean = true,\n)\n\nclass RssSource(\n    var sourceUrl: String = \"\",\n    var sourceName: String = \"\",\n    var sourceGroup: String? = null,\n    var enabled: Boolean = true,\n    var customOrder: Int = 0,\n)\n"
+    },
+    {
+      "symbol": "io.legado.app.data.appDb",
+      "path": "stubs/AppDb.kt",
+      "content": "package io.legado.app.data\n\nimport io.legado.app.data.entities.BookSource\nimport io.legado.app.data.entities.ReplaceRule\nimport io.legado.app.data.entities.RssSource\n\nclass FakeReplaceRuleDao {\n    val rows = ArrayList<ReplaceRule>()\n    val all: List<ReplaceRule> get() = rows.sortedBy { it.order }\n    val maxOrder: Int\n        get() {\n            var max: Int? = null\n            for (row in rows) if (max == null || row.order > max) max = row.order\n            return max ?: 0\n        }\n    fun insert(vararg replaceRule: ReplaceRule) {\n        replaceRule.forEach { rule ->\n            rows.removeAll { it.id == rule.id }\n            rows.add(rule)\n        }\n    }\n    fun delete(vararg replaceRule: ReplaceRule) {\n        replaceRule.forEach { rule -> rows.removeAll { it.id == rule.id } }\n    }\n}\n\nclass FakeBookSourceDao {\n    val rows = ArrayList<BookSource>()\n    val all: List<BookSource> get() = rows.sortedBy { it.customOrder }\n    fun getBookSource(key: String): BookSource? = rows.firstOrNull { it.bookSourceUrl == key }\n    fun insert(vararg bookSource: BookSource) {\n        bookSource.forEach { source ->\n            rows.removeAll { it.bookSourceUrl == source.bookSourceUrl }\n            rows.add(source)\n        }\n    }\n    fun delete(key: String) { rows.removeAll { it.bookSourceUrl == key } }\n}\n\nclass FakeRssSourceDao {\n    val rows = ArrayList<RssSource>()\n    val all: List<RssSource> get() = rows.sortedBy { it.customOrder }\n    fun getByKey(key: String): RssSource? = rows.firstOrNull { it.sourceUrl == key }\n    fun insert(vararg rssSource: RssSource) {\n        rssSource.forEach { source ->\n            rows.removeAll { it.sourceUrl == source.sourceUrl }\n            rows.add(source)\n        }\n    }\n    fun delete(key: String) { rows.removeAll { it.sourceUrl == key } }\n}\n\nclass FakeCacheDao {\n    val deletedKeys = ArrayList<String>()\n    var clearCount: Int = 0\n    fun deleteSourceVariables(key: String) { deletedKeys.add(key) }\n}\n\nobject appDb {\n    val replaceRuleDao = FakeReplaceRuleDao()\n    val bookSourceDao = FakeBookSourceDao()\n    val rssSourceDao = FakeRssSourceDao()\n    val cacheDao = FakeCacheDao()\n\n    fun resetAll() {\n        replaceRuleDao.rows.clear()\n        bookSourceDao.rows.clear()\n        rssSourceDao.rows.clear()\n        cacheDao.deletedKeys.clear()\n        cacheDao.clearCount = 0\n    }\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.help.source.SourceHelp",
+      "path": "stubs/SourceHelp.kt",
+      "content": "package io.legado.app.help.source\n\nimport io.legado.app.data.appDb\nimport io.legado.app.data.entities.BookSource\nimport io.legado.app.data.entities.RssSource\n\n/** 边界替身：SourceHelp.deleteBookSources / deleteRssSources（删源 + 变量缓存 + 清缓存计数）。 */\nobject SourceHelp {\n    fun deleteBookSources(sources: List<BookSource>) {\n        sources.forEach {\n            appDb.bookSourceDao.delete(it.bookSourceUrl)\n            appDb.cacheDao.deleteSourceVariables(it.bookSourceUrl)\n        }\n        appDb.cacheDao.clearCount++\n    }\n\n    fun deleteRssSources(sources: List<RssSource>) {\n        sources.forEach {\n            appDb.rssSourceDao.delete(it.sourceUrl)\n            appDb.cacheDao.deleteSourceVariables(it.sourceUrl)\n        }\n        appDb.cacheDao.clearCount++\n    }\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.feature.reader.core.source.ReaderChapterSource",
+      "path": "stubs/ReaderChapterSource.kt",
+      "content": "package io.legado.app.feature.reader.core.source\n\nsealed interface ReaderChapterInlineSource {\n    data class Text(val value: String) : ReaderChapterInlineSource\n    data class Image(val source: String) : ReaderChapterInlineSource\n}\n\nsealed interface ReaderChapterSourceBlock {\n    val chapterPosition: Int\n    data class Text(val value: String, override val chapterPosition: Int, val isTitle: Boolean = false) : ReaderChapterSourceBlock\n    data class Html(val value: String, override val chapterPosition: Int) : ReaderChapterSourceBlock\n    data class Paragraph(val items: List<ReaderChapterInlineSource>, override val chapterPosition: Int) : ReaderChapterSourceBlock\n    data class Image(val source: String, override val chapterPosition: Int) : ReaderChapterSourceBlock\n    data class PageBreak(override val chapterPosition: Int) : ReaderChapterSourceBlock\n}\n\ndata class ReaderSourceParagraph(val ordinal: Int, val start: Int, val endExclusive: Int)\n\ndata class ReaderChapterSource(\n    val chapterIndex: Int,\n    val title: String,\n    val blocks: List<ReaderChapterSourceBlock>,\n    val characterCount: Int,\n    val semanticContent: String = \"\",\n    val paragraphs: List<ReaderSourceParagraph> = emptyList(),\n    val anchorPositions: Map<String, Int> = emptyMap(),\n)\n"
+    },
+    {
+      "symbol": "io.legado.app.utils.GSON",
+      "path": "stubs/GsonExtensions.kt",
+      "content": "package io.legado.app.utils\n\nimport com.google.gson.Gson\nimport com.google.gson.GsonBuilder\nimport com.google.gson.JsonSyntaxException\nimport com.google.gson.ToNumberPolicy\nimport com.google.gson.reflect.TypeToken\nimport java.lang.reflect.Type\n\nval INITIAL_GSON: Gson = GsonBuilder()\n    .setObjectToNumberStrategy(ToNumberPolicy.LONG_OR_DOUBLE)\n    .disableHtmlEscaping()\n    .setPrettyPrinting()\n    .create()\n\nval GSON: Gson = INITIAL_GSON\n\ninline fun <reified T> genericType(): Type = object : TypeToken<T>() {}.type\n\ninline fun <reified T> Gson.fromJsonObject(json: String?): Result<T> {\n    return kotlin.runCatching {\n        if (json == null) throw JsonSyntaxException(\"解析字符串为空\")\n        fromJson(json, genericType<T>()) as T\n    }\n}\n\ninline fun <reified T> Gson.fromJsonArray(json: String?): Result<List<T>> {\n    return kotlin.runCatching {\n        if (json == null) throw JsonSyntaxException(\"解析字符串为空\")\n        val type = TypeToken.getParameterized(List::class.java, T::class.java).type\n        val list = fromJson(json, type) as List<T?>\n        @Suppress(\"UNCHECKED_CAST\")\n        list.filterNotNull() as List<T>\n    }\n}\n\n/** 边界替身：上游 RegexExtensions 的带超时正则替换（本案只覆盖非 @js: 路径）。 */\nfun String.replace(regex: Regex, replacement: String, timeout: Long): String = regex.replace(this, replacement)\n\nval Throwable.stackTraceStr: String\n    get() = this.stackTraceToString()\n"
+    }
+  ]
+}
