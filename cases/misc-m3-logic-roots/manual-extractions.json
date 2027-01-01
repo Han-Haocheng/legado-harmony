@@ -1,0 +1,151 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "android.annotation.SuppressLint",
+    "androidx.annotation.Keep",
+    "android.content.BroadcastReceiver",
+    "android.content.Context",
+    "android.content.ContentResolver",
+    "android.content.Intent",
+    "android.content.IntentFilter",
+    "android.content.pm.PackageInfo",
+    "android.content.pm.PackageManager",
+    "android.content.pm.Signature",
+    "android.net.ConnectivityManager",
+    "android.net.Network",
+    "android.os.BatteryManager",
+    "android.os.Build",
+    "android.provider.Settings",
+    "io.legado.app.BuildConfig",
+    "io.legado.app.R",
+    "io.legado.app.help.crypto.digest",
+    "io.legado.app.help.crypto.toHexString",
+    "io.legado.app.help.update.AppVariant",
+    "io.legado.app.utils.postEvent",
+    "org.apache.commons.lang3.time.FastDateFormat",
+    "splitties.init.appCtx",
+    "splitties.systemservices.connectivityManager"
+  ],
+  "stubs": [
+    {
+      "symbol": "android.annotation.SuppressLint",
+      "path": "stubs/android/annotation/SuppressLint.java",
+      "stub": "stubs/android/annotation/SuppressLint.java"
+    },
+    {
+      "symbol": "androidx.annotation.Keep",
+      "path": "stubs/androidx/annotation/Keep.java",
+      "stub": "stubs/androidx/annotation/Keep.java"
+    },
+    {
+      "symbol": "android.content.BroadcastReceiver",
+      "path": "stubs/android/content/BroadcastReceiver.java",
+      "stub": "stubs/android/content/BroadcastReceiver.java"
+    },
+    {
+      "symbol": "android.content.Context",
+      "path": "stubs/android/content/Context.java",
+      "stub": "stubs/android/content/Context.java"
+    },
+    {
+      "symbol": "android.content.ContentResolver",
+      "path": "stubs/android/content/ContentResolver.java",
+      "stub": "stubs/android/content/ContentResolver.java"
+    },
+    {
+      "symbol": "android.content.Intent",
+      "path": "stubs/android/content/Intent.java",
+      "stub": "stubs/android/content/Intent.java"
+    },
+    {
+      "symbol": "android.content.IntentFilter",
+      "path": "stubs/android/content/IntentFilter.java",
+      "stub": "stubs/android/content/IntentFilter.java"
+    },
+    {
+      "symbol": "android.content.pm.PackageInfo",
+      "path": "stubs/android/content/pm/PackageInfo.java",
+      "stub": "stubs/android/content/pm/PackageInfo.java"
+    },
+    {
+      "symbol": "android.content.pm.PackageManager",
+      "path": "stubs/android/content/pm/PackageManager.java",
+      "stub": "stubs/android/content/pm/PackageManager.java"
+    },
+    {
+      "symbol": "android.content.pm.Signature",
+      "path": "stubs/android/content/pm/Signature.java",
+      "stub": "stubs/android/content/pm/Signature.java"
+    },
+    {
+      "symbol": "android.net.ConnectivityManager",
+      "path": "stubs/android/net/ConnectivityManager.java",
+      "stub": "stubs/android/net/ConnectivityManager.java"
+    },
+    {
+      "symbol": "android.net.Network",
+      "path": "stubs/android/net/Network.java",
+      "stub": "stubs/android/net/Network.java"
+    },
+    {
+      "symbol": "android.os.BatteryManager",
+      "path": "stubs/android/os/BatteryManager.java",
+      "stub": "stubs/android/os/BatteryManager.java"
+    },
+    {
+      "symbol": "android.os.Build",
+      "path": "stubs/android/os/Build.java",
+      "stub": "stubs/android/os/Build.java"
+    },
+    {
+      "symbol": "android.provider.Settings",
+      "path": "stubs/android/provider/Settings.java",
+      "stub": "stubs/android/provider/Settings.java"
+    },
+    {
+      "symbol": "io.legado.app.BuildConfig",
+      "path": "stubs/io/legado/app/BuildConfig.java",
+      "stub": "stubs/io/legado/app/BuildConfig.java"
+    },
+    {
+      "symbol": "io.legado.app.R",
+      "path": "stubs/io/legado/app/R.java",
+      "stub": "stubs/io/legado/app/R.java"
+    },
+    {
+      "symbol": "io.legado.app.help.crypto.digest",
+      "path": "stubs/io/legado/app/help/crypto/DigestStub.kt",
+      "stub": "stubs/io/legado/app/help/crypto/DigestStub.kt"
+    },
+    {
+      "symbol": "io.legado.app.help.crypto.toHexString",
+      "path": "stubs/io/legado/app/help/crypto/ToHexStringStub.kt",
+      "stub": "stubs/io/legado/app/help/crypto/ToHexStringStub.kt"
+    },
+    {
+      "symbol": "io.legado.app.help.update.AppVariant",
+      "path": "stubs/io/legado/app/help/update/AppVariantStub.kt",
+      "stub": "stubs/io/legado/app/help/update/AppVariantStub.kt"
+    },
+    {
+      "symbol": "io.legado.app.utils.postEvent",
+      "path": "stubs/io/legado/app/utils/EventBusExtensionsStub.kt",
+      "stub": "stubs/io/legado/app/utils/EventBusExtensionsStub.kt"
+    },
+    {
+      "symbol": "org.apache.commons.lang3.time.FastDateFormat",
+      "path": "stubs/org/apache/commons/lang3/time/FastDateFormat.java",
+      "stub": "stubs/org/apache/commons/lang3/time/FastDateFormat.java"
+    },
+    {
+      "symbol": "splitties.init.appCtx",
+      "path": "stubs/splitties/Init.kt",
+      "stub": "stubs/splitties/Init.kt"
+    },
+    {
+      "symbol": "splitties.systemservices.connectivityManager",
+      "path": "stubs/splitties/SystemServices.kt",
+      "stub": "stubs/splitties/SystemServices.kt"
+    }
+  ]
+}
