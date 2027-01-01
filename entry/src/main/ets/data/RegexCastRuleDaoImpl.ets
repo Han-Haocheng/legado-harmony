@@ -42,17 +42,17 @@ export class RegexCastRuleDaoImpl implements RegexCastRuleDao {
   }
 
   async insert(rule: RegexCastRule): Promise<number> {
-    return RegexCastRuleDaoImpl.execRowId(this.store, "INSERT OR REPLACE INTO regex_cast_rules(id, name, pattern, useRegex, poolKind, poolId, itemId, voiceEffect, groupId, enabled, order, scope, excludeScope, createdAt, updatedAt) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", RegexCastRuleDaoImpl.valuesRegexCastRule(rule));
+    return RegexCastRuleDaoImpl.execRowId(this.store, "INSERT OR REPLACE INTO regex_cast_rules(id, name, pattern, useRegex, poolKind, poolId, itemId, voiceEffect, groupId, enabled, `order`, scope, excludeScope, createdAt, updatedAt) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", RegexCastRuleDaoImpl.valuesRegexCastRule(rule));
   }
 
   async update(rule: RegexCastRule): Promise<void> {
-    await this.store.executeSql("UPDATE regex_cast_rules SET name = ?, pattern = ?, useRegex = ?, poolKind = ?, poolId = ?, itemId = ?, voiceEffect = ?, groupId = ?, enabled = ?, order = ?, scope = ?, excludeScope = ?, createdAt = ?, updatedAt = ? WHERE id = ?", RegexCastRuleDaoImpl.setValuesRegexCastRule(rule));
+    await this.store.executeSql("UPDATE regex_cast_rules SET name = ?, pattern = ?, useRegex = ?, poolKind = ?, poolId = ?, itemId = ?, voiceEffect = ?, groupId = ?, enabled = ?, `order` = ?, scope = ?, excludeScope = ?, createdAt = ?, updatedAt = ? WHERE id = ?", RegexCastRuleDaoImpl.setValuesRegexCastRule(rule));
   }
 
   async updateRules(rules: RegexCastRule[]): Promise<void> {
     // Room 对 @Update 的集合参数按行循环执行同一条 UPDATE；这里照此逐条绑定单行值。
     for (let i: number = 0; i < rules.length; i++) {
-      await this.store.executeSql("UPDATE regex_cast_rules SET name = ?, pattern = ?, useRegex = ?, poolKind = ?, poolId = ?, itemId = ?, voiceEffect = ?, groupId = ?, enabled = ?, order = ?, scope = ?, excludeScope = ?, createdAt = ?, updatedAt = ? WHERE id = ?", RegexCastRuleDaoImpl.setValuesRegexCastRule(rules[i]));
+      await this.store.executeSql("UPDATE regex_cast_rules SET name = ?, pattern = ?, useRegex = ?, poolKind = ?, poolId = ?, itemId = ?, voiceEffect = ?, groupId = ?, enabled = ?, `order` = ?, scope = ?, excludeScope = ?, createdAt = ?, updatedAt = ? WHERE id = ?", RegexCastRuleDaoImpl.setValuesRegexCastRule(rules[i]));
     }
   }
 
@@ -102,13 +102,13 @@ export class RegexCastRuleDaoImpl implements RegexCastRuleDao {
   }
 
   async insertGroup(group: RegexCastGroup): Promise<void> {
-    await this.store.executeSql("INSERT OR REPLACE INTO regex_cast_groups(id, name, parentId, order, enabled, createdAt, updatedAt) VALUES(?,?,?,?,?,?,?)", RegexCastRuleDaoImpl.valuesRegexCastGroup(group));
+    await this.store.executeSql("INSERT OR REPLACE INTO regex_cast_groups(id, name, parentId, `order`, enabled, createdAt, updatedAt) VALUES(?,?,?,?,?,?,?)", RegexCastRuleDaoImpl.valuesRegexCastGroup(group));
   }
 
   async updateGroups(groups: RegexCastGroup[]): Promise<void> {
     // Room 对 @Update 的集合参数按行循环执行同一条 UPDATE；这里照此逐条绑定单行值。
     for (let i: number = 0; i < groups.length; i++) {
-      await this.store.executeSql("UPDATE regex_cast_groups SET name = ?, parentId = ?, order = ?, enabled = ?, createdAt = ?, updatedAt = ? WHERE id = ?", RegexCastRuleDaoImpl.setValuesRegexCastGroup(groups[i]));
+      await this.store.executeSql("UPDATE regex_cast_groups SET name = ?, parentId = ?, `order` = ?, enabled = ?, createdAt = ?, updatedAt = ? WHERE id = ?", RegexCastRuleDaoImpl.setValuesRegexCastGroup(groups[i]));
     }
   }
 

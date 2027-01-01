@@ -8,10 +8,13 @@ import {
   ReadPeriod,
   ReadRecordDate,
   ReadRecordOverviewUiState,
-} from './ReadRecordModels';
+} from '../../../ui/book/readRecord/ReadRecordModels';
 
 /**
  * 阅读记录总览统计，逐行转写上游 domain/usecase/readRecord/GetReadRecordOverviewUseCase.kt（176 行）。
+ *
+ * 2027-01-02 issue #652 domain 批 4：原 ui/book/readRecord/ReadRecordOverviewUseCase.ets 归位到上游规范路径，
+ * 旧位置删除；ReadRecordModels.ets 留在 ui（上游同样把 ReadBookRanking/ReadPeriod/ReadRecordOverviewUiState 定义在 ui）。
  *
  * 口径与上游完全一致：
  *   - totalTime：「总」模式用 latestRecords 汇总（含没有每日详情的旧版遗留时长）；
