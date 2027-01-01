@@ -29,6 +29,7 @@ import 'pages/crash_report_page.dart';
 import 'pages/pending_page.dart';
 import 'pages/read_record_page.dart';
 import 'pages/reader_page.dart';
+import 'pages/rss_subscription_page.dart';
 import 'pages/settings_page.dart';
 import 'pages/shelf_page.dart';
 import 'pages/widget_gallery_page.dart';
@@ -103,6 +104,8 @@ class _LegadoFlutterAppState extends State<LegadoFlutterApp> {
         '/about': (BuildContext context) => const AboutPage(),
         // 零契约屏提前迁批：/about/crashReport 崩溃报告（errorText 路由参数直传，零 bus 依赖）。
         '/about/crashReport': (BuildContext context) => const CrashReportPage(),
+        // issue #527 规则订阅屏迁移（消费 rssRuleSub.list/save/delete，registry 99；MainNavKey.ets:110 ROUTE_RULE_SUB）。
+        '/rss/subscription': (BuildContext context) => const RssSubscriptionPage(),
       },
     );
   }
