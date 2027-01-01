@@ -54,6 +54,7 @@ export async function withTimeoutOrNullAsync<T>(delayMillis: number, block: () =
     if (e instanceof TimeoutCancellationException) {
       return null;
     }
-    throw e;
+    // arkts-limited-throw：catch 变量静态类型不是 Error，显式 as Error（对象不变、类型不丢）
+    throw e as Error;
   }
 }

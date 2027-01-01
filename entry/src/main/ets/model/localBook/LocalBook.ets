@@ -19,6 +19,7 @@ import {
   NoStackTraceException,
   Pair,
 } from "../../service/localBook/import/Models";
+import { fileIo } from "@kit.CoreFileKit";
 import { Book } from "../../data/entities/Book";
 import type { ExtractedFile } from "../../service/localBook/import/Models";
 import { BookType } from "../../constant/BookType";
@@ -33,6 +34,8 @@ import {
   upKind,
 } from "../../help/book/BookExtensions";
 import { BookHelp } from "../../help/book/BookHelp";
+import { md5Encode16 } from "../../utils/MD5Utils";
+import { LocalBookSource } from "./LocalBookSource";
 import { importInChunks } from "./ImportChunks";
 import { planLocalBookImportReuse } from "./LocalBookImportPlanner";
 import {
@@ -96,6 +99,69 @@ const COMIC_EXTENSIONS: string[] = ["jpg", "jpeg", "png", "webp", "gif", "avif",
 export class LocalBook {
   /** 批量导入的单块提交规模；同时约束块事务持锁时长与书表失效次数 */
   private static readonly IMPORT_COMMIT_CHUNK: number = 200;
+
+  // ── 平台替身（上游 LocalBook.kt / BookHelp.kt 的文件口；登记见 cases/model-m3-localbook/README.md）──
+  /** 封面根目录（context.cacheDir）；由 PdfBookParser/UmdBookParser.setCacheRoot 的收口口注入 */
+  private static cacheRoot: string = '';
+
+  /** 封面根目录注入点（原 PdfBookParser.setCacheRoot / UmdBookParser.setCacheRoot 的唯一落点） */
+  static setCacheRoot(dir: string): void {
+    LocalBook.cacheRoot = dir;
+  }
+
+  /**
+   * 上游 LocalBook.getBookInputStream(book)（LocalBook.kt:92-121）：
+   * 读本地书源文件。平台替身：InputStream -> 一次性读出的字节数组（本端 UmdReader.read 吃 number[]）。
+   * 文件不可读抛 Error（等价上游 FileNotFoundException）。
+   */
+  static getBookInputStream(book: Book): number[] {
+    const path: string = LocalBookSource.pathOf(book.bookUrl);
+    if (!fileIo.accessSync(path)) {
+      throw new Error(path + ' 文件不存在');
+    }
+    const size: number = fileIo.statSync(path).size;
+    if (size <= 0) {
+      return [];
+    }
+    const raw: ArrayBuffer = new ArrayBuffer(size);
+    const file = fileIo.openSync(path, fileIo.OpenMode.READ_ONLY);
+    let readLen: number = 0;
+    try {
+      readLen = fileIo.readSync(file.fd, raw, { offset: 0, length: size });
+    } finally {
+      fileIo.closeSync(file);
+    }
+    const view: Uint8Array = new Uint8Array(raw, 0, readLen);
+    const bytes: number[] = [];
+    for (let i = 0; i < readLen; i++) {
+      bytes.push(view[i]);
+    }
+    return bytes;
+  }
+
+  /**
+   * 上游 BookHelp.getBookPFD(book) 的平台替身：ParcelFileDescriptor -> 本地文件路径 string
+   * （本端 lib/mobi 的 MobiReader.readMobi(pfd: string) 直接用路径打开 PDBFile）。
+   */
+  static getBookPFD(book: Book): string | null {
+    const path: string = LocalBookSource.pathOf(book.bookUrl);
+    if (path.length === 0 || !fileIo.accessSync(path)) {
+      return null;
+    }
+    return path;
+  }
+
+  /**
+   * 上游 LocalBook.getCoverPath(book)（LocalBook.kt:233-243）：
+   * externalFiles/covers/<md5Encode16(bookUrl)>.jpg -> 本端 cacheRoot/covers/<md5Encode16(bookUrl)>.jpg
+   * （与既有 EPUB 封面落点同处，见 docs/known-deviations.md「PDF 封面回填」）。cacheRoot 未注入返回空串。
+   */
+  static getCoverPath(book: Book): string {
+    if (LocalBook.cacheRoot.length === 0) {
+      return '';
+    }
+    return LocalBook.cacheRoot + '/covers/' + md5Encode16(book.bookUrl) + '.jpg';
+  }
 
   private static readonly UNSUPPORT_ARCHIVE_ENTRY: string = "Cannot find supported files in archive";
 

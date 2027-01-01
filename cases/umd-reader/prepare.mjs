@@ -43,7 +43,7 @@ assertProductPins({
     ['entry/src/main/ets/lib/umd/UmdStore.ets',
      '94f03b20b31f9608f764578178218e523978d3a58bee954969f7721bdf6e382e'],
     ['entry/src/main/ets/lib/umd/UmdBookParser.ets',
-     '3aad5e71cb94a5d988de4a475c53052375bae43871d8a1f7e6f9deab2d865c6b'],
+     '04505ae5c9df9778f99e915790f24c3360551205b48206c31efb2f33d985847c'],
   ],
   mirrors: { 'entry/src/main/ets/lib/umd/UmdStore.ets': 'src/store.ts' },
 });

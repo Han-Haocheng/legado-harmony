@@ -19,7 +19,8 @@ function book(url) { const b = new Book(); b.bookUrl = url; return b; }
 function chapter(i) { const c = new BookChapter(); c.index = i; c.url = 'pdf_' + i; return c; }
 
 async function run(name, pageCount, chapterIndexes, pathProbes, byteProbes) {
-  const b = book('file:///books/x.pdf');
+  const b = book('file:///books/' + name + '.pdf');
+  const probeBook = book('file:///books/x.pdf');
   const p = new PdfBookParser();
   PdfPageCount.injected = pageCount;
   const chapters = await p.parseChapters(b);
@@ -32,7 +33,7 @@ async function run(name, pageCount, chapterIndexes, pathProbes, byteProbes) {
     result(name, 'ctx' + i, esc(await p.loadChapterContent(b, c)));
   }
   for (const probe of pathProbes) {
-    result(name, 'path(' + probe + ')', esc(p.resolveImagePath(b, chapter(0), probe)));
+    result(name, 'path(' + probe + ')', esc(p.resolveImagePath(probeBook, chapter(0), probe)));
   }
   for (const probe of byteProbes) {
     const got = await p.readImageBytes(b, probe);

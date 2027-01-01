@@ -288,3 +288,42 @@ export function cutChapterBodyHtml(raw: string, startFragmentId: string | null, 
     return cutChapterBodyText(raw, startFragmentId, endFragmentId);
   }
 }
+
+const ALLOWED_IMG_ATTRS: string[] = ['src', 'alt', 'width', 'height', 'class', 'style'];
+
+/**
+ * 上游 LocalBookSemanticHtml.sanitizeImage(img, preserveAppearance)（kt:125-138，M-3 补口）：
+ * 只保留语义图片属性（白名单），丢事件处理器与布局 hack。
+ * 本端 DomNode.attribs 是可写 Record：清空 = 换新 Record（ArkTS 不用 delete）。
+ */
+export function sanitizeImage(img: AnyNode, preserveAppearance: boolean = true): void {
+  if (!preserveAppearance) {
+    if (Object.keys(img.attribs).length > 1) {
+      const src: string = attrOf(img, 'src');
+      const cleared: Record<string, string> = {};
+      cleared['src'] = src;
+      img.attribs = cleared;
+    }
+    return;
+  }
+  const kept: string[][] = [];
+  for (let i = 0; i < ALLOWED_IMG_ATTRS.length; i++) {
+    const key: string = ALLOWED_IMG_ATTRS[i];
+    const value: string = attrOf(img, key);
+    if (value.length > 0) {
+      kept.push([key, value]);
+    }
+  }
+  const src: string = attrOf(img, 'src');
+  const cleaned: Record<string, string> = {};
+  if (src.length > 0) {
+    cleaned['src'] = src;
+  }
+  for (let i = 0; i < kept.length; i++) {
+    const pair: string[] = kept[i];
+    if (pair[0] !== 'src') {
+      cleaned[pair[0]] = pair[1];
+    }
+  }
+  img.attribs = cleaned;
+}
