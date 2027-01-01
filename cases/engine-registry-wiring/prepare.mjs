@@ -16,7 +16,7 @@ assertProductPins({
     ['entry/src/main/ets/service/audio/TTSReadAloudService.ets',
      'd9e8d56b2625720a21bc123ae9546e152355318b0e3f10274564ed917977372a'],
     ['entry/src/main/ets/help/audio/TTS.ets',
-     'c27721c679c3b5bcf922c354c4f1e09b1691d52498b53997b321073dccad77e0'],
+     '2ae6a7f9b5053a88651dc3e7989c8c3e0e4c12302daa26a994e9030a4984627b'],
     ['entry/src/main/ets/help/audio/SystemTtsEngine.ets',
      '42493ca984bba272c8157dcaaeb34eba466f7a30301b91d3b4c7579ffd983419'],
     ['entry/src/main/ets/help/audio/TtsEnginePort.ets',

@@ -7,6 +7,8 @@
 // 等价的最小切片，并把「完整 NetworkUtils」留给平台侧注入。golden 只覆盖 baseURL == null
 // （EPUB 正文路径 redirectUrl 恒为 null）与非空 base 的简单相对路径。
 
+import { isDataUrl } from '../../utils/StringExtensions';
+
 /** AnalyzeUrl.paramPattern = Regex("\\s*,\\s*(?=\\{)")；\\s 按 JVM 语义展开为 ASCII。 */
 const PARAM_PATTERN_SOURCE: string = "[ \\t\\n\\u000B\\f\\r]*,[ \\t\\n\\u000B\\f\\r]*(?=\\{)";
 
@@ -39,11 +41,6 @@ function startsWithIgnoreCase(value: string, prefix: string): boolean {
     if (ua !== ub && ua.toLowerCase() !== ub.toLowerCase()) return false;
   }
   return true;
-}
-
-/** AppPattern.dataUriRegex = Regex("^data:.*?;base64,(.*)") + Regex.matches（整串）。 */
-function isDataUrl(value: string): boolean {
-  return /^data:.*?;base64,(.*)$/.test(value);
 }
 
 interface UrlParts {

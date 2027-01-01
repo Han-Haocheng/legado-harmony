@@ -9,10 +9,11 @@
  *    由调用方提供实现；read(buf) 的 JVM 语义（返回读到的字节数或 -1、未填满的缓冲区尾部保留原值）
  *    由实现方遵守（替身可证范围）；Scanner.findWithinHorizon(str, 0) → 读尽剩余字节后按 UTF-8 解码再作正则查找。
  *  - Kotlin String.trim() 用 Char.isWhitespace（含 U+00A0/U+3000 等），不是 JS trim()，本文件按逐 code unit 判定。
- *  - (a + b).isJson() 是 StringExtensions.kt:42 的 String?.isJson 扩展；U3 插槽内先在本文件私有承载
- *    （原逻辑：trim 后 {..} 或 [..]），待 StringExtensions 迁移（U4）时收口到 canonical。
+ *  - (a + b).isJson() 是 StringExtensions.kt:42 的 String?.isJson 扩展；U4 落地 StringExtensions.ets 后
+ *    本文件删除私有 stringIsJson 副本，改委托 utils/StringExtensions.ets#isJson（§5.1 canonical）。
  */
 import { forName } from './Charsets';
+import { isJson as stringIsJson } from './StringExtensions';
 
 export interface InputStream {
   read(buffer: Uint8Array, offset?: number, length?: number): number;
@@ -52,21 +53,6 @@ function kotlinTrim(text: string): string {
     end--;
   }
   return text.substring(start, end);
-}
-
-/** 上游 StringExtensions.kt:42 String?.isJson()（暂由本文件私有承载，待 U4 收口）。 */
-function stringIsJson(text: string | null): boolean {
-  if (text === null) {
-    return false;
-  }
-  const str: string = kotlinTrim(text);
-  if (str.startsWith('{') && str.endsWith('}')) {
-    return true;
-  }
-  if (str.startsWith('[') && str.endsWith(']')) {
-    return true;
-  }
-  return false;
 }
 
 function utf8Decode(bytes: Uint8Array): string {

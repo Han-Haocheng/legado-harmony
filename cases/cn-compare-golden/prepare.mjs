@@ -5,7 +5,8 @@
 //                   --out <refs>/m1/cn-compare-golden/closure-min --report <refs>/m1/cn-compare-golden/closure.json
 // 闭包实测（2026-12-26，pin 2e2c63c3）：mode=minimal、files=4、unresolved 全 external、coupled=0。
 // fail-closed：非 minimal、文件数≠4、entry 不在闭包、或出现 internal 未解析，一律 exit 2。
-import { existsSync, mkdirSync, rmSync, cpSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, cpSync, readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { dirname, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { assertUpstreamPin, assertUpstreamPinForExtraction } from "../../scripts/upstream-pin.mjs";
@@ -69,6 +70,45 @@ if (internal.length > 0) {
   fail("闭包有 internal 未解析符号 " + internal.length + " 个（先做 3b 去污染）：" +
     internal.map((u) => u.symbol + "@" + u.fromFile).join("; "));
 }
+
+// 2.1) 产品 canonical cnCompare 真身（utils/StringExtensions.ets）→ .tmp/tree（replay.ts 直接 import 产品实现）
+// 产品钉（#459 钉形①）随 prepare fail-closed：sha 漂移即退 2。
+const sha256 = (text) => createHash("sha256").update(text).digest("hex");
+const PRODUCT_PINS = [
+  ["entry/src/main/ets/utils/StringExtensions.ets", "cb9e2e59d5ae29aeb47287503773897b0b02e904a51bb866b3a70c749d9b55d4"],
+  ["entry/src/main/ets/utils/kt/KtText.ets", "05b469193656e4b65046a24143160b7877b553aec605ef3f220f99c7e7d815e3"],
+  ["entry/src/main/ets/utils/Charsets.ets", "ee5aa622b47b5334dfb61e0b981701ec2e2d3816e31873ebe28e42eabbff287a"],
+];
+const productTree = resolve(caseDir, ".tmp/tree");
+rmSync(resolve(caseDir, ".tmp"), { recursive: true, force: true });
+for (const [rel, want] of PRODUCT_PINS) {
+  const from = resolve(caseDir, "../..", rel);
+  if (!existsSync(from)) fail("产品文件缺失：" + rel);
+  const got = sha256(readFileSync(from, "utf8"));
+  if (got !== want) fail("产品钉漂移：" + rel + " 实际 " + got + " 期望 " + want);
+  let out = readFileSync(from, "utf8");
+  if (rel.endsWith("/Charsets.ets")) out = out.replace("from '@kit.ArkTS'", "from './__kit_arkts'");
+  out = out.replace(/^import (type )?\{ ([^}]+) \} from (['"])([^'"]+)\3;$/gm, (line, isType, names, quote, spec) => {
+    let next = spec;
+    if (spec.startsWith(".") && !/\.(ts|js)$/.test(spec)) next = spec + ".ts";
+    return "import " + (isType ?? "") + "{ " + names + " } from " + quote + next + quote + ";";
+  });
+  const to = resolve(productTree, rel.replace(/\.ets$/, ".ts"));
+  mkdirSync(resolve(to, ".."), { recursive: true });
+  writeFileSync(to, out, "utf8");
+}
+writeFileSync(resolve(productTree, "entry/src/main/ets/utils/__kit_arkts.ts"), [
+  "// Node 重放边界替身：@kit.ArkTS 的 util.TextDecoder（Charsets.ets 的 UTF-8 解码器）。",
+  "export const util = {",
+  "  TextDecoder: {",
+  "    create(name, options) {",
+  "      const decoder = new globalThis.TextDecoder(name, options);",
+  "      return { decodeToString(bytes) { return decoder.decode(bytes); } };",
+  "    },",
+  "  },",
+  "};",
+  "",
+].join("\n"), "utf8");
 
 // 2) harness 进闭包（闭包本身必须干净：不带 stubs/）
 mkdirSync(resolve(caseDir, "src/store-only"), { recursive: true });

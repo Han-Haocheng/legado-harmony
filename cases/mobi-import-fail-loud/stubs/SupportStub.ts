@@ -20,3 +20,10 @@ export function md5Encode16(input: string): string { return 'md5stub:' + input; 
 export function compileRuleRegex(_pattern: string): RegExp { return /(?:)/; }
 export function hasMatch(_re: RegExp, _value: string): boolean { return false; }
 export const BookType: Record<string, unknown> = {};
+
+/** case 替身：BookExtensions 的 ConvertUtils.formatFileSize 依赖（本 case 拒识/导入路径不断言大小展示文本）。 */
+export class ConvertUtils {
+  static formatFileSize(length: number): string {
+    return String(length) + ' B';
+  }
+}
