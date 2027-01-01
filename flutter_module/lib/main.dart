@@ -3,7 +3,7 @@
 // bus.phase != ready 落引导/断连屏（重试=重拉 bootstrap.status），/pending 承载迁移中清单页。
 //
 // boot 门：先 app.bootstrap.status（BusHub.ensureConnected），ready 之前不调任何其它能力；
-// ready 后进书架页；命名路由 /settings /settings/read /settings/theme /settings/other /book /pending /reader /read_record /about /replace/rules /replace/edit /rss/subscription /dict/rule /highlight/tag/rule /book/readaloud/cast/regex /book/readaloud/cast/effects /book/readaloud/cast/roles /book/readaloud/cast/voices /book/readaloud/cast/capsule_style /book/readaloud/cloudtts /book/cache/manage /book/cache/maintenance /search /book/searchContent /import/remote /source/book/debug 见 routes 表（#522 缺表缺陷修复口径）。
+// ready 后进书架页；命名路由 /settings /settings/read /settings/theme /settings/other /book /book/knowledge /explore/show /pending /reader /read_record /about /replace/rules /replace/edit /rss/subscription /dict/rule /highlight/tag/rule /book/readaloud/cast/regex /book/readaloud/cast/effects /book/readaloud/cast/roles /book/readaloud/cast/voices /book/readaloud/cast/capsule_style /book/readaloud/cloudtts /book/cache/manage /book/cache/maintenance /search /book/searchContent /import/remote /source/book/debug 见 routes 表（#522 缺表缺陷修复口径）。
 // #527 settings 子路由深链：/settings/read、/settings/theme、/settings/other 复用 SettingsPage 对应 section 面板。
 // 主题：AppThemeController 单例（state 提升），light/dark 双 ThemeData 由 app_theme.dart
 // 从 appTheme 序号 + 12 套静态色板映射；themeMode（appShell 实体）'1' 亮/'2' 暗/其它跟随系统。
@@ -37,6 +37,7 @@ import 'pages/cast_voices_page.dart';
 import 'pages/cloud_tts_engines_page.dart';
 import 'pages/crash_report_page.dart';
 import 'pages/dict_rules_page.dart';
+import 'pages/explore_page.dart';
 import 'pages/global_search_page.dart';
 import 'pages/highlight_rules_page.dart';
 import 'pages/pending_page.dart';
@@ -115,6 +116,9 @@ class _LegadoFlutterAppState extends State<LegadoFlutterApp> {
         // MainNavKey.ets:64 ROUTE_BOOK_KNOWLEDGE='book/knowledge'）。
         // arguments = bookUrl（String；兼容 BookKnowledgeParam 形状 Map{bookUrl}）。
         '/book/knowledge': (BuildContext context) => const BookKnowledgePage(),
+        // issue #527 发现页迁移（消费 explore.kinds/explore.books + source.list + shelf.addBook，registry 129；
+        // MainNavKey.ets:104 ROUTE_EXPLORE_SHOW='explore/show' → '/'+路径；arguments = ExploreShowParam{bookSourceUrl} 形状 Map 或 String）。
+        '/explore/show': (BuildContext context) => const ExplorePage(),
         // issue #527 批⑤ P5：/pending 迁移中清单页（书架页暂不放入口，页面直接可达）。
         '/pending': (BuildContext context) => const PendingPage(),
         // issue #540 B2 批一：/reader 文本阅读器（arguments=bookUrl），纵向滚动渲染闭环。
