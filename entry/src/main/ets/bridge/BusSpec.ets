@@ -122,6 +122,45 @@ export function paramStringArray(params: BusMap, key: string): string[] {
   return out;
 }
 
+/**
+ * BusMap / Array 的递归纯数据化：StandardMessageCodec 到达的是 Map，实体的 fromJson 需要普通对象。
+ * 只做容器转换（Map -> Record、Array 递归），标量原样返回（fail-closed 的类型检查留给各自解析器）。
+ */
+export function asPlainValue(value: Object | null | undefined): Object | null {
+  if (value === undefined || value === null) {
+    return null;
+  }
+  if (value instanceof Map) {
+    const map: BusMap = value as BusMap;
+    const out: Record<string, Object | null> = {};
+    map.forEach((item: Object | null, key: string): void => {
+      out[key] = asPlainValue(item);
+    });
+    return out;
+  }
+  if (value instanceof Array) {
+    const array: Object[] = value as Object[];
+    const out: Array<Object | null> = [];
+    for (let i = 0; i < array.length; i++) {
+      out.push(asPlainValue(array[i]));
+    }
+    return out;
+  }
+  return value;
+}
+
+/** patch/object 参数 -> 普通 JSON 对象（嵌套 Map/数组一并纯数据化）；非 Map 返回 null（fail-closed） */
+export function asPlainJsonObject(value: Object | null | undefined): Record<string, Object> | null {
+  if (!(value instanceof Map)) {
+    return null;
+  }
+  const plain: Object | null = asPlainValue(value);
+  if (plain === null) {
+    return null;
+  }
+  return JSON.parse(JSON.stringify(plain)) as Record<string, Object>;
+}
+
 export function errorMessageOf(error: Object): string {
   if (error instanceof Error) {
     return (error as Error).message;

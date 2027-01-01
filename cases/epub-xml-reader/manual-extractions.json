@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "stubs": [
+    {
+      "symbol": "android.util.Log",
+      "path": "android/util/Log.java",
+      "content": "package android.util;\n\n/** 平台替身：android.util.Log 仅保留 EpubProcessorSupport 用到的 e(tag,msg) 空实现（日志不参与 golden 断言）。 */\npublic final class Log {\n    private Log() {\n    }\n\n    public static int e(String tag, String msg) {\n        return 0;\n    }\n}\n"
+    },
+    {
+      "symbol": "android.os.Build",
+      "path": "android/os/Build.java",
+      "content": "package android.os;\n\n/** 平台替身：仅提供 BOMInputStream 排序分支依赖的 Build.VERSION.SDK_INT 与 VERSION_CODES.N（固定 24，本切片不切分支）。 */\npublic final class Build {\n    public static class VERSION {\n        public static final int SDK_INT = 24;\n    }\n\n    public static class VERSION_CODES {\n        public static final int N = 24;\n    }\n}\n"
+    }
+  ],
+  "replacements": []
+}
