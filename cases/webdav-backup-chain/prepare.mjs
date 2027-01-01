@@ -18,7 +18,7 @@ assertProductPins({
     ['entry/src/main/ets/help/storage/Backup.ets',
      '7d33c4fb81d121d664e5d4313392115202fb3a366f1509e6e4da55a19328f124'],
     ['entry/src/main/ets/data/repository/WebDavBackupRepository.ets',
-     '51d8aea7097da10d38f59f58d523abf6337c27959e7f193479bb30baa68779fb'],
+     '66facee2f6324a9f5981d2b45c04a993f4192b0f8b8cdf1b729a54902215c2d1'],
     ['entry/src/main/ets/ui/main/routes/BackupRouteScreen.ets',
      '5a97282eb68897e73024b76fe29a6729bc45f43e610e7854c6edeba7492f7d61'],
     ['entry/src/main/ets/help/storage/BackupRestoreLock.ets',

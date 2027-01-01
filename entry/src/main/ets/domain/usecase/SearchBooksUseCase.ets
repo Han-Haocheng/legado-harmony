@@ -1,6 +1,9 @@
 import { BookSource } from '../../data/entities/BookSource';
+import { BookSourcePart } from '../../data/entities/BookSourcePart';
 import { SearchBook } from '../../data/entities/SearchBook';
 import { MatchMode } from '../model/MatchMode';
+import { BookSearchScope } from '../model/BookSearchScope';
+import { BookSearchGateway } from '../gateway/BookSearchGateway';
 
 /**
  * 上游 domain/usecase/SearchBooksUseCase.kt（398 行）的 1:1 落地。
@@ -10,9 +13,9 @@ import { MatchMode } from '../model/MatchMode';
  * 边搜边 emit Progress，结束 emit Finished；全部源失败且 0 结果时抛错。
  *
  * TODO(接入)：
- *  1. 上游 domain/gateway/BookSearchGateway、domain/model/BookSearchScope|MatchMode（MatchMode 已归位 domain/model/MatchMode.ets）、
- *     data/entities/BookSourcePart、WebBook.searchBookAwait、SearchBook 的 origins/addOrigin/releaseHtmlData
- *     在产品树都没有 → 收成端口/内联投影（本文件 SearchBookSupportPort 承接 SearchBook 的那三个扩展）；
+ *  1. WebBook.searchBookAwait、SearchBook 的 origins/addOrigin/releaseHtmlData 在产品树还没有 →
+ *     收成端口/内联投影（本文件 SearchBookSupportPort 承接 SearchBook 的那三个扩展）；
+ *     BookSearchGateway / BookSearchScope / BookSourcePart / MatchMode 已落 canonical 文件，本文件 import；
  *  2. **并发降级**：上游 `flatMapMerge(concurrency)` 并发搜源，本端按 sourceParts 顺序串行；
  *     顺序、去重、排序、失败计数都不变，只影响耗时；
  *  3. 上游 `Flow<SearchRunEvent>` → 回调式 `execute(request, control, onEvent)`（Flow→Promise 口径）；
@@ -20,21 +23,15 @@ import { MatchMode } from '../model/MatchMode';
  *  5. `supportsSearchPage` 是文件级扩展函数，按上游三条正则逐字复刻（{{...}} / <js> / @js: 有 page 变量即支持翻页，
  *     否则静态 URL 里出现 <...> 分组也算支持）。
  */
-export class BookSearchScope {
-  static readonly ALL: string = 'all';
-  static readonly GROUP: string = 'group';
-  static readonly SOURCE: string = 'source';
-}
-
 export class BookSearchRequest {
   keyword: string;
   page: number;
-  scope: string;
+  scope: BookSearchScope;
   matchMode: number;
   concurrency: number;
   types: Set<number> | null;
 
-  constructor(keyword: string, page: number, scope: string, matchMode: number, concurrency: number,
+  constructor(keyword: string, page: number, scope: BookSearchScope, matchMode: number, concurrency: number,
     types: Set<number> | null = null) {
     this.keyword = keyword;
     this.page = page;
@@ -114,17 +111,13 @@ export class BookSearchControl {
 }
 
 export class SearchableSource {
-  part: BookSourcePartRef;
+  part: BookSourcePart;
   source: BookSource;
 
-  constructor(part: BookSourcePartRef, source: BookSource) {
+  constructor(part: BookSourcePart, source: BookSource) {
     this.part = part;
     this.source = source;
   }
-}
-
-export interface BookSourcePartRef {
-  bookSourceUrl: string;
 }
 
 export class SourceSearchResult {
@@ -147,14 +140,6 @@ export class SourceSearchResult {
   static failed(error: Error): SourceSearchResult {
     return new SourceSearchResult(false, [], false, error);
   }
-}
-
-export interface BookSearchGateway {
-  getBookSourceParts(scope: string): Promise<BookSourcePartRef[]>;
-
-  getBookSource(bookSourceUrl: string): Promise<BookSource | null>;
-
-  saveSearchBooks(books: SearchBook[]): Promise<void>;
 }
 
 export interface BookSearchWebBookPort {
@@ -442,7 +427,7 @@ export class SearchBooksUseCase {
     if (keyword.length === 0) {
       return;
     }
-    const sourceParts: BookSourcePartRef[] = await this.gateway.getBookSourceParts(request.scope);
+    const sourceParts: BookSourcePart[] = await this.gateway.getBookSourceParts(request.scope);
     if (sourceParts.length === 0) {
       throw new Error('启用书源为空');
     }
