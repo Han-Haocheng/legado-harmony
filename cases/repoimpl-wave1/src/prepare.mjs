@@ -175,7 +175,7 @@ const PRODUCT_PINS = [
   ['entry/src/main/ets/help/readaloud/speech/HttpTtsCatalogExporter.ets',
    '3f0d9ebafbff771987b06cc27d67e188e3ff429cf0f0f68712c96c9e5109f234'],
   ['entry/src/main/ets/model/audio/ReadAloudTypes.ets',
-   'd4532bf0411767d1ecd3bd687a4f61154838de2cee3f7320f400d87ea0c77158'],
+   '1c074a1610c6af3ec30e6797612a3981f893302bf84117fce3d8acc6bf4b0af7'],
   ['entry/src/main/ets/utils/JavaRegexCompat.ets',
    'f7948506c8b6288d9aeadb28ca8facec57e9bcea270d460da141671a8b6d4cec'],
 ];

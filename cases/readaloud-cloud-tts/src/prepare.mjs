@@ -28,7 +28,7 @@ const PRODUCT_PIN_SHA = [
   ['entry/src/main/ets/help/readaloud/cloud/VolcengineCloudTtsProvider.ets', '6aca95db9f91f3d1ae53a6f7e3d3e09081ab2e1ad2a9ac15ca983a45f5a27e0f'],
   ['entry/src/main/ets/domain/model/readaloud/CloudTtsModels.ets', 'a52dce47a5b545b34f1cf7c759979468f01a97b53ec0a84d24a813338b3054a1'],
   ['entry/src/main/ets/domain/model/readaloud/SpeechEmotion.ets', 'f4696e74cc916fd0ba6fd825ae228f053a13cabc47668dc168051d68936753e8'],
-  ['entry/src/main/ets/model/audio/ReadAloudTypes.ets', 'd4532bf0411767d1ecd3bd687a4f61154838de2cee3f7320f400d87ea0c77158'],
+  ['entry/src/main/ets/model/audio/ReadAloudTypes.ets', '1c074a1610c6af3ec30e6797612a3981f893302bf84117fce3d8acc6bf4b0af7'],
   ['entry/src/main/ets/help/config/settings/SettingsEnums.ets', '286abcf4a230d31e95459a6f925dfc8a7beaaacd07f89b812f7188169d5b478d'],
   ['entry/src/main/ets/domain/model/readaloud/ReadAloudSpeechModels.ets', '12f130890ff17dd660e335137a0e25355fda1c24e9ab75957a82aa3d1d7f4c2e'],
   ['entry/src/main/ets/domain/model/readaloud/HttpTtsCatalogDraft.ets', '084d5f57c07e46a56cb16eb8eb78bf52f37ca5b20b24fbc20f23d7adf9a165a4'],

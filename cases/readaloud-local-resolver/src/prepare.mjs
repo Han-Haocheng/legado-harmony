@@ -17,7 +17,7 @@ const TREE = join(HERE, '..', '.tmp', 'tree');
 
 const PRODUCT_PIN_SHA = [
   ['entry/src/main/ets/help/readaloud/resolve/LocalCharacterSpeakerResolver.ets', '6695a4950aea8e3b0ea200dd527af7bbf1c2ffc45bbff74ea7728a5f8027f53d'],
-  ['entry/src/main/ets/model/audio/ReadAloudTypes.ets', 'd4532bf0411767d1ecd3bd687a4f61154838de2cee3f7320f400d87ea0c77158'],
+  ['entry/src/main/ets/model/audio/ReadAloudTypes.ets', '1c074a1610c6af3ec30e6797612a3981f893302bf84117fce3d8acc6bf4b0af7'],
   ['entry/src/main/ets/help/config/settings/SettingsEnums.ets', '286abcf4a230d31e95459a6f925dfc8a7beaaacd07f89b812f7188169d5b478d'],
   ['entry/src/main/ets/domain/usecase/ResolveLocalSpeakersUseCase.ets', 'a797e84a011e887844919b64f4ceb76cbf300bdf7b51f93ccc95ade559e33fdc'],
   ['entry/src/main/ets/data/entities/BookCharacterProfile.ets', 'd4029917cd01c42a8d7c649b932eb122791cd5fdcace27e0ab2711fbf4cd663b'],

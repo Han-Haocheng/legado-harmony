@@ -27,7 +27,7 @@ const PRODUCT_PIN_SHA = [
   ['entry/src/main/ets/help/readaloud/cast/RegexCastSplitter.ets', 'd7e7ddcff4a7258dfcf8fb5b1771f0ab454e614506ac94460ba031b3625f1c33'],
   ['entry/src/main/ets/help/readaloud/cast/RegexCastTransfer.ets', 'a99ced0a22d8aa1e2f242d68136d79b61fc61e5e8fc830b69b9aa687b46088df'],
   ['entry/src/main/ets/domain/model/readaloud/ReadAloudPlaybackQueue.ets', '28e18275d26c9deb83d24b7a3c2bd8053ca10f7c8825b9b1e50055d3b5812b2f'],
-  ['entry/src/main/ets/model/audio/ReadAloudTypes.ets', 'd4532bf0411767d1ecd3bd687a4f61154838de2cee3f7320f400d87ea0c77158'],
+  ['entry/src/main/ets/model/audio/ReadAloudTypes.ets', '1c074a1610c6af3ec30e6797612a3981f893302bf84117fce3d8acc6bf4b0af7'],
   ['entry/src/main/ets/domain/model/readaloud/ReadAloudSpeechModels.ets', '12f130890ff17dd660e335137a0e25355fda1c24e9ab75957a82aa3d1d7f4c2e'],
   ['entry/src/main/ets/domain/model/readaloud/HttpTtsCatalogDraft.ets', '084d5f57c07e46a56cb16eb8eb78bf52f37ca5b20b24fbc20f23d7adf9a165a4'],
 ];
