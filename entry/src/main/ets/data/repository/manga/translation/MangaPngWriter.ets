@@ -36,6 +36,11 @@ import { fileIo as fs } from '@kit.CoreFileKit';
 import { zlib } from '@kit.BasicServicesKit';
 import { mangaPixelBufferFromPixelMapSync, mangaPixelBufferGetPixels } from '../../../../domain/reader/MangaPixelBuffer';
 
+/** 向 fs.Stream 写一段字节：Stream.writeSync 只吃 ArrayBuffer（fs.writeSync 只吃 fd）。 */
+function mangaPngWrite(stream: fs.Stream, bytes: Uint8Array): void {
+  stream.writeSync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+}
+
 /** PNG 文件签名（上游 byteArrayOf(-119, 80, 78, 71, 13, 10, 26, 10)）。 */
 export const MANGA_PNG_SIGNATURE: number[] = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 
@@ -161,8 +166,8 @@ export class MangaPngWriter {
     this.width = width;
     this.height = height;
     const sig = new Uint8Array(MANGA_PNG_SIGNATURE);
-    fs.writeSync(this.output, sig);
-    fs.writeSync(this.output, mangaPngIhdr(width, height));
+    mangaPngWrite(this.output, sig);
+    mangaPngWrite(this.output, mangaPngIhdr(width, height));
   }
 
   /**
@@ -218,7 +223,7 @@ export class MangaPngWriter {
     while (produced > 0) {
       const take: number = Math.min(produced, MANGA_PNG_DEFLATE_CHUNK);
       const slice = buf.slice(offset, offset + take);
-      fs.writeSync(this.output, mangaPngChunk('IDAT', slice));
+      mangaPngWrite(this.output, mangaPngChunk('IDAT', slice));
       offset += take;
       produced -= take;
     }
@@ -277,12 +282,12 @@ export class MangaPngWriter {
           finished = true;
         }
       }
-      fs.writeSync(this.output, mangaPngChunk('IEND', new Uint8Array(0)));
+      mangaPngWrite(this.output, mangaPngChunk('IEND', new Uint8Array(0)));
       await zip.deflateEnd(strm);
     } finally {
       this.zip = null;
       this.strm = null;
-      fs.closeSync(this.output);
+      this.output.closeSync();
     }
   }
 }

@@ -2,7 +2,7 @@ import { ReadAloudVoiceEntity } from '../../../data/entities/ReadAloudVoiceEntit
 import { VoicePoolEntity } from '../../../data/entities/VoicePoolEntity';
 import { VoicePoolGroupEntity } from '../../../data/entities/VoicePoolGroupEntity';
 import { VoicePoolMember } from '../../../data/entities/VoicePoolMember';
-import { VoicePoolDao } from '../../../data/dao/VoicePoolDao';
+import { VoicePoolDao, SlotEntry } from '../../../data/dao/VoicePoolDao';
 import { ReadAloudVoiceDao } from '../../../data/dao/ReadAloudVoiceDao';
 import { CloudTtsEngineDao } from '../../../data/dao/CloudTtsEngineDao';
 import { HttpTTSDao } from '../../../data/dao/HttpTTSDao';
@@ -62,6 +62,34 @@ export class AssignmentRowData {
   voiceName: string = '';
   bookName: string = '';
   lineCount: number = 0;
+}
+
+/** 上游 data class copy() 的投影：VoicePoolEntity 全字段浅拷贝。 */
+function copyVoicePool(source: VoicePoolEntity): VoicePoolEntity {
+  const copy = new VoicePoolEntity();
+  copy.id = source.id;
+  copy.name = source.name;
+  copy.groupId = source.groupId;
+  copy.groupName = source.groupName;
+  copy.order = source.order;
+  copy.enabled = source.enabled;
+  copy.isDefault = source.isDefault;
+  copy.createdAt = source.createdAt;
+  copy.updatedAt = source.updatedAt;
+  return copy;
+}
+
+/** 上游 data class copy() 的投影：VoicePoolGroupEntity 全字段浅拷贝。 */
+function copyVoicePoolGroup(source: VoicePoolGroupEntity): VoicePoolGroupEntity {
+  const copy = new VoicePoolGroupEntity();
+  copy.id = source.id;
+  copy.name = source.name;
+  copy.parentId = source.parentId;
+  copy.order = source.order;
+  copy.enabled = source.enabled;
+  copy.createdAt = source.createdAt;
+  copy.updatedAt = source.updatedAt;
+  return copy;
 }
 
 export class VoicePoolStore {
@@ -151,8 +179,7 @@ export class VoicePoolStore {
         const groupId = ensureGroup(path);
         const next: number = (poolOrder.get(groupId) ?? 0) + 1;
         poolOrder.set(groupId, next);
-        const copy = new VoicePoolEntity();
-        Object.assign(copy, pool);
+        const copy = copyVoicePool(pool);
         copy.groupId = groupId;
         copy.order = next;
         changed.push(copy);
@@ -461,8 +488,7 @@ export class VoicePoolStore {
     if (other !== null && other.id !== id) {
       return false;
     }
-    const copy = new VoicePoolEntity();
-    Object.assign(copy, pool);
+    const copy = copyVoicePool(pool);
     copy.name = n;
     if (pool.groupId !== groupId) {
       const paths = await this.pathByGroupId();
@@ -499,8 +525,7 @@ export class VoicePoolStore {
     const pools = await this.voicePoolDao.getAll();
     for (const pool of pools) {
       if (pool.id === id) {
-        const copy = new VoicePoolEntity();
-        Object.assign(copy, pool);
+        const copy = copyVoicePool(pool);
         copy.enabled = enabled;
         await this.voicePoolDao.update(copy);
         return;
@@ -514,8 +539,7 @@ export class VoicePoolStore {
     if (group === null) {
       return;
     }
-    const copy = new VoicePoolGroupEntity();
-    Object.assign(copy, group);
+    const copy = copyVoicePoolGroup(group);
     copy.enabled = enabled;
     copy.updatedAt = Date.now();
     await this.voicePoolDao.updateGroups([copy]);
@@ -562,8 +586,7 @@ export class VoicePoolStore {
         return false;
       }
     }
-    const copy = new VoicePoolGroupEntity();
-    Object.assign(copy, group);
+    const copy = copyVoicePoolGroup(group);
     copy.name = n;
     copy.updatedAt = Date.now();
     await this.voicePoolDao.updateGroups([copy]);
@@ -593,8 +616,7 @@ export class VoicePoolStore {
     const moved: VoicePoolEntity[] = [];
     for (const p of pools) {
       order += 1;
-      const copy = new VoicePoolEntity();
-      Object.assign(copy, p);
+      const copy = copyVoicePool(p);
       copy.groupId = parent;
       copy.order = order;
       moved.push(copy);
@@ -623,7 +645,7 @@ export class VoicePoolStore {
         if (cursor === groupId) {
           return false;
         }
-        const parent = await this.voicePoolDao.getGroup(cursor);
+        const parent: VoicePoolGroupEntity | null = await this.voicePoolDao.getGroup(cursor);
         cursor = parent === null ? null : parent.parentId;
       }
     }
@@ -662,8 +684,7 @@ export class VoicePoolStore {
     for (const pool of await this.voicePoolDao.getAll()) {
       const expected = paths.get(pool.groupId) ?? '';
       if (pool.groupName !== expected) {
-        const copy = new VoicePoolEntity();
-        Object.assign(copy, pool);
+        const copy = copyVoicePool(pool);
         copy.groupName = expected;
         changed.push(copy);
       }

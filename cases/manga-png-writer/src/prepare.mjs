@@ -16,7 +16,7 @@ const TREE = join(HERE, '..', '.tmp', 'tree');
 function sha256(text) { return createHash('sha256').update(text, 'utf8').digest('hex'); }
 
 const PRODUCT_PIN_SHA = [
-  ['entry/src/main/ets/data/repository/manga/translation/MangaPngWriter.ets', '8ed2679b9a3363476e79d9db76375c4c56f8f722d8fe6084a100670013ccd1f2'],
+  ['entry/src/main/ets/data/repository/manga/translation/MangaPngWriter.ets', '765e7e1f8e8e00e488216b5e249fd8d376d868c81c5293cc2a005e63ad0297ef'],
   ['entry/src/main/ets/domain/reader/MangaPixelBuffer.ets', '7cb07853039c3969da9c07bb4ae4a9a70e6cd68dcfee4ac076ebdbcd0ea0d846'],
 ];
 for (const pin of PRODUCT_PIN_SHA) {
@@ -111,20 +111,23 @@ writeFileSync(join(TREE, 'entry/src/main/ets/stubs/KitImage.ts'), [
   '',
 ].join('\n'));
 writeFileSync(join(TREE, 'entry/src/main/ets/stubs/KitCoreFile.ts'), [
-  '// case 替身：@kit.CoreFileKit——fs.Stream 记录型字节收集器（writeSync/closeSync）',
+  '// case 替身：@kit.CoreFileKit——fs.Stream 记录型字节收集器（Stream.writeSync/Stream.closeSync，对齐 SDK 实签名）',
   'export class SinkStream {',
   '  bytes = new Uint8Array(0);',
   '  closed = false;',
+  '  writeSync(buffer: ArrayBuffer | string): number {',
+  '    const data = typeof buffer === "string" ? new TextEncoder().encode(buffer) : new Uint8Array(buffer);',
+  '    const merged = new Uint8Array(this.bytes.length + data.length);',
+  '    merged.set(this.bytes, 0);',
+  '    merged.set(data, this.bytes.length);',
+  '    this.bytes = merged;',
+  '    return data.length;',
+  '  }',
+  '  closeSync(): void { this.closed = true; }',
   '}',
   'export const fs = {',
-  '  writeSync(stream: SinkStream, data: Uint8Array): number {',
-  '    const merged = new Uint8Array(stream.bytes.length + data.length);',
-  '    merged.set(stream.bytes, 0);',
-  '    merged.set(data, stream.bytes.length);',
-  '    stream.bytes = merged;',
-  '    return data.length;',
-  '  },',
-  '  closeSync(stream: SinkStream): void { stream.closed = true; },',
+  '  writeSync(stream: SinkStream, data: Uint8Array): number { return stream.writeSync(data); },',
+  '  closeSync(stream: SinkStream): void { stream.closeSync(); },',
   '};',
   'export { fs as fileIo };',
   '',

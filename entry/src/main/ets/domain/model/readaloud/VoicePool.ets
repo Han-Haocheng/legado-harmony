@@ -5,7 +5,7 @@
  * 用于角色配音分配界面的选择与 `<<名字（池）>>` 标记文本。
  * 与 BookCharacterProfile.voiceGender / voiceAgeBand 双向映射，不新增存储字段。
  *
- * 形态差异：Kotlin enum -> ArkTS const 对象 + type（上游条目名/字段名逐个对齐）；
+ * 形态差异：Kotlin enum -> ArkTS 条目表（const 对象 + 显式接口，上游条目名/字段名逐个对齐）；
  * gender/ageBand 常量上游来自 BookCharacterProfile companion（BookKnowledge.kt:54-69），
  * 本端实体字段用同值字面量（'male'/'female'/'unknown'、'child'/'teen'/'young_adult'/'adult'/'elderly'/'unknown'），
  * 此处以私有常量钉死，避免散落字符串。
@@ -33,8 +33,25 @@ function poolEntry(label: string, gender: string, ageBand: string): VoicePoolEnt
   return { label, gender, ageBand };
 }
 
+/** 上游 enum VoicePool 的 13 个条目（字段形状即 VoicePoolEntry）。 */
+export interface VoicePoolEntries {
+  readonly BoyChild: VoicePoolEntry;
+  readonly BoyTeen: VoicePoolEntry;
+  readonly YoungMan: VoicePoolEntry;
+  readonly MiddleAgedMan: VoicePoolEntry;
+  readonly OldMan: VoicePoolEntry;
+  readonly MaleVoice: VoicePoolEntry;
+  readonly GirlChild: VoicePoolEntry;
+  readonly GirlTeen: VoicePoolEntry;
+  readonly YoungWoman: VoicePoolEntry;
+  readonly MiddleAgedWoman: VoicePoolEntry;
+  readonly OldWoman: VoicePoolEntry;
+  readonly FemaleVoice: VoicePoolEntry;
+  readonly Neutral: VoicePoolEntry;
+}
+
 /** 上游 enum VoicePool 的 13 个条目，顺序与上游一致。 */
-export const VoicePool = {
+export const VoicePool: VoicePoolEntries = {
   BoyChild: poolEntry('男童', VOICE_GENDER_MALE, VOICE_AGE_CHILD),
   BoyTeen: poolEntry('男少年', VOICE_GENDER_MALE, VOICE_AGE_TEEN),
   YoungMan: poolEntry('男青年', VOICE_GENDER_MALE, VOICE_AGE_YOUNG_ADULT),
@@ -48,8 +65,7 @@ export const VoicePool = {
   OldWoman: poolEntry('女老年', VOICE_GENDER_FEMALE, VOICE_AGE_ELDERLY),
   FemaleVoice: poolEntry('女声', VOICE_GENDER_FEMALE, VOICE_AGE_UNKNOWN),
   Neutral: poolEntry('中性声', VOICE_GENDER_UNKNOWN, VOICE_AGE_UNKNOWN),
-} as const;
-export type VoicePool = typeof VoicePool[keyof typeof VoicePool];
+};
 
 const ALL_POOLS: VoicePoolEntry[] = [
   VoicePool.BoyChild, VoicePool.BoyTeen, VoicePool.YoungMan, VoicePool.MiddleAgedMan,
