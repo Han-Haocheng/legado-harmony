@@ -25,6 +25,7 @@ import 'package:flutter/material.dart';
 import 'bus/bus_hub.dart';
 import 'pages/about_page.dart';
 import 'pages/book_page.dart';
+import 'pages/cloud_tts_engines_page.dart';
 import 'pages/crash_report_page.dart';
 import 'pages/highlight_rules_page.dart';
 import 'pages/pending_page.dart';
@@ -125,6 +126,10 @@ class _LegadoFlutterAppState extends State<LegadoFlutterApp> {
         // MainNavKey.ets:126-127 ROUTE_HIGHLIGHT_TAG_RULE）。
         '/highlight/tag/rule': (BuildContext context) =>
             const HighlightRulesPage(),
+        // issue #527 云 TTS 引擎管理屏迁移（消费 cloudTts.list/save/delete，registry 116；
+        // MainNavKey.ets:84 ROUTE_CLOUD_TTS='book/readaloud/cloudtts'）。
+        '/book/readaloud/cloudtts': (BuildContext context) =>
+            const CloudTtsEnginesPage(),
       },
     );
   }
