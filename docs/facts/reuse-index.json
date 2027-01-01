@@ -1398,6 +1398,45 @@
       "note": "2026-12-22 issue #527 P6 前置组件批登记即声明唯一：Flutter 侧 boot/错误门唯一出口 = widgets/bus_gate.dart + 同目录 bus_state.dart（BusState 是本族状态模型成员；keyBusGate / keyBusGateReady 点检句柄）。phase 语义沿用 bus/bus_hub.dart#BusHub.phase（ready 放行 builder，bus-error/boot-timeout 走 ErrorView，引导态可配 guideMessage/guideIcon）；页面持 BusState 更新后交门渲染，组件不反向 import pages/。"
     },
     {
+      "id": "flutterWidgetGalleryPage",
+      "capability": "Flutter 前端组件画廊页（/debug/widget_gallery 路由：P6 四件实例化 + P3 12 套色板预览，零 bus 调用）：flutter_module 唯一出口",
+      "canonical": "flutter_module/lib/pages/widget_gallery_page.dart",
+      "mergeTarget": "flutter_module/lib/pages/widget_gallery_page.dart",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": null,
+      "deletePlan": null,
+      "aliases": [
+        "组件画廊",
+        "widget_gallery",
+        "widget_gallery_page",
+        "/debug/widget_gallery",
+        "WidgetGalleryPage"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 issue #527 PR #575 非阻塞评论收口登记即声明唯一：Flutter 侧组件画廊唯一出口 = pages/widget_gallery_page.dart（命名路由 /debug/widget_gallery，main.dart routes 唯一入口；对应 ArkTS entry/src/main/ets/ui/widget/WidgetGalleryScreen.ets 鸿蒙独有调试页，上游 Android 无对应页面）。P6 四件 + P3 12 套色板各实例化一次，零 bus 调用；设备点检句柄 btnGalleryBack / galleryReadout / galleryEmptyState / galleryLoadingView / galleryErrorView / galleryBusGate / galleryPalette_<预设名> / galleryPaletteReadout_<预设名>。"
+    },
+    {
+      "id": "flutterCrashReportPage",
+      "capability": "Flutter 前端崩溃报告页（/about/crashReport 路由：errorText 路由参数直传 + 等宽可选中文案 + 剪贴板复制，零 bus 调用）：flutter_module 唯一出口",
+      "canonical": "flutter_module/lib/pages/crash_report_page.dart",
+      "mergeTarget": "flutter_module/lib/pages/crash_report_page.dart",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": null,
+      "deletePlan": null,
+      "aliases": [
+        "崩溃报告",
+        "崩溃日志",
+        "crash_report",
+        "crash_report_page",
+        "/about/crashReport",
+        "CrashReportPage"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 issue #527 PR #575 非阻塞评论收口登记即声明唯一：Flutter 侧崩溃报告唯一出口 = pages/crash_report_page.dart（命名路由 /about/crashReport，main.dart routes 唯一入口；对应 ArkTS entry/src/main/ets/ui/about/CrashReportScreen.ets，上游 ui/about/CrashReportScreen.kt）；本仓无 CrashHandler，只经路由参数 errorText 进入（非 faultlog 文件读取，无文件读契约）。设备点检句柄 btnCrashBack / crashErrorText / btnCrashRestart / btnCrashCopy；重启入口按 ArkTS 同口径只提示不可用。"
+    },
+    {
       "id": "rssSourceJson",
       "capability": "RssSource 的 Gson 等价 JSON 解析/序列化（45 字段缺省回落、数组/对象分发）：全仓唯一解析面",
       "canonical": "entry/src/main/ets/data/repository/RssSourceJson.ets",
