@@ -11,22 +11,6 @@
  * 分支顺序完全一致，也避开 ArkTS 正则对 '\\' 转义的歧义。
  */
 
-/** 上游 AppPattern.fileNameRegex2 = Regex("[\\\\/:*?\"<>|]") 的等价判定 */
-function isFileNameReserved(ch: string): boolean {
-  return ch === '\\' || ch === '/' || ch === ':' || ch === '*' || ch === '?'
-    || ch === '"' || ch === '<' || ch === '>' || ch === '|';
-}
-
-/** 上游 String.normalizeFileName()：命中 [\\/:*?"<>|] 的字符逐个替换成 '_' */
-export function normalizeFileName(text: string): string {
-  let out: string = '';
-  for (let i = 0; i < text.length; i++) {
-    const ch: string = text.charAt(i);
-    out += isFileNameReserved(ch) ? '_' : ch;
-  }
-  return out;
-}
-
 /**
  * 上游 UrlUtil.replaceReservedChar：顺序与上游一致（'%' 必须在最前，
  * 否则后面替换出来的 '%' 会被二次编码）。

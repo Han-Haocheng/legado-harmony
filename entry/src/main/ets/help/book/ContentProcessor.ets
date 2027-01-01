@@ -17,6 +17,7 @@
 
 import { ReplaceRule } from "../../data/entities/ReplaceRule";
 import { replaceAllWithGroups, replaceLiteralAll } from "../../utils/ReplaceRuleEngine";
+import { escapeRegex } from "../../utils/StringExtensions";
 import { ContentHelp } from "./ContentHelp";
 import { paragraphs, transform, transformPlainText } from "./MixedContentSegments";
 import {
@@ -86,9 +87,6 @@ const SPACE_REGEX: RegExp = /[ \t\n\u000B\f\r]+/g;
 /** AppPattern.rnRegex */
 const RN_REGEX: RegExp = /[\r\n]/g;
 
-/** StringExtensions.escapeRegex 的字符集：AppPattern.regexCharRegex */
-const LEGADO_REGEX_CHARS: string = "{}()[].+*?^$\\|";
-
 /** 正则元字符全集（Pattern.quote 的等价物） */
 const REGEX_SPECIALS: string = "\\^$.*+?()[]{}|";
 
@@ -97,17 +95,6 @@ const ASCII_WS: string = "[ \\t\\n\\u000B\\f\\r]";
 
 /** 标题里空白 -> 允许任意 ASCII 空白（上游 "\\\\s*"） */
 const ASCII_WS_STAR: string = "[ \\t\\n\\u000B\\f\\r]*";
-
-/** StringExtensions.escapeRegex() */
-function escapeRegex(text: string): string {
-  let out: string = "";
-  for (let i = 0; i < text.length; i++) {
-    const ch: string = text.charAt(i);
-    if (LEGADO_REGEX_CHARS.indexOf(ch) >= 0) out += "\\";
-    out += ch;
-  }
-  return out;
-}
 
 /** Kotlin Regex.escape(text) = Pattern.quote(text) */
 function regexEscape(text: string): string {

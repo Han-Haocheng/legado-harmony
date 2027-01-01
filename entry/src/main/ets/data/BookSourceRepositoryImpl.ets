@@ -10,6 +10,7 @@ import {
 } from './entities/BookSource';
 import { BookSourceGroup, BookSourceRepository } from './repository/BookSourceRepository';
 import { Logger } from '../utils/AppLog';
+import { splitNotBlankRegex } from '../utils/StringExtensions';
 
 /**
  * book_sources 表。列与 data/entities/BookSource.ets 的 33 个持久化字段逐项对应（camelCase → snake_case），
@@ -487,28 +488,12 @@ export class BookSourceRepositoryImpl implements BookSourceRepository {
     }
   }
 
-  /** 上游 AppPattern.splitGroupRegex = [,;，；]；splitNotBlank 的 trim + 丢空语义 */
+  /** 上游 AppPattern.splitGroupRegex = [,;，；]；splitNotBlank 的 trim + 丢空语义（canonical: utils/StringExtensions.ets） */
   private static splitGroupNames(raw: string | null): string[] {
     if (raw === null) {
       return [];
     }
-    const names: string[] = [];
-    let start: number = 0;
-    for (let i: number = 0; i <= raw.length; i++) {
-      let isSeparator: boolean = i === raw.length;
-      if (!isSeparator) {
-        const code: number = raw.charCodeAt(i);
-        isSeparator = code === 0x2C || code === 0x3B || code === 0xFF0C || code === 0xFF1B;
-      }
-      if (isSeparator) {
-        const token: string = raw.substring(start, i).trim();
-        if (token.length > 0) {
-          names.push(token);
-        }
-        start = i + 1;
-      }
-    }
-    return names;
+    return splitNotBlankRegex(raw, /[,;，；]/);
   }
 
   /** 拆分后的名字去重（保留首次出现顺序；上游用 HashSet，顺序本就不保证） */

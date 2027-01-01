@@ -15,6 +15,7 @@ import { isLocal } from '../../../help/book/BookExtensions';
 import { WebBook } from '../../../model/webBook/WebBook';
 import { NoStackTraceException } from '../../../service/localBook/import/Models';
 import { isNotBlank } from '../../../utils/RegexDeadlineSequence';
+import { isAbsUrl, isTrue } from '../../../utils/StringExtensions';
 import { AppEventBus, SourceChangedEvent } from '../../../utils/AppEventBus';
 
 /**
@@ -113,13 +114,6 @@ const PAY_RESULT_REFRESHED: number = 1;
 /** 上游 else 分支：throw NoStackTraceException("pay action returned $result") */
 const PAY_RESULT_INVALID: number = 2;
 
-/**
- * 上游 "^(?:false|no|not|0|0.0)$".toRegex(RegexOption.IGNORE_CASE)。
- * 照抄上游正则：0.0 里的 . 在 Kotlin 里没有转义，是「任意一个字符」，
- * 所以 "0a0" / "0 0" 也会被判成 false（B 类：上游原样 bug，不改好）。
- */
-const FALSE_PATTERN: RegExp = /^(?:false|no|not|0|0.0)$/i;
-
 /** 上游 sealed interface MangaReaderActionPaymentResult */
 export abstract class MangaReaderActionPaymentResult {
   readonly kind: string;
@@ -209,24 +203,6 @@ export class MangaReaderActionRepository {
 
   // ---------------- 纯函数（上游内联表达式/私有辅助抽出，生产代码直接调用，对拍见 .tmp-work） ----------------
 
-  /** 上游 utils/StringExtensions.kt:37 String?.isAbsUrl()：http/https 前缀，忽略大小写，null -> false */
-  static isAbsUrl(value: string | null): boolean {
-    if (value === null) {
-      return false;
-    }
-    const lower: string = value.toLowerCase();
-    return lower.startsWith('http://') || lower.startsWith('https://');
-  }
-
-  /** 上游 utils/StringExtensions.kt:75 String?.isTrue(nullIsTrue = false) */
-  static isTrue(value: string | null, nullIsTrue: boolean = false): boolean {
-    if (MangaReaderActionRepository.isNullOrBlank(value) || value === 'null') {
-      return nullIsTrue;
-    }
-    const text: string = value === null ? '' : value;
-    return !FALSE_PATTERN.test(text.trim());
-  }
-
   /** 上游 String?.isNullOrBlank()：复用全仓唯一的 Kotlin isNotBlank（utils/RegexDeadlineSequence.ets:63） */
   static isNullOrBlank(value: string | null): boolean {
     return value === null || !isNotBlank(value);
@@ -234,10 +210,10 @@ export class MangaReaderActionRepository {
 
   /** 上游 payCurrentChapter 的 when 三支分类（0=OpenUrl / 1=Refreshed / 2=else 抛错） */
   static classifyPayResult(result: string): number {
-    if (MangaReaderActionRepository.isAbsUrl(result)) {
+    if (isAbsUrl(result)) {
       return PAY_RESULT_OPEN_URL;
     }
-    if (MangaReaderActionRepository.isTrue(result)) {
+    if (isTrue(result)) {
       return PAY_RESULT_REFRESHED;
     }
     return PAY_RESULT_INVALID;
