@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "io.legado.app.domain.gateway.BookSourceCheckGateway",
+    "io.legado.app.domain.repository.BookDomainRepository",
+    "io.legado.app.data.repository.SearchRepository",
+    "io.legado.app.data.entities.SearchBook"
+  ],
+  "stubs": [
+    {
+      "symbol": "io.legado.app.domain.gateway.BookSourceCheckGateway",
+      "path": "stubs/domain_gateway_BookSourceCheckGateway.kt",
+      "content": "package io.legado.app.domain.gateway\n\n/**\n * 边界替身：只保留 StartBookSourceCheckUseCase 委托的 check 方法。\n * 上游该接口还带 StateFlow<BookSourceCheckState> 与三个值类型；本切片不触发它们，\n * 故不引入 kotlinx.coroutines.flow 依赖。\n */\ninterface BookSourceCheckGateway {\n    suspend fun check(sourceIds: Set<String>, keyword: String)\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.domain.repository.BookDomainRepository",
+      "path": "stubs/domain_repository_BookDomainRepository.kt",
+      "content": "package io.legado.app.domain.repository\n\nimport io.legado.app.domain.model.BookGroupAssignment\n\n/**\n * 边界替身：只保留本批两个用例委托的 3 个方法（分组归属读取/批量写回/移出分组）。\n * 上游该接口的缓存/删除 4 个方法不在本切片证据范围内。\n */\ninterface BookDomainRepository {\n    suspend fun getBookGroupAssignments(bookUrls: Set<String>): List<BookGroupAssignment>\n    suspend fun updateBookGroups(assignments: List<BookGroupAssignment>)\n    suspend fun removeGroupFromBooks(groupId: Long)\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.data.repository.SearchRepository",
+      "path": "stubs/data_repository_SearchRepository.kt",
+      "content": "package io.legado.app.data.repository\n\nimport io.legado.app.data.entities.SearchBook\n\n/**\n * 边界替身：只保留 SaveSearchBooksUseCase 委托的 saveSearchBooks。\n * 上游该仓储其余 16 个方法不在本切片证据范围内。\n */\ninterface SearchRepository {\n    suspend fun saveSearchBooks(books: List<SearchBook>)\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.data.entities.SearchBook",
+      "path": "stubs/data_entities_SearchBook.kt",
+      "content": "package io.legado.app.data.entities\n\n/**\n * 边界替身：SaveSearchBooksUseCase 只做透传，不读 SearchBook 的任何字段；\n * 这里只保留身份字段（bookUrl/name），仅用于 harness 构造与按 bookUrl 记录调用。\n */\ndata class SearchBook(\n    val bookUrl: String = \"\",\n    val name: String = \"\",\n)\n"
+    }
+  ]
+}
