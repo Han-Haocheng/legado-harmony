@@ -128,6 +128,8 @@ class ReaderPage extends StatefulWidget {
 }
 
 /// 分页请求载荷（compute() isolate 序列化边界；字段见 _paginateChapter）。
+/// 只送标量 textScaleFactor：MediaQuery 的 SystemTextScaler 持有 PlatformDispatcher
+/// 原生单例，直接跨 isolate 发送会抛 Illegal argument in isolate message。
 class _PaginateRequest {
   const _PaginateRequest({
     required this.title,
@@ -136,7 +138,7 @@ class _PaginateRequest {
     required this.height,
     required this.bodyStyle,
     required this.titleStyle,
-    required this.scaler,
+    required this.textScaleFactor,
     required this.gap,
     required this.showChapterTitle,
   });
@@ -147,7 +149,7 @@ class _PaginateRequest {
   final double height;
   final TextStyle bodyStyle;
   final TextStyle titleStyle;
-  final TextScaler scaler;
+  final double textScaleFactor;
   final double gap;
   final bool showChapterTitle;
 }
@@ -160,7 +162,7 @@ List<_PagedPage> _paginateChapter(_PaginateRequest req) {
   final double height = req.height;
   final TextStyle bodyStyle = req.bodyStyle;
   final TextStyle titleStyle = req.titleStyle;
-  final TextScaler scaler = req.scaler;
+  final TextScaler scaler = TextScaler.linear(req.textScaleFactor);
   if (width <= 0 || height <= 0) {
     return <_PagedPage>[const _PagedPage(<_PageItem>[])];
   }
@@ -586,11 +588,18 @@ class _ReaderPageState extends State<ReaderPage> {
     return _pages;
   }
 
+  /// 跨 isolate 只传标量缩放因子：SystemTextScaler 持有 PlatformDispatcher，
+  /// 原生单例不可作为 isolate 消息发送；isolate 内按同一因子重建 TextScaler.linear。
+  double _textScaleFactorOf(TextScaler scaler) {
+    final double factor = scaler.scale(10.0) / 10.0;
+    return factor.isFinite ? factor : 1.0;
+  }
+
   /// 布局键：内容标识 + 视口 + 字号缩放 + 影响分页的样式字段（色值不影响分页，不入键）。
   String _layoutKey(double width, double height, TextScaler scaler) =>
       '$_index-${_content?['title'] ?? ''}:'
       '${(_content?['content'] as String?)?.length ?? 0}:'
-      '${width.round()}x${height.round()}:s${scaler.scale(10).toStringAsFixed(2)}:'
+      '${width.round()}x${height.round()}:s${_textScaleFactorOf(scaler).toStringAsFixed(2)}:'
       '${_style.fontSize}:${_style.lineHeight}:${_style.letterSpacing}:'
       '${_style.paragraphSpacing}:${_style.pagePadding}:${_style.textBold}:'
       '${_style.textItalic}:${_style.showChapterTitle}';
@@ -612,7 +621,7 @@ class _ReaderPageState extends State<ReaderPage> {
           height: height,
           bodyStyle: bodyStyle,
           titleStyle: titleStyle,
-          scaler: scaler,
+          textScaleFactor: _textScaleFactorOf(scaler),
           gap: _style.paragraphGap(),
           showChapterTitle: _style.showChapterTitle,
         ),
