@@ -34,7 +34,7 @@
 | # | 替身（位置） | 档 | 可证范围 | 失效范围 |
 |---|---|---|---|---|
 | 1 | `androidx.core.util.Pools.SynchronizedPool` → `decompress/Lz77Decompressor.ets#SynchronizedPool`（容量 2、后进先出） | B 平台替身 | 只复用输出缓冲；decompress 输出字节与上游一致（s06/s07/s08，golden 侧 stub 恒不缓存仍同值） | AndroidX 的互斥锁语义（ArkTS 单线程/Worker 各自实例）、池满 release=false 的调用方可观测点未取证 |
-| 2 | `java.nio.ByteBuffer` → `utils/ByteBuffer.ets` | A 语言库重写 | 大端 u8/u16/u32/u64、getBytes、position 赋值/读取、BufferUnderflowException/IllegalArgumentException 同名错误（s02/s03/s04） | 未实现 `limit()/slice()/remaining()`（B1 不消费，B5 需要时按 Java 语义补）；非大端 ByteOrder 不支持；异常消息文本未逐字对拍 |
+| 2 | `java.nio.ByteBuffer` → `utils/ByteBuffer.ets` | A 语言库重写 | 大端 u8/u16/u32/u64、getBytes、position 赋值/读取、BufferUnderflowException/IllegalArgumentException 同名错误（s02/s03/s04）；B5 已补 `limit()/remaining()/slice()/array()`（B1B2 13 场景重跑仍 PASS） | 仍不支持非大端 ByteOrder；异常消息文本未逐字对拍；`slice()/array()` 由 cases/mobi-b5 取证 |
 | 3 | `java.nio.charset.Charset` → 既有产品真源 `utils/Charsets.ets`（本批只 import 不改）；重放侧 `@kit.ArkTS` → `KitArkTs.ts`（Node TextDecoder） | A 语言库/平台编码器 | UTF-8 与 windows-1252 **已定义字节**映射一致（s04） | windows-1252 未定义字节 `0x81/0x8D/0x8F/0x90/0x9D`：JVM Charset 输出 U+FFFD，Node ICU（WHATWG）输出 C1 控制字符——已实测不一致，该行从 golden 移除并登记为缺口；非法/截断 UTF-8 的 U+FFFD 归并策略未取证；OHOS `util.TextDecoder` 运行时行为未在 Node 重放面证明 |
 | 4 | 默认字符集固定 UTF-8（覆盖上游 `String(bytes)` 走平台默认） | 派单口径（语言环境） | Android/JVM 默认字符集为 UTF-8 时同值（s04 的无 charset 重载） | 非 UTF-8 默认字符集运行环境未覆盖 |
 | 5 | JVM 定长数组/缓冲区越界语义 → 显式检查抛同名 Error 子类 | 平台语义补齐 | 越界读抛 `BufferUnderflowException`、position 超界抛 `IllegalArgumentException`、LZ77 输出越界抛 `ArrayIndexOutOfBoundsException`（s02/s08） | 异常消息文案与栈帧未对拍 |
@@ -105,6 +105,6 @@ apk2hap case --case cases/mobi-b1b2 --refs refs --json
 | `golden.json`（单行 JSON，13 场景 / 78 项） | 1 | `49f9289797711e331b754cc422425d8b366ada891d60920341f2fd33334938de` |
 | `harness/Main.kt` | 393 | `4447a5cd39dbdd556e14d412146a0753c6a7a1c9cf6b0b68b5259bf5563942fa` |
 | `manual-extractions.json` | 13 | `d07a73f58d6b35b4b6fe4a3577f62f0ab98ac5afc54206657df88d4b67d0eec4` |
-| `src/prepare.mjs` | 176 | `63a4df2c503fa099a7f75a49fd7054fb47d858e11fcdc0d3ba86bf263e0abf62` |
+| `src/prepare.mjs` | 176 | `075c4f3d1d8c3dde629e77fc5f47536f4f8f72f112ed22e54a661df0c7fb860b` |
 | `src/replay.ts` | 466 | `d6be93077a2a8dacad868569800dd5effcd20f6c962f341ab43de5c0cbbea5bd` |
 | `case.json` | 115 | `b3aadffd03d1a7ad3c3488683e8bf9e6376ea45942dcd6486bb955c749ed2f0f` |
