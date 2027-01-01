@@ -31,7 +31,7 @@ node cases/readaloud-wave1/verify.mjs --stage s2 --json # 只跑映射重放
 
 | 文件 | sha256 |
 |---|---|
-| `cases/readaloud-wave1/verify.mjs` | `8038544764aabf10d26e9bd964f1f4c513638c2c1c1dc1d9e108b61746bb2e4b` |
+| `cases/readaloud-wave1/verify.mjs` | `c1c5f2607da245c72e9d35c0b8760a18eb69627c3210cab7c0feb38dddd2d7d9` |
 | `cases/readaloud-wave1/case.json` | `25176d62140e60ff4e1f4c3eb42d64150047a4a15843c00bde3882a6582c9c40` |
 | `entry/src/main/ets/help/audio/ReadAloudEngineCatalog.ets` | `40821ce9beddae5f11148e6635e36fedffc63e5c3fd58c5005860fa897dae4d7` |
 | `entry/src/main/ets/service/audio/ReadAloudWiring.ets` | `1ccbbc0b58e5693310fe8e204f980a8d6336dc8de21326c7acaf6a6d547bf5fa` |
@@ -39,7 +39,7 @@ node cases/readaloud-wave1/verify.mjs --stage s2 --json # 只跑映射重放
 | `entry/src/main/ets/service/audio/ReadAloudDeps.ets` | `3e43554781d3766adc872e92ea0332b8b4f0646136d5f085f04d638965026c52` |
 | `entry/src/main/ets/ui/book/readaloud/config/ReadAloudConfigContent.ets` | `46030ab2eb447ebc5ea4f8faf97c6e7a8c8169366bdf72dd73c0ca02bf544f84` |
 | `entry/src/main/ets/di/AppModule.ets` | `039a27f66d632500685edc13b7ca9c466644599eb3901cc59c7da268fb321df1` |
-| `entry/src/main/ets/view/ReaderView.ets` | `7d503cb669570b97f5c2110257b5d36632e926e2f6959732408761ad92b8a1f6` |
+| `entry/src/main/ets/view/ReaderView.ets` | `6438f2d6c15ef7d0d3a5590bfe01696bcfb98a9fb384cec275d8637407297d7e` |
 
 本 case 无 golden：上表锁的是**被测物与 harness 本体**（产物改动即哈希变化，便于复核）。复验方式：重跑上方「复现」两条命令，并对上表重算 `sha256sum`。
 

@@ -14,6 +14,7 @@ const PARA: any = await import(pathToFileURL(join(TREE, 'entry/src/main/ets/mode
 const CACHE: any = await import(pathToFileURL(join(TREE, 'entry/src/main/ets/model/CacheBookModel.ts')).href);
 const CMODELS: any = await import(pathToFileURL(join(TREE, 'entry/src/main/ets/model/cache/CacheDownloadModels.ts')).href);
 const CSTORE: any = await import(pathToFileURL(join(TREE, 'entry/src/main/ets/model/cache/CacheDownloadStateStore.ts')).href);
+const EXC: any = await import(pathToFileURL(join(TREE, 'entry/src/main/ets/exception/ConcurrentException.ts')).href);
 
 const { Book, BookChapter, BookSource, WebDavFile, Authorization, WebDavStubState,
   CacheDownloadRepository, FakeRepoState, planSuccess, planFailure, planPending, Logger, BubbleSettings } = STUB;
@@ -569,8 +570,7 @@ resetAll();
   const platformC = new TestPlatform();
   const modelC = newModel(hostC, bookC, platformC);
   mkChapter(bookC.bookUrl, 0, 'T0');
-  const concErr = new Error('conc');
-  concErr.name = 'ConcurrentException';
+  const concErr = new EXC.ConcurrentException('conc', 5);
   FakeRepoState.enqueue(FakeRepoState.cacheContentPlans, 0, planFailure(concErr));
   modelC.addDownload(0);
   await modelC.downloadNext(SCOPE, IO_CONTEXT);
