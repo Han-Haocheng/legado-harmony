@@ -1,0 +1,137 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "android.annotation.SuppressLint",
+    "android.icu.text.Collator",
+    "android.icu.util.ULocale",
+    "android.net.Uri",
+    "android.text.Editable",
+    "androidx.core.net.toUri",
+    "android.os.Build",
+    "android.graphics.Bitmap",
+    "android.graphics.BitmapFactory",
+    "android.graphics.drawable.Drawable",
+    "android.graphics.drawable.BitmapDrawable",
+    "android.content.res.Resources",
+    "android.content.res.Configuration",
+    "android.util.DisplayMetrics",
+    "android.util.TypedValue",
+    "splitties.init.appCtx",
+    "io.legado.app.utils.FileUtils",
+    "kotlinx.coroutines.CancellationException",
+    "kotlinx.coroutines.CoroutineScope",
+    "kotlinx.coroutines.delay",
+    "kotlinx.coroutines.launch",
+    "kotlinx.coroutines.suspendCancellableCoroutine",
+    "kotlinx.coroutines.runBlocking",
+    "io.legado.app.help.coroutine.Coroutine"
+  ],
+  "stubs": [
+    {
+      "symbol": "android.icu.text.Collator",
+      "path": "stubs/android/icu/text/Collator.java",
+      "content": "package android.icu.text;\n\n/**\n * 最小替身（stub）：android.icu.text.Collator.getInstance(ULocale) → java.text.Collator(Locale.CHINA)。\n * 仅当 harness 调用 cnCompare 时才会用到（本 case 不调用 cnCompare，覆盖见 cases/cn-compare-golden）。\n */\npublic class Collator {\n    private final java.text.Collator impl;\n\n    private Collator(java.text.Collator impl) {\n        this.impl = impl;\n    }\n\n    public static Collator getInstance(android.icu.util.ULocale locale) {\n        return new Collator(java.text.Collator.getInstance(java.util.Locale.CHINA));\n    }\n\n    public int compare(String a, String b) {\n        return impl.compare(a, b);\n    }\n}\n"
+    },
+    {
+      "symbol": "android.icu.util.ULocale",
+      "path": "stubs/android/icu/util/ULocale.java",
+      "content": "package android.icu.util;\n\n/** 最小替身（stub）：只提供 SIMPLIFIED_CHINESE 常量载体（供 Collator 替身）。 */\npublic class ULocale {\n    public static final ULocale SIMPLIFIED_CHINESE = new ULocale();\n}\n"
+    },
+    {
+      "symbol": "android.net.Uri",
+      "path": "stubs/android/net/Uri.java",
+      "content": "package android.net;\n\n/**\n * 最小替身（stub）：Uri.fromFile(File) + toString()。\n * 本 case 不调用 parseToUri（Android Uri 编码面不在矩阵），仅承载 StringExtensions.kt 的编译。\n */\npublic class Uri {\n    private final String value;\n\n    public Uri(String value) {\n        this.value = value;\n    }\n\n    public static Uri fromFile(java.io.File file) {\n        return new Uri(\"file://\" + file.getAbsolutePath());\n    }\n\n    @Override\n    public String toString() {\n        return value;\n    }\n}\n"
+    },
+    {
+      "symbol": "android.text.Editable",
+      "path": "stubs/android/text/Editable.java",
+      "content": "package android.text;\n\n/**\n * 最小替身（stub）：Editable.Factory.getInstance().newEditable(CharSequence)。\n * 本 case 不调用 toEditable（android.text.Editable 平台面不在矩阵），仅承载编译。\n */\npublic class Editable {\n    private final String value;\n\n    public Editable(String value) {\n        this.value = value;\n    }\n\n    @Override\n    public String toString() {\n        return value;\n    }\n\n    public static class Factory {\n        private static final Factory INSTANCE = new Factory();\n\n        public static Factory getInstance() {\n            return INSTANCE;\n        }\n\n        public Editable newEditable(CharSequence source) {\n            return new Editable(source.toString());\n        }\n    }\n}\n"
+    },
+    {
+      "symbol": "androidx.core.net.toUri",
+      "path": "stubs/androidx/core/net/ToUri.kt",
+      "content": "package androidx.core.net\n\n/** 最小替身（stub）：String.toUri() → android.net.Uri.fromFile(File(this))（parseToUri 编译面）。 */\nfun String.toUri(): android.net.Uri = android.net.Uri.fromFile(java.io.File(this))\n"
+    },
+    {
+      "symbol": "android.os.Build",
+      "path": "stubs/android/os/Build.kt",
+      "content": "package android.os\n\n/** 最小替身（stub）：SDK_INT 固定 24（>= N，使 cnCompare 走 android.icu 分支；本 case 不调用 cnCompare）。 */\nobject Build {\n    object VERSION {\n        const val SDK_INT: Int = 24\n    }\n\n    object VERSION_CODES {\n        const val N: Int = 24\n    }\n}\n"
+    },
+    {
+      "symbol": "android.graphics.Bitmap",
+      "path": "stubs/android/graphics/Bitmap.java",
+      "content": "package android.graphics;\n\n/** 最小替身（stub）：ConvertExtensions 的 Bitmap 段只承载编译（toBitmap/toDrawable 不在 U4 golden 矩阵）。 */\npublic class Bitmap {\n    public int density;\n}\n"
+    },
+    {
+      "symbol": "android.graphics.BitmapFactory",
+      "path": "stubs/android/graphics/BitmapFactory.java",
+      "content": "package android.graphics;\n\n/** 最小替身（stub）：BitmapFactory.Options + decodeByteArray，仅承载 ConvertExtensions.kt 编译。 */\npublic class BitmapFactory {\n    public static class Options {\n        public Object inPreferredConfig;\n        public int outWidth;\n        public int outHeight;\n    }\n\n    public static Bitmap decodeByteArray(byte[] data, int offset, int length, Options options) {\n        return new Bitmap();\n    }\n}\n"
+    },
+    {
+      "symbol": "android.graphics.drawable.Drawable",
+      "path": "stubs/android/graphics/drawable/Drawable.java",
+      "content": "package android.graphics.drawable;\n\n/** 最小替身（stub）：Drawable 基类，仅承载 ConvertExtensions.kt 编译。 */\npublic class Drawable {\n}\n"
+    },
+    {
+      "symbol": "android.graphics.drawable.BitmapDrawable",
+      "path": "stubs/android/graphics/drawable/BitmapDrawable.java",
+      "content": "package android.graphics.drawable;\n\n/** 最小替身（stub）：BitmapDrawable(Resources, Bitmap)，仅承载 ConvertExtensions.kt 编译。 */\npublic class BitmapDrawable extends Drawable {\n    public BitmapDrawable(android.content.res.Resources resources, android.graphics.Bitmap bitmap) {\n    }\n}\n"
+    },
+    {
+      "symbol": "android.content.res.Resources",
+      "path": "stubs/android/content/res/Resources.java",
+      "content": "package android.content.res;\n\n/** 最小替身（stub）：Resources.getSystem().displayMetrics（density=1、scaledDensity=1），仅承载编译。 */\npublic class Resources {\n    private static final Resources SYSTEM = new Resources();\n\n    public android.util.DisplayMetrics displayMetrics = new android.util.DisplayMetrics();\n\n    public static Resources getSystem() {\n        return SYSTEM;\n    }\n}\n"
+    },
+    {
+      "symbol": "android.content.res.Configuration",
+      "path": "stubs/android/content/res/Configuration.java",
+      "content": "package android.content.res;\n\n/**\n * 最小替身（stub）：android.content.res.Configuration 只承载 uiMode 与 UI_MODE_NIGHT_* 常量。\n * 常量值与 Android SDK 一致（UI_MODE_NIGHT_MASK=0x30 / NIGHT_YES=0x20）。\n */\npublic class Configuration {\n    public static final int UI_MODE_NIGHT_MASK = 0x30;\n    public static final int UI_MODE_NIGHT_YES = 0x20;\n    public static final int UI_MODE_NIGHT_NO = 0x10;\n    public static final int UI_MODE_NIGHT_UNDEFINED = 0x00;\n\n    public int uiMode = 0;\n\n    public Configuration() {\n    }\n\n    public Configuration(int uiMode) {\n        this.uiMode = uiMode;\n    }\n}\n"
+    },
+    {
+      "symbol": "android.util.DisplayMetrics",
+      "path": "stubs/android/util/DisplayMetrics.java",
+      "content": "package android.util;\n\n/** 最小替身（stub）：DisplayMetrics 两密度字段，仅承载 ConvertExtensions.kt 编译。 */\npublic class DisplayMetrics {\n    public float density = 1f;\n    public float scaledDensity = 1f;\n}\n"
+    },
+    {
+      "symbol": "android.util.TypedValue",
+      "path": "stubs/android/util/TypedValue.java",
+      "content": "package android.util;\n\n/** 最小替身（stub）：TypedValue.applyDimension(DIP/SP)，仅承载 ConvertExtensions.kt 编译。 */\npublic class TypedValue {\n    public static final int COMPLEX_UNIT_DIP = 1;\n    public static final int COMPLEX_UNIT_SP = 2;\n\n    public static float applyDimension(int unit, float value, DisplayMetrics metrics) {\n        return unit == COMPLEX_UNIT_SP ? value * metrics.scaledDensity : value * metrics.density;\n    }\n}\n"
+    },
+    {
+      "symbol": "splitties.init.appCtx",
+      "path": "stubs/splitties/Init.kt",
+      "content": "package splitties.init\n\nimport android.content.res.Configuration\nimport java.io.File\n\n/**\n * 最小替身（stub）：splitties.init.appCtx 只承载本 case 用到的三个字段：\n * externalCacheDir / cacheDir（TTSCacheUtils）与 resources.configuration（ConfigurationExtensions）。\n */\nclass FakeResources {\n    var configuration: Configuration = Configuration()\n}\n\nclass FakeAppCtx {\n    var externalCacheDir: File? = null\n    var cacheDir: File = File(\"/cache\")\n    val resources: FakeResources = FakeResources()\n}\n\nval appCtx: FakeAppCtx = FakeAppCtx()\n"
+    },
+    {
+      "symbol": "io.legado.app.utils.FileUtils",
+      "path": "stubs/utils/FileUtilsStub.kt",
+      "content": "package io.legado.app.utils\n\n/**\n * 最小替身（stub）：上游 FileUtils.delete(String, deleteRootDir = true) 的调用记录器。\n * TTSCacheUtils 只调用 delete(path)（String 重载，默认 deleteRootDir=true）。\n */\nobject FileUtils {\n    val calls: MutableList<String> = mutableListOf()\n\n    @JvmOverloads\n    fun delete(path: String, deleteRootDir: Boolean = true): Boolean {\n        calls.add(path + \"|deleteRootDir=\" + deleteRootDir)\n        return true\n    }\n}\n"
+    },
+    {
+      "symbol": "kotlinx.coroutines",
+      "path": "stubs/kotlinx/Coroutines.kt",
+      "content": "package kotlinx.coroutines\n\nimport java.util.concurrent.CountDownLatch\nimport java.util.concurrent.atomic.AtomicBoolean\nimport kotlin.coroutines.Continuation\nimport kotlin.coroutines.CoroutineContext\nimport kotlin.coroutines.EmptyCoroutineContext\nimport kotlin.coroutines.resume\nimport kotlin.coroutines.startCoroutine\nimport kotlin.coroutines.suspendCoroutine\n\n/**\n * 最小替身（stub）：CoroutineExtensions.kt 只用到的 kotlinx.coroutines 子集。\n * suspendCancellableCoroutine → suspendCoroutine + 可忽略二次 resume 的包装；delay → 守护线程 sleep；\n * launch / runBlocking → startCoroutine；CancellationException → java.util.concurrent.CancellationException。\n */\ntypealias CancellationException = java.util.concurrent.CancellationException\n\ninterface CoroutineScope {\n    val context: CoroutineContext\n}\n\nclass SimpleScope(override val context: CoroutineContext) : CoroutineScope\n\ninterface CancellableContinuation<in T> : Continuation<T> {\n    val isCompleted: Boolean\n}\n\nclass CancellableContinuationImpl<T>(\n    private val delegate: Continuation<T>,\n    override val context: CoroutineContext\n) : CancellableContinuation<T> {\n    private val done = AtomicBoolean(false)\n\n    override val isCompleted: Boolean\n        get() = done.get()\n\n    override fun resumeWith(result: Result<T>) {\n        if (done.compareAndSet(false, true)) {\n            delegate.resumeWith(result)\n        }\n    }\n}\n\nsuspend fun <T> suspendCancellableCoroutine(block: (CancellableContinuation<T>) -> Unit): T =\n    suspendCoroutine { cont ->\n        block(CancellableContinuationImpl(cont, cont.context))\n    }\n\nsuspend fun delay(timeMillis: Long) {\n    if (timeMillis <= 0L) return\n    suspendCoroutine { cont ->\n        val t = Thread {\n            try {\n                Thread.sleep(timeMillis)\n            } catch (e: InterruptedException) {\n            }\n            cont.resume(Unit)\n        }\n        t.isDaemon = true\n        t.start()\n    }\n}\n\nfun CoroutineScope.launch(block: suspend CoroutineScope.() -> Unit) {\n    val scope = this\n    val t = Thread {\n        try {\n            block.startCoroutine(scope, object : Continuation<Unit> {\n                override val context: CoroutineContext get() = EmptyCoroutineContext\n                override fun resumeWith(result: Result<Unit>) {\n                }\n            })\n        } catch (e: Throwable) {\n        }\n    }\n    t.isDaemon = true\n    t.start()\n}\n\nfun <T> runBlocking(block: suspend CoroutineScope.() -> T): T {\n    val latch = CountDownLatch(1)\n    var result: T? = null\n    var error: Throwable? = null\n    val scope = SimpleScope(EmptyCoroutineContext)\n    block.startCoroutine(scope, object : Continuation<T> {\n        override val context: CoroutineContext get() = EmptyCoroutineContext\n        override fun resumeWith(r: Result<T>) {\n            if (r.isSuccess) {\n                result = r.getOrNull()\n            } else {\n                error = r.exceptionOrNull()\n            }\n            latch.countDown()\n        }\n    })\n    latch.await()\n    val e = error\n    if (e != null) throw e\n    @Suppress(\"UNCHECKED_CAST\")\n    return result as T\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.help.coroutine.Coroutine",
+      "path": "stubs/help/CoroutineStub.kt",
+      "content": "package io.legado.app.help.coroutine\n\nimport kotlinx.coroutines.CoroutineScope\nimport kotlinx.coroutines.SimpleScope\nimport kotlin.coroutines.Continuation\nimport kotlin.coroutines.CoroutineContext\nimport kotlin.coroutines.EmptyCoroutineContext\nimport kotlin.coroutines.startCoroutine\n\n/**\n * 最小替身（stub）：上游 io.legado.app.help.coroutine.Coroutine.async(context, block) 只保留\n * 「在守护线程上启动协程」的语义（CoroutineExtensions.kt 的 withTimeoutAsync 唯一用法）。\n */\nobject Coroutine {\n    fun <T> async(context: CoroutineContext, block: suspend CoroutineScope.() -> T) {\n        val scope = SimpleScope(context)\n        val t = Thread {\n            try {\n                block.startCoroutine(scope, object : Continuation<T> {\n                    override val context: CoroutineContext get() = EmptyCoroutineContext\n                    override fun resumeWith(result: Result<T>) {\n                    }\n                })\n            } catch (e: Throwable) {\n            }\n        }\n        t.isDaemon = true\n        t.start()\n    }\n}\n"
+    }
+  ],
+  "replacements": [
+    {
+      "symbol": "SuppressLint",
+      "file": "app/src/main/java/io/legado/app/utils/StringExtensions.kt",
+      "find": "import android.annotation.SuppressLint",
+      "replace": "// import android.annotation.SuppressLint（注解类 import 机械剥离，不 stub 注解）",
+      "count": 1
+    },
+    {
+      "symbol": "SuppressLint",
+      "file": "app/src/main/java/io/legado/app/utils/StringExtensions.kt",
+      "find": "@SuppressLint(\"ObsoleteSdkInt\")",
+      "replace": "// @SuppressLint(\"ObsoleteSdkInt\") 剥离",
+      "count": 1
+    }
+  ]
+}

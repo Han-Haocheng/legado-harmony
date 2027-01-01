@@ -8,6 +8,7 @@ import { HttpHelper } from '../../help/http/HttpHelper';
 import { newCallResponseBody, text, decompressed } from '../../help/http/OkHttpUtils';
 import { RequestBuilder } from '../../help/http/Request';
 import { UA_NAME } from '../../help/http/HttpClientInterceptors';
+import { isAbsUrl, isJsonArray, isJsonObject, isUri } from '../../utils/StringExtensions';
 
 /**
  * 上游 data/repository/RssSourceImporter.kt（75 行，pin 2e2c63c3）—— RSS 源导入
@@ -45,7 +46,7 @@ export class RssSourceImporter {
   /** 上游 suspend fun read(input: String): List<RssSource>（when 分支顺序逐条对齐） */
   async read(input: string): Promise<RssSource[]> {
     const text: string = input.trim();
-    if (RssSourceImporter.isJsonObject(text)) {
+    if (isJsonObject(text)) {
       const json = JSON.parse(text) as Record<string, Object>;
       const urls = json['sourceUrls'];
       if (Array.isArray(urls)) {
@@ -61,7 +62,7 @@ export class RssSourceImporter {
       const single = rssSourceFromJson(json);
       return RssSourceImporter.validate([single], this.wrongFormat());
     }
-    if (RssSourceImporter.isJsonArray(text)) {
+    if (isJsonArray(text)) {
       const raw = JSON.parse(text) as Record<string, Object>[];
       const list: RssSource[] = [];
       for (const item of raw) {
@@ -69,10 +70,10 @@ export class RssSourceImporter {
       }
       return RssSourceImporter.validate(list, this.wrongFormat());
     }
-    if (RssSourceImporter.isAbsUrl(text)) {
+    if (isAbsUrl(text)) {
       return this.readUrl(text);
     }
-    if (RssSourceImporter.isUri(text)) {
+    if (isUri(text)) {
       return this.read(await RssSourceImporter.uriReadText(text));
     }
     throw new NoStackTraceException(this.wrongFormat());
@@ -132,31 +133,7 @@ export class RssSourceImporter {
     }
   }
 
-  // ---- 上游 StringExtensions.kt:32-67 判别谓词的内联等价（前缀/大括号判断，1:1 语义） ----
-
-  /** 上游 String?.isUri()：file://（忽略大小写）或 content scheme */
-  private static isUri(text: string): boolean {
-    const lower: string = text.toLowerCase();
-    return lower.startsWith('file://') || lower.startsWith('content://');
-  }
-
-  /** 上游 String?.isAbsUrl()：http:// 或 https://（忽略大小写） */
-  private static isAbsUrl(text: string): boolean {
-    const lower: string = text.toLowerCase();
-    return lower.startsWith('http://') || lower.startsWith('https://');
-  }
-
-  /** 上游 String?.isJsonObject()：trim 后 { 开头 } 结尾 */
-  private static isJsonObject(text: string): boolean {
-    const str: string = text.trim();
-    return str.startsWith('{') && str.endsWith('}');
-  }
-
-  /** 上游 String?.isJsonArray()：trim 后 [ 开头 ] 结尾 */
-  private static isJsonArray(text: string): boolean {
-    const str: string = text.trim();
-    return str.startsWith('[') && str.endsWith(']');
-  }
+  // ---- 上游 StringExtensions.kt:32-67 判别谓词：改为引用 utils/StringExtensions.ets（canonical） ----
 
   /** file:// Uri → 路径 → 读文本（上游 Uri.readText(application) 的 file 分支；content:// 见头注替身边界） */
   private static async uriReadText(uri: string): Promise<string> {

@@ -1,4 +1,5 @@
 import { Logger } from '../../utils/AppLog';
+import { splitNotBlank } from '../../utils/StringExtensions';
 import { SystemTtsEngine, SystemTtsListener } from './SystemTtsEngine';
 import { TtsEngineRegistry } from './TtsEnginePort';
 
@@ -130,19 +131,6 @@ export class TTS {
     return engineListener;
   }
 
-  /** 上游 splitNotBlank('\n')：按行切、逐行 trim、丢掉空白行。 */
-  static splitNotBlankLines(text: string): string[] {
-    const raw: string[] = text.split('\n');
-    const result: string[] = [];
-    for (const line of raw) {
-      const trimmed: string = line.trim();
-      if (trimmed.length > 0) {
-        result.push(trimmed);
-      }
-    }
-    return result;
-  }
-
   private addTextToSpeakList(): void {
     const engine = this.engine;
     if (engine === null) {
@@ -152,7 +140,7 @@ export class TTS {
     if (source === null) {
       return;
     }
-    const lines: string[] = TTS.splitNotBlankLines(source);
+    const lines: string[] = splitNotBlank(source, '\n');
     const session: number = ++this.requestSeq;
     // 上游顺序：先 speak('', QUEUE_FLUSH) 冲掉旧内容，再逐行 QUEUE_ADD。
     // 鸿蒙侧用第一条真实文本带 FLUSH、其余 ADD 表达同一语义（不额外发空串）。

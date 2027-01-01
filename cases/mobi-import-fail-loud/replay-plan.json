@@ -213,6 +213,10 @@
         [
           "from \"../../service/localBook/import/Utils\"",
           "from \"./Utils.ts\""
+        ],
+        [
+          "from \"../../utils/ConvertExtensions\"",
+          "from \"./SupportStub.ts\""
         ]
       ]
     },

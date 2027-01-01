@@ -1,7 +1,9 @@
 // cn-compare-golden 的重放 harness：与 harness/Main.kt 逐场景同构（行形状 cmp|… / sorted|… 一致）。
-// 被测逻辑 = 产品登记表达式 Intl.Collator('zh-Hans-CN')（entry/src/main/ets/data/repository/
-// BookshelfRepositoryImpl.ets 的 COLLATOR 常量），与上游 cnCompare 的「zh 拼音序 Collator」语义对应；
-// 比较结果按 sign 归一（-1/0/1）。场景矩阵与 harness/Main.kt 同源（gen.scenarios.mjs），勿单边手改。
+// 被测逻辑 = 产品 canonical 实现 entry/src/main/ets/utils/StringExtensions.ets#cnCompare
+// （U4 落地后 BookshelfRepositoryImpl.ets 已改为复用该出口；prepare.mjs 把产品真身复制进 .tmp/tree 并钉 sha），
+// 与上游 cnCompare 的「zh 拼音序 Collator」语义对应；比较结果按 sign 归一（-1/0/1）。
+// 场景矩阵与 harness/Main.kt 同源（gen.scenarios.mjs），勿单边手改。
+import { cnCompare } from '../.tmp/tree/entry/src/main/ets/utils/StringExtensions.ts';
 
 interface Row {
   scenario: string;
@@ -29,16 +31,15 @@ function esc(s: string): string {
 }
 
 function pair(scenario: string, left: string, right: string): void {
-  const c: number = collator.compare(left, right);
+  const c: number = cnCompare(left, right);
   push(scenario, esc("cmp|[" + left + "]vs[" + right + "]|" + signOf(c)));
 }
 
 function sortedList(scenario: string, items: string[]): void {
-  const sorted: string[] = items.slice().sort((x: string, y: string): number => collator.compare(x, y));
+  const sorted: string[] = items.slice().sort((x: string, y: string): number => cnCompare(x, y));
   push(scenario, esc("sorted|" + sorted.join(">")));
 }
 
-const collator: Intl.Collator = new Intl.Collator("zh-Hans-CN");
 
 function main(): void {
         pair("s01_empty", "", "");
