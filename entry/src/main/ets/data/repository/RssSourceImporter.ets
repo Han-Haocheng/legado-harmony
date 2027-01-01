@@ -3,7 +3,7 @@ import { fileIo } from '@kit.CoreFileKit';
 import { RssSource } from '../entities/RssSource';
 import { RssSourceDao } from '../dao/RssSourceDao';
 import { rssSourceFromJson } from './RssSourceJson';
-import { NoStackTraceException } from '../../service/localBook/import/Models';
+import { NoStackTraceException } from '../../exception/NoStackTraceException';
 import { HttpHelper } from '../../help/http/HttpHelper';
 import { newCallResponseBody, text, decompressed } from '../../help/http/OkHttpUtils';
 import { RequestBuilder } from '../../help/http/Request';

@@ -11,14 +11,6 @@
 
 import { utf8Encode } from "../../utils/Charsets";
 
-/** 上游 EmptyFileException（继承 NoStackTraceException，这里只保留同名类型与 message）。 */
-export class EmptyFileException extends Error {
-  constructor(msg: string) {
-    super(msg);
-    this.name = "EmptyFileException";
-  }
-}
-
 /** Java NullPointerException 的等价物（对应 Kotlin 的 !!）。 */
 export class NullPointerException extends Error {
   constructor(msg: string) {

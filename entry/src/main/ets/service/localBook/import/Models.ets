@@ -39,22 +39,6 @@ export class AppPattern {
   private constructor() {}
 }
 
-/** 上游 exception/NoStackTraceException.kt */
-export class NoStackTraceException extends Error {
-  constructor(msg: string) {
-    super(msg);
-    this.name = "NoStackTraceException";
-  }
-}
-
-/** 上游 exception/EmptyFileException.kt */
-export class EmptyFileException extends NoStackTraceException {
-  constructor(msg: string) {
-    super(msg);
-    this.name = "EmptyFileException";
-  }
-}
-
 /** java.io.FileNotFoundException（FileDoc.fromUri/fromFile 探测失败） */
 export class FileNotFoundException extends Error {
   constructor(msg: string) {

@@ -16,7 +16,7 @@ import { Book } from '../../data/entities/Book';
 import { BookSource } from '../../data/entities/BookSource';
 import { BookListRule } from '../../data/entities/rule/BookListRule';
 import { SearchBook } from '../../data/entities/SearchBook';
-import { NoStackTraceException } from '../../service/localBook/import/Models';
+import { NoStackTraceException } from '../../exception/NoStackTraceException';
 import { AnalyzeUrl } from '../analyzeRule/AnalyzeUrl';
 import { AnalyzeRule, SourceRule } from '../analyzeRule/AnalyzeRule';
 import { RuleData } from '../analyzeRule/RuleData';

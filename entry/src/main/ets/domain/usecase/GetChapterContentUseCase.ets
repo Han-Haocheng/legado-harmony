@@ -2,7 +2,7 @@ import { Book } from '../../data/entities/Book';
 import { BookChapter } from '../../data/entities/BookChapter';
 import { BookSource } from '../../data/entities/BookSource';
 import { BookSourceDao } from '../../data/dao/BookSourceDao';
-import { NoStackTraceException } from '../../service/localBook/import/Models';
+import { NoStackTraceException } from '../../exception/NoStackTraceException';
 
 /**
  * 上游 model/webBook/WebBook 的**窄口替身**（C 类：平台替身）。
@@ -42,7 +42,7 @@ export interface TocBundle {
  *   1) suspend → async/Promise（本端没有协程）。
  *   2) 构造参数 (bookSourceDao, bookChapterDao) → (bookSourceDao, webBook)：上游 bookChapterDao 在本类里
  *      **一次都没用**（只声明了字段），本端不复制这个未用依赖；WebBook 静态调用改成注入端口（见 WebBookPort）。
- *   3) 书源不存在时上游抛 NoStackTraceException("书源不存在")，本端复用同一异常类（service/localBook/import/Models）。
+ *   3) 书源不存在时上游抛 NoStackTraceException("书源不存在")，本端复用同一异常类（exception/NoStackTraceException.ets）。
  */
 export class GetChapterContentUseCase {
   private readonly bookSourceDao: BookSourceDao;

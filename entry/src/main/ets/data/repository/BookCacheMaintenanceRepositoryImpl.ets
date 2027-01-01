@@ -15,7 +15,7 @@ import {
 import { BookCacheMaintenanceGateway } from '../../domain/gateway/BookCacheMaintenanceGateway';
 import { FileUtils } from '../../utils/FileUtils';
 import { StringUtils } from '../../utils/StringUtils';
-import { NoStackTraceException } from '../../service/localBook/import/Models';
+import { NoStackTraceException } from '../../exception/NoStackTraceException';
 import { Logger } from '../../utils/AppLog';
 
 /**
