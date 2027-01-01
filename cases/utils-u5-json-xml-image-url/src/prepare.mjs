@@ -39,7 +39,7 @@ assertProductPins({
   caseDir: CASE_DIR,
   fail,
   pins: [
-    ['entry/src/main/ets/utils/GsonExtensions.ets', '96a0405aa0539900acd9919b9b3bf833d163a161bea284f2d5315c926ca1caa3'],
+    ['entry/src/main/ets/utils/GsonExtensions.ets', 'e1bf7eec935aff271e807828cafc60dc9b925d1a300f81fdf3e0c7fb1a0f0bc1'],
     ['entry/src/main/ets/utils/JsonExtensions.ets', 'ce717817f7f83fe3535805453d165733eac040c23ba0eb8dbf99341ea54f8bb7'],
     ['entry/src/main/ets/utils/InfoMap.ets', '3febe3bbb2958d7384fc8ed691c77bc5f9ccf511e58d23fdb243ffd8c9547d8b'],
     ['entry/src/main/ets/utils/JsoupExtensions.ets', 'bff5b17b1c8a479df6a3299fe602319a4f4cec9f119af5d3efafbe69fac6ee51'],
