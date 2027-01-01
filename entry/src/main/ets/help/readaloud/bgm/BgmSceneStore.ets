@@ -2,7 +2,7 @@ import { BgmSceneMark } from '../../../data/entities/BgmSceneMark';
 import { Book } from '../../../data/entities/Book';
 import { BgmSceneDao } from '../../../data/dao/BgmSceneDao';
 import { BookChapterDao } from '../../../data/dao/BookChapterDao';
-import { BgmPoolStore } from './BgmPoolStore';
+import { BgmPoolStore, BgmFsPort } from './BgmPoolStore';
 import { ReaderChapterSourceParser } from '../../../feature/reader/core/source/ReaderChapterSource';
 import { ChapterContentPort } from '../cast/CastAssignmentStore';
 

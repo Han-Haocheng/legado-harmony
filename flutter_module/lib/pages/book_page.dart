@@ -20,6 +20,9 @@ import '../bus/bus_client.dart';
 import '../bus/bus_exception.dart';
 import '../bus/bus_hub.dart';
 import '../bus/bus_typed.g.dart';
+import '../widgets/empty_state.dart';
+import '../widgets/error_view.dart';
+import '../widgets/loading_view.dart';
 
 class BookPage extends StatefulWidget {
   const BookPage({super.key});
@@ -31,6 +34,7 @@ class BookPage extends StatefulWidget {
 class _BookPageState extends State<BookPage> {
   String _phase = 'booting';
   String _detail = '';
+  BusException? _error;
   String _bookUrl = '';
   bool _booted = false;
   bool _addMode = false;
@@ -93,12 +97,24 @@ class _BookPageState extends State<BookPage> {
         });
       }
     }
+    await _sub?.cancel();
     _sub = hub.events.listen((BusEvent event) {
       if (event.topic == 'notifyMain' && mounted) {
         unawaited(_reload());
       }
     });
     await _reload();
+  }
+
+  /// 失败态重试：重置门状态后重跑 boot（ensureConnected 幂等，订阅监听先取消防重复）。
+  Future<void> _retryBoot() async {
+    setState(() {
+      _phase = 'booting';
+      _detail = '';
+      _error = null;
+      _book = null;
+    });
+    await _boot();
   }
 
   /// addBook 表单底单（#527 批④）：name/author/bookUrl 三字段，SearchBook 形状信封交 bus；
@@ -213,6 +229,7 @@ class _BookPageState extends State<BookPage> {
       setState(() {
         _book = row;
         _groups = groups;
+        _error = null;
         _unassignedCount = unassigned.length;
         _phase = BusHub.instance.phase;
         _detail = BusHub.instance.drift.isEmpty ? 'registry ok' : BusHub.instance.detail;
@@ -221,6 +238,7 @@ class _BookPageState extends State<BookPage> {
       if (mounted) {
         setState(() {
           _book = null;
+          _error = error;
           _detail = 'shelf.getBook failed: $error';
         });
       }
@@ -497,9 +515,15 @@ class _BookPageState extends State<BookPage> {
   @override
   Widget build(BuildContext context) {
     final bool ready = _phase == 'ready';
+    final bool hubFailed = _phase == 'bus-error' || _phase == 'boot-timeout';
     if (_addMode) {
       // 添加模式：表单已在 initState 后弹出，这里只给一个占位壳（pop 由表单收口）。
-      return const Scaffold(body: Center(child: Text('添加书籍…')));
+      return const Scaffold(
+        body: EmptyState(
+          icon: Icons.library_add_outlined,
+          message: '添加书籍…',
+        ),
+      );
     }
     final Map<String, Object?> book = _book ?? const <String, Object?>{};
     final String name = (book['name'] as String?) ?? '书籍详情';
@@ -525,11 +549,29 @@ class _BookPageState extends State<BookPage> {
           ),
         ],
       ),
-      body: !ready && _book == null
-          ? Center(child: Text(_detail.isEmpty ? 'boot gate: $_phase' : 'boot gate: $_phase · $_detail'))
-          : _book == null
-              ? Center(child: Text('加载失败：$_detail'))
-              : RefreshIndicator(
+      body: hubFailed
+          ? ErrorView(
+              message: _detail.isEmpty ? '书籍加载失败' : _detail,
+              onRetry: () => unawaited(_retryBoot()),
+            )
+          : _error != null
+              ? ErrorView(
+                  message: _detail.isEmpty ? '书籍加载失败' : _detail,
+                  error: _error,
+                  onRetry: () => unawaited(_retryBoot()),
+                )
+              : !ready && _book == null
+                  ? LoadingView(
+                      label: _detail.isEmpty
+                          ? 'boot gate: $_phase'
+                          : 'boot gate: $_phase · $_detail',
+                    )
+                  : _book == null
+                      ? ErrorView(
+                          message: '加载失败：$_detail',
+                          onRetry: () => unawaited(_retryBoot()),
+                        )
+                      : RefreshIndicator(
                   onRefresh: _reload,
                   child: ListView(
                     padding: const EdgeInsets.all(12),
@@ -551,8 +593,8 @@ class _BookPageState extends State<BookPage> {
                                     color: Theme.of(context).colorScheme.surfaceContainerHighest,
                                     child: const Icon(Icons.menu_book_outlined, size: 40),
                                   )
-                                : Image.network(
-                                    cover,
+                                : Image(
+                                    image: NetworkImage(cover),
                                     fit: BoxFit.cover,
                                     errorBuilder: (BuildContext context, Object error,
                                             StackTrace? stack) =>

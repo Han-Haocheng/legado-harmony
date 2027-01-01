@@ -14,12 +14,15 @@ const TREE = join(HERE, '..', '.tmp', 'tree');
 function sha256(text) { return createHash('sha256').update(text, 'utf8').digest('hex'); }
 
 const PRODUCT_PIN_SHA = [
-  ['entry/src/main/ets/help/readaloud/cast/CastSpeechOverlay.ets', '1baea73cea1792b88320336eca1e3c9c56c0c9e1bdfd4b086f5ecd483a28ffd8'],
+  ['entry/src/main/ets/help/readaloud/cast/CastSpeechOverlay.ets', 'a7262902962cd373b01f9d4c310818dbf544eee91e4d9f587babdb8b13dc3096'],
   ['entry/src/main/ets/help/readaloud/cast/CastRenderOptions.ets', '4314be317e402fde7b402c9ef0c513b767ddf807f3412645368857eb4526a4d1'],
-  ['entry/src/main/ets/help/readaloud/cast/AiCastProgress.ets', '2c99a8e83012eac8f2e568c7a900209d9f9aac93b2fbbb8417ed3daad8c2ec50'],
-  ['entry/src/main/ets/help/readaloud/cast/CastAvatarCache.ets', 'f3d08af578d8c080c5a39c27790b3e402efe519dff873095f64e647d7de133e6'],
-  ['entry/src/main/ets/data/entities/CastCharacter.ets', 'a259e65bffe1e6b7914679c10d017d14601c46a42e83eb7ec6b1932b76ebf92d'],
-  ['entry/src/main/ets/data/entities/CastCharacter.ets', 'a259e65bffe1e6b7914679c10d017d14601c46a42e83eb7ec6b1932b76ebf92d'],
+  ['entry/src/main/ets/help/readaloud/cast/AiCastProgress.ets', '19358397cf479fe3eee95cfc6bc79fe8e6bb2b7b9a8dee9cd7d92f73bb0c554e'],
+  ['entry/src/main/ets/help/readaloud/cast/CastAvatarCache.ets', '5a5ef6ebc8191ec4bf13d6e98568de7984af2749c20f4807b2b3e76fefe1ac5f'],
+  ['entry/src/main/ets/data/entities/CastCharacter.ets', '8d261fbd6f6457f3c7c6d6e0a46e766cb944ee8c3e5ee3ce0ef8d0a36f4ef09e'],
+  ['entry/src/main/ets/data/entities/CastCharacter.ets', '8d261fbd6f6457f3c7c6d6e0a46e766cb944ee8c3e5ee3ce0ef8d0a36f4ef09e'],
+  ['entry/src/main/ets/help/readaloud/cast/CastVoicePicker.ets', '803ba1b8f45e6874b3dd0ff1e6ecb32fc959f961a802d3aa1dc79e81b0f98451'],
+  ['entry/src/main/ets/help/readaloud/cast/CastProfileMirror.ets', 'd2f71de29c9279f89a4e2520404246a65b680f317a52f397eed1c335b2df7912'],
+  ['entry/src/main/ets/help/readaloud/cast/RegexCastRuleStore.ets', '730028898919d9af4949932e24d4eddad5f25548b2e7ad3ce75c1a7266c5dc78'],
 ];
 for (const pin of PRODUCT_PIN_SHA) {
   const from = join(REPO, pin[0]);

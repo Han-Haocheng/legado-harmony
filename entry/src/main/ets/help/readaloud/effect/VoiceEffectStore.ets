@@ -24,6 +24,63 @@ export const VOICE_EFFECT_NONE: string = '';
 /** 上游 THOUGHT_EFFECT：「心声混响」内置预设名（单引号台词默认套）。 */
 export const THOUGHT_EFFECT: string = '心声混响';
 
+/** 上游 data class copy() 的投影：VoiceEffectPreset 全字段浅拷贝。 */
+function copyVoiceEffectPreset(source: VoiceEffectPreset): VoiceEffectPreset {
+  const copy = new VoiceEffectPreset();
+  copy.name = source.name;
+  copy.pitch = source.pitch;
+  copy.speed = source.speed;
+  copy.reverbPreset = source.reverbPreset;
+  copy.metal = source.metal;
+  copy.enabled = source.enabled;
+  copy.order = source.order;
+  copy.builtin = source.builtin;
+  copy.createdAt = source.createdAt;
+  copy.updatedAt = source.updatedAt;
+  return copy;
+}
+
+function jsonStringOf(raw: Record<string, Object>, key: string, fallback: string): string {
+  const value: Object | undefined = raw[key];
+  return value === undefined || value === null ? fallback : String(value);
+}
+
+function jsonNumberOf(raw: Record<string, Object>, key: string, fallback: number): number {
+  const value: Object | undefined = raw[key];
+  if (value === undefined || value === null) {
+    return fallback;
+  }
+  const parsed: number = Number(value);
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+function jsonBooleanOf(raw: Record<string, Object>, key: string, fallback: boolean): boolean {
+  const value: Object | undefined = raw[key];
+  if (value === undefined || value === null) {
+    return fallback;
+  }
+  if (typeof value === 'boolean') {
+    return value as boolean;
+  }
+  return String(value) === 'true';
+}
+
+/** 上游 GSON 反序列化 VoiceEffectPreset 的逐字段读（缺字段回实体默认值）。 */
+function voiceEffectPresetFromJson(raw: Record<string, Object>): VoiceEffectPreset {
+  const row = new VoiceEffectPreset();
+  row.name = jsonStringOf(raw, 'name', row.name);
+  row.pitch = jsonNumberOf(raw, 'pitch', row.pitch);
+  row.speed = jsonNumberOf(raw, 'speed', row.speed);
+  row.reverbPreset = jsonNumberOf(raw, 'reverbPreset', row.reverbPreset);
+  row.metal = jsonBooleanOf(raw, 'metal', row.metal);
+  row.enabled = jsonBooleanOf(raw, 'enabled', row.enabled);
+  row.order = jsonNumberOf(raw, 'order', row.order);
+  row.builtin = jsonBooleanOf(raw, 'builtin', row.builtin);
+  row.createdAt = jsonNumberOf(raw, 'createdAt', row.createdAt);
+  row.updatedAt = jsonNumberOf(raw, 'updatedAt', row.updatedAt);
+  return row;
+}
+
 export class VoiceEffectStore {
   private readonly voiceEffectDao: VoiceEffectDao;
   private readonly castCharacterDao: CastCharacterDao;
@@ -79,8 +136,7 @@ export class VoiceEffectStore {
     const builtins = this.builtins();
     for (let index = 0; index < builtins.length; index++) {
       const preset = builtins[index];
-      const copy = new VoiceEffectPreset();
-      Object.assign(copy, preset);
+      const copy = copyVoiceEffectPreset(preset);
       copy.order = index;
       await this.voiceEffectDao.insertIgnore(copy);
     }
@@ -92,14 +148,12 @@ export class VoiceEffectStore {
     if (old === null) {
       let maxOrder = 0;
       for (const row of await this.list()) { maxOrder = Math.max(maxOrder, row.order); }
-      const copy = new VoiceEffectPreset();
-      Object.assign(copy, preset);
+      const copy = copyVoiceEffectPreset(preset);
       copy.order = maxOrder + 1;
       copy.createdAt = Date.now();
       await this.voiceEffectDao.insert(copy);
     } else {
-      const copy = new VoiceEffectPreset();
-      Object.assign(copy, preset);
+      const copy = copyVoiceEffectPreset(preset);
       copy.builtin = old.builtin;
       copy.createdAt = old.createdAt;
       copy.updatedAt = Date.now();
@@ -112,8 +166,7 @@ export class VoiceEffectStore {
   async setEnabled(name: string, enabled: boolean): Promise<void> {
     const row = await this.voiceEffectDao.getOne(name);
     if (row !== null) {
-      const copy = new VoiceEffectPreset();
-      Object.assign(copy, row);
+      const copy = copyVoiceEffectPreset(row);
       copy.enabled = enabled;
       copy.updatedAt = Date.now();
       await this.voiceEffectDao.update(copy);
@@ -132,8 +185,7 @@ export class VoiceEffectStore {
     const builtins = this.builtins();
     for (let index = 0; index < builtins.length; index++) {
       const preset = builtins[index];
-      const copy = new VoiceEffectPreset();
-      Object.assign(copy, preset);
+      const copy = copyVoiceEffectPreset(preset);
       copy.order = -100 + index;
       await this.voiceEffectDao.insertIgnore(copy);
     }
@@ -148,8 +200,7 @@ export class VoiceEffectStore {
     for (let index = 0; index < names.length; index++) {
       const row = byName.get(names[index]);
       if (row !== undefined) {
-        const copy = new VoiceEffectPreset();
-        Object.assign(copy, row);
+        const copy = copyVoiceEffectPreset(row);
         copy.order = index;
         await this.voiceEffectDao.update(copy);
       }
@@ -166,12 +217,13 @@ export class VoiceEffectStore {
   async importText(json: string): Promise<number> {
     let rows: VoiceEffectPreset[] = [];
     try {
-      const parsed = JSON.parse(json) as unknown;
+      const parsed = JSON.parse(json) as Object;
       if (!Array.isArray(parsed)) return 0;
-      for (const item of parsed as Record<string, Object>[]) {
-        const row = new VoiceEffectPreset();
-        Object.assign(row, item);
-        row.name = String(item['name'] ?? '').trim();
+      const items = parsed as Object[];
+      for (const item of items) {
+        if (item === null || typeof item !== 'object' || Array.isArray(item)) continue;
+        const row = voiceEffectPresetFromJson(item as Record<string, Object>);
+        row.name = row.name.trim();
         if (row.name !== '') rows.push(row);
       }
     } catch (error) {
@@ -183,8 +235,7 @@ export class VoiceEffectStore {
     nextOrder += 1;
     for (const row of rows) {
       const old = await this.voiceEffectDao.getOne(row.name);
-      const copy = new VoiceEffectPreset();
-      Object.assign(copy, row);
+      const copy = copyVoiceEffectPreset(row);
       copy.order = old !== null ? old.order : nextOrder;
       if (old === null) nextOrder += 1;
       await this.voiceEffectDao.insert(copy);

@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "id": "readaloud-system-tts-synth",
+  "title": "系统 TTS 文件合成器（SystemTtsFileSynthesizer：串行/音色/超时/落盘/失败日志）（#585 批 9）",
+  "lang": "js-ts",
+  "mode": "stages",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/readaloud/playback/SystemTtsFileSynthesizer.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "上游 1 文件为语义锚（pin 2e2c63c3：2e2c63c3a7d2786719919fd0b11a197af9cf29bd）；android.speech.tts 为档 4 平台替身（SystemTtsFilePlatform），golden 向量为按上游 Kotlin 语义人工核对（非 kotlinc 执行产物，见 README §3/§5）。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "被测真身复制为 .ts 语料（kit fileIo/util/hilog 替身）",
+      "argv": [
+        "node",
+        "cases/readaloud-system-tts-synth/src/prepare.mjs"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "15 场景重放（平台缺失/成功/初始化失败超时/音色/语速音高/回调/超时/换引擎串行）",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/readaloud-system-tts-synth/src/scenarios.ts"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/readaloud-system-tts-synth/golden.json",
+        "--actual",
+        "out/case/readaloud-system-tts-synth/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "fidelityPct": 100,
+          "missingScenarios": 0
+        }
+      }
+    }
+  ]
+}

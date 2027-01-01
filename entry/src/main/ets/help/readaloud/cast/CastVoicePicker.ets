@@ -22,6 +22,21 @@ export interface CastGatePort {
   canAutoPick(): boolean;
 }
 
+/** 上游 data class copy() 的投影：BookVoiceBindingEntity 全字段浅拷贝。 */
+function copyBinding(source: BookVoiceBindingEntity): BookVoiceBindingEntity {
+  const copy = new BookVoiceBindingEntity();
+  copy.bookUrl = source.bookUrl;
+  copy.subjectType = source.subjectType;
+  copy.subjectId = source.subjectId;
+  copy.voiceId = source.voiceId;
+  copy.locked = source.locked;
+  copy.source = source.source;
+  copy.confidence = source.confidence;
+  copy.createdAt = source.createdAt;
+  copy.updatedAt = source.updatedAt;
+  return copy;
+}
+
 export class CastVoicePicker {
   private readonly castCharacterDao: CastCharacterDao;
   private readonly readAloudVoiceDao: ReadAloudVoiceDao;
@@ -55,8 +70,7 @@ export class CastVoicePicker {
     }
     const candidates = this.leastUsedVoices(poolVoices, usage);
     const voiceId = candidates[Math.floor(Math.random() * candidates.length)];
-    const updated = new CastCharacter();
-    Object.assign(updated, character);
+    const updated = character.copy();
     updated.voiceId = voiceId;
     updated.updatedAt = Date.now();
     await this.castCharacterDao.update(updated);
@@ -91,8 +105,7 @@ export class CastVoicePicker {
       }
       if (existing !== null && existing.voiceId === voiceId && existing.locked) continue;
       if (existing !== null) {
-        const copy = new BookVoiceBindingEntity();
-        Object.assign(copy, existing);
+        const copy = copyBinding(existing);
         copy.voiceId = voiceId;
         copy.locked = true;
         copy.updatedAt = now;
@@ -122,8 +135,7 @@ export class CastVoicePicker {
     if (existing !== null && existing.locked && !force) return;
     if (existing === null || existing.voiceId !== character.voiceId) {
       if (existing !== null) {
-        const copy = new BookVoiceBindingEntity();
-        Object.assign(copy, existing);
+        const copy = copyBinding(existing);
         copy.voiceId = character.voiceId;
         copy.updatedAt = Date.now();
         await this.readAloudVoiceDao.upsertBinding(copy);

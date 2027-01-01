@@ -115,7 +115,7 @@ export class RssSourceImporter {
     const items = JSON.parse(jsonText) as Record<string, Object>[];
     const out: RssSource[] = [];
     for (const item of items) {
-      if (!('sourceUrl' in item)) {
+      if (item['sourceUrl'] === undefined) {
         throw new NoStackTraceException(this.wrongFormat());
       }
       out.push(rssSourceFromJson(item));
