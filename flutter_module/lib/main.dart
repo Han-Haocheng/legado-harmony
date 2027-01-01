@@ -34,6 +34,7 @@ import 'pages/highlight_rules_page.dart';
 import 'pages/pending_page.dart';
 import 'pages/read_record_page.dart';
 import 'pages/reader_page.dart';
+import 'pages/remote_servers_page.dart';
 import 'pages/replace_edit_page.dart';
 import 'pages/replace_rules_page.dart';
 import 'pages/rss_subscription_page.dart';
@@ -140,6 +141,10 @@ class _LegadoFlutterAppState extends State<LegadoFlutterApp> {
         // MainNavKey.ets:84 ROUTE_CLOUD_TTS='book/readaloud/cloudtts'）。
         '/book/readaloud/cloudtts': (BuildContext context) =>
             const CloudTtsEnginesPage(),
+        // issue #527 远程服务器管理屏迁移（消费 remoteServer.list/save/delete +
+        // settings.read/update(importBook) 当前服务器，registry 125；
+        // MainNavKey.ets:39 ROUTE_IMPORT_REMOTE='import/remote'）。
+        '/import/remote': (BuildContext context) => const RemoteServersPage(),
       },
     );
   }
