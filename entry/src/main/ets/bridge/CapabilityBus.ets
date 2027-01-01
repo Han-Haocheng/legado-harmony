@@ -18,6 +18,8 @@ import { sourceMethodSpecs } from './methods/SourceMethods';
 import { rssMethodSpecs } from './methods/RssMethods';
 import { searchMethodSpecs } from './methods/SearchMethods';
 import { ruleMethodSpecs } from './methods/RuleMethods';
+import { aiMethodSpecs } from './methods/AiMethods';
+import { readAloudMethodSpecs } from './methods/ReadAloudMethods';
 
 const DOMAIN: number = 0x0000;
 const TAG: string = 'LegadoBus';
@@ -54,6 +56,8 @@ export class CapabilityBus {
     CapabilityBus.register(rssMethodSpecs());
     CapabilityBus.register(searchMethodSpecs());
     CapabilityBus.register(ruleMethodSpecs());
+    CapabilityBus.register(aiMethodSpecs());
+    CapabilityBus.register(readAloudMethodSpecs());
     hilog.info(DOMAIN, TAG, 'registry installed: %{public}d methods', CapabilityBus.specs.length);
   }
 
