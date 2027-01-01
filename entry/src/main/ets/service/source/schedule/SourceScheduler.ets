@@ -23,6 +23,7 @@ import { BookInfoRule, BookSource, ContentRule, SearchRule, TocRule } from '../.
 import { AnalyzeRule, SourceRule, UnsupportedRuleModeException } from '../../../model/analyzeRule/AnalyzeRule';
 import { RuleData } from '../../../model/analyzeRule/RuleData';
 import { getAbsoluteURL } from '../engine/Utils';
+import { isTrue } from '../../../utils/StringExtensions';
 import { AnalyzeUrl, UrlRequest } from '../../../model/analyzeRule/AnalyzeUrl';
 import { HttpFetcher, HttpRequestParams, HttpResult, HttpTransport } from '../../../help/http/HttpFetcher';
 
@@ -482,13 +483,13 @@ export class SourceScheduler {
       }
       chapter.url = analyzer.getStringOf(urlRule);
       chapter.tag = analyzer.getStringOf(updateTimeRule);
-      chapter.isVolume = SourceScheduler.isTrue(analyzer.getStringOf(volumeRule));
+      chapter.isVolume = isTrue(analyzer.getStringOf(volumeRule));
       if (chapter.url.length === 0) {
         // 上游：卷名用「标题+序号」占位，正文章节用当前页地址占位
         chapter.url = chapter.isVolume ? chapter.title + String(position) : pageUrl;
       }
-      chapter.isVip = SourceScheduler.isTrue(analyzer.getStringOf(vipRule));
-      chapter.isPay = SourceScheduler.isTrue(analyzer.getStringOf(payRule));
+      chapter.isVip = isTrue(analyzer.getStringOf(vipRule));
+      chapter.isPay = isTrue(analyzer.getStringOf(payRule));
       result.chapters.push(chapter);
     }
     return result;
@@ -644,15 +645,6 @@ export class SourceScheduler {
       return '';
     }
     return list.join(',');
-  }
-
-  /** 上游 String?.isTrue()：空 / "null" 为 false，false|no|not|0|0.0 为 false，其余为 true */
-  private static isTrue(value: string): boolean {
-    const text: string = value.trim();
-    if (text.length === 0 || text === 'null') {
-      return false;
-    }
-    return !/^(?:false|no|not|0|0\.0)$/i.test(text);
   }
 
   private static limit(text: string, max: number): string {

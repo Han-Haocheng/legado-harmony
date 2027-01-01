@@ -17,6 +17,7 @@ const PRODUCTS = [
     ["'@kit.ArkTS'", "'./ark-util-shim.ts'"],
     ["'../../di/AppModule'", "'./app-shim.ts'"],
     ["'../webdav/WebDavUtils'", "'./WebDavUtils.ts'"],
+    ["'../../utils/StringExtensions'", "'./StringExtensions.ts'"],
     ["'../http/Zlib'", "'./Zlib.ts'"],
     ["'./AtomicTextFileStore'", "'./AtomicTextFileStore.ts'"],
     ["'./BubbleDirectoryTransaction'", "'./BubbleDirectoryTransaction.ts'"],
@@ -41,6 +42,9 @@ const PRODUCTS = [
   ['config/BubbleSvgPolicy.ets', 'BubbleSvgPolicy.ts', [["'./PackageResource'", "'./PackageResource.ts'"]]],
   ['http/Zlib.ets', 'Zlib.ts', []],
   ['webdav/WebDavUtils.ets', 'WebDavUtils.ts', []],
+  ['../utils/StringExtensions.ets', 'StringExtensions.ts', [["from './Charsets'", "from './Charsets.ts'"], ["from './kt/KtText'", "from './KtText.ts'"]]],
+  ['../utils/Charsets.ets', 'Charsets.ts', [["'@kit.ArkTS'", "'./ark-util-shim.ts'"]]],
+  ['../utils/kt/KtText.ets', 'KtText.ts', []],
 ];
 
 for (const [source] of PRODUCTS) {

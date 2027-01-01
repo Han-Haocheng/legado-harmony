@@ -97,7 +97,13 @@ const PRODUCT_PINS = [
   ['entry/src/main/ets/data/repository/BookshelfRepository.ets',
    'bb62b649f185fbbaae2686212f799012283188bcea298eca328d86879fe2d990'],
   ['entry/src/main/ets/data/repository/BookshelfRepositoryImpl.ets',
-   'ba513b360b407cef792bfe9ec24675d695b87e0359da979187b4c53b68faea8c'],
+   '48b317bfcbceeadcb588424e38caa6c2766bdb366bf015a45c4a79315ff5270e'],
+  ['entry/src/main/ets/utils/StringExtensions.ets',
+   'cb9e2e59d5ae29aeb47287503773897b0b02e904a51bb866b3a70c749d9b55d4'],
+  ['entry/src/main/ets/utils/kt/KtText.ets',
+   '05b469193656e4b65046a24143160b7877b553aec605ef3f220f99c7e7d815e3'],
+  ['entry/src/main/ets/utils/Charsets.ets',
+   'ee5aa622b47b5334dfb61e0b981701ec2e2d3816e31873ebe28e42eabbff287a'],
   ['entry/src/main/ets/data/repository/ChapterSpeechRepository.ets',
    '4851bf5c5edf8aad4e967ef8c00fb1926d0b72aaec872f9ef927868cb1f9b468'],
   ['entry/src/main/ets/data/repository/ChapterSpeechRepositoryImpl.ets',
@@ -129,7 +135,7 @@ const PRODUCT_PINS = [
   ['entry/src/main/ets/data/repository/ReplaceRuleRepository.ets',
    '1c573bef249f80090bd7190ca629e4ae6eb0902590d8deb00e89775ec6d8e932'],
   ['entry/src/main/ets/data/repository/ReplaceRuleRepositoryImpl.ets',
-   'c944acaaa1185d9fb951ce2bd77c6d9da00544130757fe9a4c7831ec289034dc'],
+   '311516f8428c8b53493e65513c87d167ea025e62beb1279c7f1cd47eb393f052'],
   ['entry/src/main/ets/data/repository/RssArticleRepository.ets',
    '4ff520e45e5815523c1276541a0a9f6623ed5c42f6b78fd2255060cf07e10458'],
   ['entry/src/main/ets/data/repository/RssArticleRepositoryImpl.ets',
@@ -217,6 +223,9 @@ const COPY_SET = [
   ['entry/src/main/ets/data/repository/ReadAloudVoiceRepositoryImpl.ets', 'entry/src/main/ets/data/repository/ReadAloudVoiceRepositoryImpl.ts'],
   ['entry/src/main/ets/data/repository/HttpTtsRepositoryImpl.ets', 'entry/src/main/ets/data/repository/HttpTtsRepositoryImpl.ts'],
   ['entry/src/main/ets/utils/JavaRegexCompat.ets', 'entry/src/main/ets/utils/JavaRegexCompat.ts'],
+  ['entry/src/main/ets/utils/StringExtensions.ets', 'entry/src/main/ets/utils/StringExtensions.ts'],
+  ['entry/src/main/ets/utils/Charsets.ets', 'entry/src/main/ets/utils/Charsets.ts'],
+  ['entry/src/main/ets/utils/kt/KtText.ets', 'entry/src/main/ets/utils/kt/KtText.ts'],
   ['entry/src/main/ets/help/config/settings/SettingsEnums.ets', 'entry/src/main/ets/help/config/settings/SettingsEnums.ts'],
   ['entry/src/main/ets/model/audio/ReadAloudTypes.ets', 'entry/src/main/ets/model/audio/ReadAloudTypes.ts'],
   ['entry/src/main/ets/domain/model/readaloud/ReadAloudSpeechModels.ets', 'entry/src/main/ets/domain/model/readaloud/ReadAloudSpeechModels.ts'],
@@ -351,5 +360,10 @@ writeFileSync(join(TREE, 'entry/src/main/ets/data/AppDatabase.ts'),
     'export class BaseRssArticle { origin: string = \'\'; link: string = \'\'; variable: string | null = null; }\n');
   writeFileSync(join(TREE, 'entry/src/main/ets/stubs/KitArkTs.ts'),
     '// case 替身：@kit.ArkTS 空壳（Charsets 的 util.TextDecoder 不在本 case 断言路径）。\n' +
+    'export const util: Record<string, Object> = {};\n');
+  // toRunnable 对 @kit.ArkTS 统一改写成 '../../stubs/KitArkTs.ts'：ets/utils/* 相对落到 entry/src/main/stubs。
+  mkdirSync(join(TREE, 'entry/src/main/stubs'), { recursive: true });
+  writeFileSync(join(TREE, 'entry/src/main/stubs/KitArkTs.ts'),
+    '// case 替身：@kit.ArkTS 空壳（同上；供 ets/utils/Charsets.ts 的 ../../stubs 解析）。\n' +
     'export const util: Record<string, Object> = {};\n');
 process.stdout.write(JSON.stringify({ ok: true, copied: COPY_SET.length, tree: TREE }) + '\n');

@@ -10,7 +10,7 @@
 //   5. String.substringBeforeLast / substringAfterLast(分隔符, 缺省值)。
 //   6. String.replace(Regex, "")：替换全部匹配；String.replace(字面量, "")：替换全部字面量。
 //   7. Kotlin Regex.matches：整串匹配（AppPattern 里已显式补 ^...$）。
-//   8. ConvertUtils.formatFileSize：Math.log10 分组 + DecimalFormat("#.##") HALF_EVEN。
+//   8. ConvertUtils.formatFileSize：已收口到 utils/ConvertExtensions.ets#ConvertUtils（本文件不再保留副本）。
 //   9. AlphanumComparator：数字块按长度再逐位比较，非数字块按 String.compareTo（UTF-16 码元）。
 //  10. String.lowercase() = lowercase(Locale.ROOT)；这里用 toLowerCase()（ASCII/CJK 一致）。
 
@@ -169,46 +169,6 @@ export function distinctStrings(values: string[]): string[] {
     }
   }
   return result;
-}
-
-/**
- * DecimalFormat("#.##")：最少 0 位、最多 2 位小数，HALF_EVEN（Java 默认 RoundingMode）。
- * 定义域与 golden 一致：x = 字节数 / 1024^digitGroups，量级 < 2^40，x*100 在 double 内可精确表示。
- */
-export function formatHash2(x: number): string {
-  if (x === 0) return "0";
-  const negative = x < 0;
-  const value = negative ? -x : x;
-  const scaled = value * 100;
-  const floorValue = Math.floor(scaled);
-  const fraction = scaled - floorValue;
-  let rounded: number;
-  if (fraction > 0.5) {
-    rounded = floorValue + 1;
-  } else if (fraction < 0.5) {
-    rounded = floorValue;
-  } else {
-    rounded = floorValue % 2 === 0 ? floorValue : floorValue + 1;
-  }
-  const intPart = Math.floor(rounded / 100);
-  const fracPart = rounded % 100;
-  let text = String(intPart);
-  if (fracPart !== 0) {
-    let frac = fracPart < 10 ? "0" + String(fracPart) : String(fracPart);
-    while (frac.length > 0 && frac.charAt(frac.length - 1) === "0") {
-      frac = frac.substring(0, frac.length - 1);
-    }
-    text = text + "." + frac;
-  }
-  return negative ? "-" + text : text;
-}
-
-/** 上游 utils/ConvertExtensions.kt 的 ConvertUtils.formatFileSize（逐行对照） */
-export function formatFileSize(length: number): string {
-  if (length <= 0) return "0";
-  const units: string[] = ["b", "kb", "M", "G", "T"];
-  const digitGroups = Math.trunc(Math.log10(length) / Math.log10(1024.0));
-  return formatHash2(length / Math.pow(1024.0, digitGroups)) + " " + units[digitGroups];
 }
 
 function isDigitChar(ch: string): boolean {

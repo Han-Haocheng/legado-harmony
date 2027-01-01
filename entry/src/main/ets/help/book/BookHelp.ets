@@ -228,9 +228,10 @@ function locateChapter(
   const oldChapterNum: number = getChapterNum(oldDurChapterName);
   const oldName: string = getPureChapterName(oldDurChapterName);
   const newChapterSize: number = newChapterTitles.length;
+  // 上游 Kotlin Int 语义：乘法/减法按 32 位回绕，除法向零截断。
   const durIndex: number = oldChapterListSize === 0
     ? oldDurChapterIndex
-    : intDiv(mulI(oldDurChapterIndex, oldChapterListSize), newChapterSize);
+    : (Math.imul(oldDurChapterIndex, oldChapterListSize) / newChapterSize) | 0;
   const min: number = Math.max(0, Math.min(oldDurChapterIndex, durIndex) - 10);
   const max: number = Math.min(newChapterSize - 1, Math.max(oldDurChapterIndex, durIndex) + 10);
   let nameSim: number = 0.0;
@@ -253,13 +254,13 @@ function locateChapter(
         newNum = temp;
         newIndex = i;
         break;
-      } else if (Math.abs(diffI(temp, oldChapterNum)) < Math.abs(diffI(newNum, oldChapterNum))) {
+      } else if (Math.abs((temp - oldChapterNum) | 0) < Math.abs((newNum - oldChapterNum) | 0)) {
         newNum = temp;
         newIndex = i;
       }
     }
   }
-  outcome.matched = nameSim > 0.96 || Math.abs(diffI(newNum, oldChapterNum)) < 1;
+  outcome.matched = nameSim > 0.96 || Math.abs((newNum - oldChapterNum) | 0) < 1;
   outcome.index = outcome.matched
     ? newIndex
     : Math.min(Math.max(0, newChapterSize - 1), oldDurChapterIndex);

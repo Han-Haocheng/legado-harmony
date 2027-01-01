@@ -14,21 +14,7 @@
 /** 上游 AppPattern.splitGroupRegex 的等价物 */
 const SPLIT_GROUP_REGEX: RegExp = /[\s,;，；]+/;
 
-/**
- * 下游 RSS 与页面共用的「按空白/逗号/分号切分并丢弃空项」：上游 utils.splitNotBlank。
- * 本文件内联一份，避免为一个两行函数新建依赖（与 BookSourceRepositoryImpl 的分组口径一致）。
- */
-function splitNotBlank(text: string, pattern: RegExp): string[] {
-  const parts: string[] = text.split(pattern);
-  const out: string[] = [];
-  for (let i = 0; i < parts.length; i++) {
-    const item: string = parts[i].trim();
-    if (item.length > 0) {
-      out.push(item);
-    }
-  }
-  return out;
-}
+import { splitNotBlank } from '../../utils/StringExtensions';
 
 export class RssSource {
   /** 地址，包括 http/https（主键） */

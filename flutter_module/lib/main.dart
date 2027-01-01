@@ -3,7 +3,7 @@
 // bus.phase != ready 落引导/断连屏（重试=重拉 bootstrap.status），/pending 承载迁移中清单页。
 //
 // boot 门：先 app.bootstrap.status（BusHub.ensureConnected），ready 之前不调任何其它能力；
-// ready 后进书架页；命名路由 /settings /settings/read /settings/theme /settings/other /book /pending /reader /read_record /about /replace/rules /replace/edit /rss/subscription /dict/rule /highlight/tag/rule /book/readaloud/cast/regex /book/readaloud/cast/effects /book/readaloud/cast/roles /book/readaloud/cast/voices /book/readaloud/cloudtts /book/cache/manage /book/cache/maintenance 见 routes 表（#522 缺表缺陷修复口径）。
+// ready 后进书架页；命名路由 /settings /settings/read /settings/theme /settings/other /book /pending /reader /read_record /about /replace/rules /replace/edit /rss/subscription /dict/rule /highlight/tag/rule /book/readaloud/cast/regex /book/readaloud/cast/effects /book/readaloud/cast/roles /book/readaloud/cast/voices /book/readaloud/cast/capsule_style /book/readaloud/cloudtts /book/cache/manage /book/cache/maintenance /search /book/searchContent /import/remote 见 routes 表（#522 缺表缺陷修复口径）。
 // #527 settings 子路由深链：/settings/read、/settings/theme、/settings/other 复用 SettingsPage 对应 section 面板。
 // 主题：AppThemeController 单例（state 提升），light/dark 双 ThemeData 由 app_theme.dart
 // 从 appTheme 序号 + 12 套静态色板映射；themeMode（appShell 实体）'1' 亮/'2' 暗/其它跟随系统。
@@ -24,9 +24,11 @@ import 'package:flutter/material.dart';
 
 import 'bus/bus_hub.dart';
 import 'pages/about_page.dart';
+import 'pages/book_knowledge_page.dart';
 import 'pages/book_page.dart';
 import 'pages/cache_maintenance_page.dart';
 import 'pages/cache_manage_page.dart';
+import 'pages/cast_capsule_style_page.dart';
 import 'pages/cast_effects_page.dart';
 import 'pages/cast_regex_rules_page.dart';
 import 'pages/cast_roles_page.dart';
@@ -34,13 +36,16 @@ import 'pages/cast_voices_page.dart';
 import 'pages/cloud_tts_engines_page.dart';
 import 'pages/crash_report_page.dart';
 import 'pages/dict_rules_page.dart';
+import 'pages/global_search_page.dart';
 import 'pages/highlight_rules_page.dart';
 import 'pages/pending_page.dart';
 import 'pages/read_record_page.dart';
 import 'pages/reader_page.dart';
+import 'pages/remote_servers_page.dart';
 import 'pages/replace_edit_page.dart';
 import 'pages/replace_rules_page.dart';
 import 'pages/rss_subscription_page.dart';
+import 'pages/search_content_page.dart';
 import 'pages/settings_page.dart';
 import 'pages/shelf_page.dart';
 import 'pages/txt_toc_preview_page.dart';
@@ -105,6 +110,10 @@ class _LegadoFlutterAppState extends State<LegadoFlutterApp> {
             const SettingsPage(section: SettingsSection.other),
         // issue #527 批②：/book 新增（书籍详情，arguments=bookUrl），未动既有两行。
         '/book': (BuildContext context) => const BookPage(),
+        // issue #527 知识屏迁移（消费 knowledge.list/save/delete，registry 129；
+        // MainNavKey.ets:64 ROUTE_BOOK_KNOWLEDGE='book/knowledge'）。
+        // arguments = bookUrl（String；兼容 BookKnowledgeParam 形状 Map{bookUrl}）。
+        '/book/knowledge': (BuildContext context) => const BookKnowledgePage(),
         // issue #527 批⑤ P5：/pending 迁移中清单页（书架页暂不放入口，页面直接可达）。
         '/pending': (BuildContext context) => const PendingPage(),
         // issue #540 B2 批一：/reader 文本阅读器（arguments=bookUrl），纵向滚动渲染闭环。
@@ -147,16 +156,34 @@ class _LegadoFlutterAppState extends State<LegadoFlutterApp> {
         '/book/readaloud/cast/roles': (BuildContext context) => const CastRolesPage(),
         // issue #527 音色池屏迁移（消费 readaloud.voice.list/save，registry 116；MainNavKey.ets:68 ROUTE_CAST_VOICES）。
         '/book/readaloud/cast/voices': (BuildContext context) => const CastVoicesPage(),
+        // issue #527 朗读胶囊样式屏迁移（消费 capsuleStyle.get / capsuleStyle.set，registry 125；
+        // MainNavKey.ets:80 ROUTE_CAST_CAPSULE_STYLE='book/readaloud/cast/capsule_style'；无路由参数）。
+        '/book/readaloud/cast/capsule_style': (BuildContext context) =>
+            const CastCapsuleStylePage(),
         // issue #527 云 TTS 引擎管理屏迁移（消费 cloudTts.list/save/delete，registry 116；
         // MainNavKey.ets:84 ROUTE_CLOUD_TTS='book/readaloud/cloudtts'）。
         '/book/readaloud/cloudtts': (BuildContext context) =>
             const CloudTtsEnginesPage(),
         // issue #527 缓存管理/维护屏迁移（消费 cache.overview/chapters/deleteChapters/clearBook +
-        // cache.maintenance.run，registry 125；MainNavKey.ets:43 ROUTE_BOOK_CACHE_MANAGE='book/cache/manage'、
+        // cache.maintenance.run，registry 129；MainNavKey.ets:43 ROUTE_BOOK_CACHE_MANAGE='book/cache/manage'、
         // :102 ROUTE_CACHE_MAINTENANCE='book/cache/maintenance'）。
         '/book/cache/manage': (BuildContext context) => const CacheManagePage(),
         '/book/cache/maintenance': (BuildContext context) =>
             const CacheMaintenancePage(),
+        // issue #527 全局搜索屏迁移（消费 search.book.run + search.progress 事件 +
+        // search.history.list/save/delete + search.scope.groups/sources + rssSource.list +
+        // rss.article.listByOrigin + shelf.listBooks，registry 129；MainNavKey.ets:94
+        // ROUTE_SEARCH='search' → '/search'，arguments = 关键字 或 {key, scopeRaw}）。
+        '/search': (BuildContext context) => const GlobalSearchPage(),
+        // issue #527 书内搜索屏迁移（消费 searchContent.run + searchContent.history.list/save/delete，
+        // registry 129；MainNavKey.ets:96 ROUTE_SEARCH_CONTENT='book/searchContent'）。
+        // arguments = Map{bookUrl, searchWord}（MainNavKey.ets:255-259 SearchContentParam）。
+        '/book/searchContent': (BuildContext context) =>
+            const SearchContentPage(),
+        // issue #527 远程服务器管理屏迁移（消费 remoteServer.list/save/delete +
+        // settings.read/update(importBook) 当前服务器，registry 129；
+        // MainNavKey.ets:39 ROUTE_IMPORT_REMOTE='import/remote'）。
+        '/import/remote': (BuildContext context) => const RemoteServersPage(),
       },
     );
   }
