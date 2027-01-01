@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "android.text.TextUtils",
+    "android.util.Base64",
+    "android.net.Uri",
+    "android.graphics.Color",
+    "android.annotation.SuppressLint",
+    "androidx.annotation.Keep",
+    "io.legado.app.utils.printOnDebug",
+    "io.legado.app.utils.isJson"
+  ],
+  "stubs": [
+    {
+      "symbol": "android.text.TextUtils",
+      "path": "stubs/android/text/TextUtils.java",
+      "content": "package android.text;\n\n/**\n * 最小替身（stub）：本切片只用 TextUtils.isEmpty(CharSequence)。\n * Android 语义：null 或长度 0 即为空。断言见 StringUtils.trim。\n */\npublic final class TextUtils {\n    private TextUtils() {\n    }\n\n    public static boolean isEmpty(CharSequence str) {\n        return str == null || str.length() == 0;\n    }\n}\n"
+    },
+    {
+      "symbol": "android.util.Base64",
+      "path": "stubs/android/util/Base64.java",
+      "content": "package android.util;\n\n/**\n * 最小替身（stub）：覆盖 EncoderUtils / StringUtils 用到的 encodeToString(byte[], int) / decode(String, int)。\n * 按 android.util.Base64 flags 语义实现（DEFAULT=0 / NO_PADDING=1 / NO_WRAP=2 / CRLF=4 / URL_SAFE=8）：\n *  - 编码默认每 76 字符换行（CRLF 决定 \\r\\n 或 \\n），NO_WRAP 不换行；\n *  - 解码忽略空格/制表/CR/LF，按 4 字符对齐要求 '=' 结尾，非法字符抛 IllegalArgumentException。\n * golden 基于本替身，不等于真实 Android 解码器对非常规输入的宽容边界。\n */\npublic final class Base64 {\n    public static final int DEFAULT = 0;\n    public static final int NO_PADDING = 1;\n    public static final int NO_WRAP = 2;\n    public static final int CRLF = 4;\n    public static final int URL_SAFE = 8;\n    private static final char[] STD = \"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/\".toCharArray();\n    private static final char[] URL = \"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_\".toCharArray();\n\n    private Base64() {\n    }\n\n    public static String encodeToString(byte[] input, int flags) {\n        char[] alph = ((flags & URL_SAFE) != 0) ? URL : STD;\n        boolean noPad = (flags & NO_PADDING) != 0;\n        StringBuilder raw = new StringBuilder();\n        int i = 0;\n        while (i + 2 < input.length) {\n            int t = ((input[i] & 0xff) << 16) | ((input[i + 1] & 0xff) << 8) | (input[i + 2] & 0xff);\n            raw.append(alph[(t >> 18) & 63]).append(alph[(t >> 12) & 63])\n               .append(alph[(t >> 6) & 63]).append(alph[t & 63]);\n            i += 3;\n        }\n        int rest = input.length - i;\n        if (rest == 1) {\n            int t = (input[i] & 0xff) << 16;\n            raw.append(alph[(t >> 18) & 63]).append(alph[(t >> 12) & 63]);\n            if (!noPad) raw.append(\"==\");\n        } else if (rest == 2) {\n            int t = ((input[i] & 0xff) << 16) | ((input[i + 1] & 0xff) << 8);\n            raw.append(alph[(t >> 18) & 63]).append(alph[(t >> 12) & 63]).append(alph[(t >> 6) & 63]);\n            if (!noPad) raw.append('=');\n        }\n        if ((flags & NO_WRAP) != 0 || raw.length() <= 76) {\n            return raw.toString();\n        }\n        String sep = (flags & CRLF) != 0 ? \"\\r\\n\" : \"\\n\";\n        StringBuilder out = new StringBuilder();\n        for (int p = 0; p < raw.length(); p += 76) {\n            if (p > 0) out.append(sep);\n            out.append(raw.substring(p, Math.min(p + 76, raw.length())));\n        }\n        return out.toString();\n    }\n\n    public static byte[] decode(String str, int flags) {\n        char[] alph = ((flags & URL_SAFE) != 0) ? URL : STD;\n        StringBuilder sb = new StringBuilder();\n        for (int i = 0; i < str.length(); i++) {\n            char ch = str.charAt(i);\n            if (ch == ' ' || ch == '\\t' || ch == '\\r' || ch == '\\n') continue;\n            sb.append(ch);\n        }\n        String s = sb.toString();\n        if (s.length() % 4 != 0) {\n            throw new IllegalArgumentException(\"bad base-64\");\n        }\n        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();\n        for (int i = 0; i < s.length(); i += 4) {\n            int c0 = val(alph, s.charAt(i));\n            int c1 = val(alph, s.charAt(i + 1));\n            char c2r = s.charAt(i + 2);\n            char c3r = s.charAt(i + 3);\n            int c2 = c2r == '=' ? 0 : val(alph, c2r);\n            int c3 = c3r == '=' ? 0 : val(alph, c3r);\n            int triple = (c0 << 18) | (c1 << 12) | (c2 << 6) | c3;\n            out.write((triple >> 16) & 0xff);\n            if (c2r != '=') out.write((triple >> 8) & 0xff);\n            if (c3r != '=') out.write(triple & 0xff);\n        }\n        return out.toByteArray();\n    }\n\n    private static int val(char[] alph, char ch) {\n        for (int i = 0; i < alph.length; i++) {\n            if (alph[i] == ch) return i;\n        }\n        throw new IllegalArgumentException(\"invalid base64 character: \" + ch);\n    }\n}\n"
+    },
+    {
+      "symbol": "android.net.Uri",
+      "path": "stubs/android/net/Uri.java",
+      "content": "package android.net;\n\n/** 最小替身（stub）：IntentType 只用到 Uri.toString()。 */\npublic class Uri {\n    private final String value;\n\n    public Uri(String value) {\n        this.value = value;\n    }\n\n    @Override\n    public String toString() {\n        return value;\n    }\n}\n"
+    },
+    {
+      "symbol": "android.graphics.Color",
+      "path": "stubs/android/graphics/Color.java",
+      "content": "package android.graphics;\n\n/** 最小替身（stub）：IntentType/RandomColor 只用 Color.argb 的整型打包语义。 */\npublic final class Color {\n    private Color() {\n    }\n\n    public static int argb(int alpha, int red, int green, int blue) {\n        return (alpha << 24) | (red << 16) | (green << 8) | blue;\n    }\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.utils.printOnDebug",
+      "path": "stubs/utils/PrintOnDebug.kt",
+      "content": "package io.legado.app.utils\n\n/** 最小替身（stub）：上游 LogUtils.kt:144 的 Throwable.printOnDebug()（闭包未收 LogUtils.kt，只做 debug 日志）。 */\nfun Throwable.printOnDebug() {\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.utils.isJson",
+      "path": "stubs/utils/StringIsJson.kt",
+      "content": "package io.legado.app.utils\n\n/**\n * 最小替身（stub）：上游 StringExtensions.kt:42 的 String?.isJson()。\n * 闭包未收 StringExtensions.kt（是 U4 的切片）；InputStreamExtensions.isJson 只消费这一个扩展。\n */\nfun String?.isJson(): Boolean =\n    this?.run {\n        val str = this.trim()\n        when {\n            str.startsWith(\"{\") && str.endsWith(\"}\") -> true\n            str.startsWith(\"[\") && str.endsWith(\"]\") -> true\n            else -> false\n        }\n    } ?: false\n"
+    }
+  ],
+  "replacements": [
+    {
+      "symbol": "SuppressLint",
+      "file": "app/src/main/java/io/legado/app/utils/StringUtils.kt",
+      "find": "import android.annotation.SuppressLint",
+      "replace": "// import android.annotation.SuppressLint（注解类 import 机械剥离，不 stub 注解）",
+      "count": 1
+    },
+    {
+      "symbol": "SuppressLint",
+      "file": "app/src/main/java/io/legado/app/utils/StringUtils.kt",
+      "find": "@SuppressLint(\"SimpleDateFormat\")",
+      "replace": "// @SuppressLint(\"SimpleDateFormat\") 剥离",
+      "count": 2
+    },
+    {
+      "symbol": "SuppressLint",
+      "file": "app/src/main/java/io/legado/app/utils/StringUtils.kt",
+      "find": "@SuppressLint(\"DefaultLocale\")",
+      "replace": "// @SuppressLint(\"DefaultLocale\") 剥离",
+      "count": 1
+    },
+    {
+      "symbol": "Keep",
+      "file": "app/src/main/java/io/legado/app/utils/JsURL.kt",
+      "find": "import androidx.annotation.Keep",
+      "replace": "// import androidx.annotation.Keep（注解类 import 机械剥离，不 stub 注解）",
+      "count": 1
+    },
+    {
+      "symbol": "Keep",
+      "file": "app/src/main/java/io/legado/app/utils/JsURL.kt",
+      "find": "@Keep",
+      "replace": "// @Keep 剥离",
+      "count": 1
+    }
+  ]
+}

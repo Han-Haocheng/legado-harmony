@@ -1,0 +1,115 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "androidx.annotation.Keep",
+    "io.legado.app.data.entities.BookContentProcess",
+    "io.legado.app.utils.GSON",
+    "io.legado.app.utils.MD5Utils",
+    "io.legado.app.domain.gateway.BookContentProcessGateway",
+    "kotlinx.coroutines.Dispatchers",
+    "io.legado.app.data.entities.Book",
+    "io.legado.app.data.entities.BookChapter",
+    "io.legado.app.data.entities.BookSource",
+    "io.legado.app.data.entities.BookSourcePart",
+    "io.legado.app.data.repository.BookRepository",
+    "io.legado.app.data.repository.BookSourceRepository",
+    "io.legado.app.domain.model.settings.OtherSettings",
+    "io.legado.app.domain.gateway.OtherSettingsGateway",
+    "io.legado.app.model.webBook.WebBook",
+    "io.legado.app.utils.NetworkUtils",
+    "io.legado.app.data.entities.readRecord.ReadRecord",
+    "io.legado.app.ui.book.readRecord.ReadPeriod"
+  ],
+  "stubs": [
+    {
+      "symbol": "androidx.annotation.Keep",
+      "path": "stubs/androidx_annotation_Keep.kt",
+      "content": "package androidx.annotation\n\n/** 边界替身：@Keep 注解编译所需。 */\nannotation class Keep\n"
+    },
+    {
+      "symbol": "io.legado.app.data.entities.BookContentProcess",
+      "path": "stubs/data_entities_BookContentProcess.kt",
+      "content": "package io.legado.app.data.entities\n\n/** 边界替身：SaveBookContentProcessUseCase 读字段与常量（字段与上游 BookContentProcess.kt 同形）。 */\ndata class BookContentProcess(\n    val id: String = \"\",\n    val bookUrl: String = \"\",\n    val chapterIndex: Int? = null,\n    val kind: String = \"\",\n    val stage: String = STAGE_CONTENT,\n    val target: String = TARGET_SELECTION,\n    val anchorJson: String = \"\",\n    val actionJson: String = \"\",\n    val styleJson: String? = null,\n    val source: String = SOURCE_USER,\n    val aiArtifactId: String? = null,\n    val sourceContentHash: String? = null,\n    val enabled: Boolean = true,\n    val sortOrder: Int = 0,\n    val status: Int = STATUS_ACTIVE,\n    val schemaVersion: Int = 1,\n    val createdAt: Long = 0L,\n    val updatedAt: Long = 0L,\n) {\n    companion object {\n        const val KIND_AI_CLEAN = \"ai_clean\"\n        const val KIND_AI_REWRITE = \"ai_rewrite\"\n        const val KIND_USER_UNDERLINE = \"user_underline\"\n        const val KIND_USER_HIGHLIGHT = \"user_highlight\"\n        const val STAGE_CONTENT = \"content\"\n        const val STAGE_STYLE = \"style\"\n        const val TARGET_SELECTION = \"selection\"\n        const val TARGET_PARAGRAPH = \"paragraph\"\n        const val TARGET_CHAPTER = \"chapter\"\n        const val SOURCE_USER = \"user\"\n        const val SOURCE_AI = \"ai\"\n        const val STATUS_DRAFT = 0\n        const val STATUS_ACTIVE = 1\n        const val STATUS_DISABLED = 2\n        const val STATUS_DELETED = 3\n    }\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.utils.GSON",
+      "path": "stubs/utils_GSON.kt",
+      "content": "package io.legado.app.utils\n\nimport io.legado.app.domain.model.TextProcessAction\nimport io.legado.app.domain.model.TextProcessAnchor\n\n/** 边界替身：Gson 最小等价（解析失败 -> Result.failure；仅支持 TextProcessAnchor / TextProcessAction）。 */\nclass Gson {\n    fun toJson(value: Any?): String = when (value) {\n        is TextProcessAnchor -> {\n            val sb = StringBuilder(\"{\")\n            sb.append(\"\\\"chapterIndex\\\":\").append(value.chapterIndex)\n            value.chapterPosition?.let { sb.append(\",\\\"chapterPosition\\\":\").append(it) }\n            sb.append(\",\\\"selectedText\\\":\").append(jsonString(value.selectedText))\n            sb.append(\",\\\"contextBefore\\\":\").append(jsonString(value.contextBefore))\n            sb.append(\",\\\"contextAfter\\\":\").append(jsonString(value.contextAfter))\n            sb.append(\",\\\"normalizedTextHash\\\":\").append(jsonString(value.normalizedTextHash))\n            sb.append(\"}\")\n            sb.toString()\n        }\n        is TextProcessAction -> {\n            val sb = StringBuilder(\"{\\\"type\\\":\").append(jsonString(value.type))\n            value.replacement?.let { sb.append(\",\\\"replacement\\\":\").append(jsonString(it)) }\n            value.text?.let { sb.append(\",\\\"text\\\":\").append(jsonString(it)) }\n            sb.append(\"}\")\n            sb.toString()\n        }\n        else -> throw IllegalArgumentException(\"unsupported toJson type\")\n    }\n}\n\n@PublishedApi\ninternal fun jsonString(value: String): String {\n    val sb = StringBuilder(\"\\\"\")\n    for (c in value) {\n        when (c) {\n            '\"' -> sb.append(\"\\\\\\\"\")\n            '\\\\' -> sb.append(\"\\\\\\\\\")\n            '\\n' -> sb.append(\"\\\\n\")\n            '\\r' -> sb.append(\"\\\\r\")\n            '\\t' -> sb.append(\"\\\\t\")\n            else -> if (c.code < 0x20) sb.append(\"\\\\u\").append(\"%04x\".format(c.code)) else sb.append(c)\n        }\n    }\n    sb.append(\"\\\"\")\n    return sb.toString()\n}\n\nval GSON = Gson()\n\ninline fun <reified T> Gson.fromJsonObject(json: String?): Result<T> {\n    if (json == null) return Result.failure(IllegalArgumentException(\"json is null\"))\n    return try {\n        val map = parseFlatJsonObject(json)\n        val value: Any? = when (T::class) {\n            TextProcessAnchor::class -> TextProcessAnchor(\n                chapterIndex = (map[\"chapterIndex\"] as? Number)?.toInt() ?: 0,\n                chapterPosition = (map[\"chapterPosition\"] as? Number)?.toInt(),\n                selectedText = map[\"selectedText\"] as? String ?: \"\",\n                contextBefore = map[\"contextBefore\"] as? String ?: \"\",\n                contextAfter = map[\"contextAfter\"] as? String ?: \"\",\n                normalizedTextHash = map[\"normalizedTextHash\"] as? String ?: \"\",\n            )\n            TextProcessAction::class -> TextProcessAction(\n                type = map[\"type\"] as? String ?: \"\",\n                replacement = map[\"replacement\"] as? String,\n                text = map[\"text\"] as? String,\n            )\n            else -> return Result.failure(IllegalArgumentException(\"unsupported type\"))\n        }\n        @Suppress(\"UNCHECKED_CAST\")\n        val casted = value as T\n        Result.success(casted)\n    } catch (e: Exception) {\n        Result.failure(e)\n    }\n}\n\n@PublishedApi\ninternal fun parseFlatJsonObject(json: String): Map<String, Any?> {\n    val s = json.trim()\n    require(s.length >= 2 && s.startsWith(\"{\") && s.endsWith(\"}\")) { \"not an object\" }\n    val map = LinkedHashMap<String, Any?>()\n    val n = s.length\n    var i = 1\n    fun skipWs() { while (i < n && s[i].isWhitespace()) i += 1 }\n    fun parseString(): String {\n        require(i < n && s[i] == '\"') { \"expected string\" }\n        i += 1\n        val sb = StringBuilder()\n        while (i < n) {\n            val c = s[i]\n            i += 1\n            if (c == '\"') return sb.toString()\n            if (c == '\\\\') {\n                require(i < n) { \"bad escape\" }\n                val e = s[i]\n                i += 1\n                when (e) {\n                    '\"' -> sb.append('\"')\n                    '\\\\' -> sb.append('\\\\')\n                    '/' -> sb.append('/')\n                    'b' -> sb.append('\\b')\n                    'f' -> sb.append('\\u000C')\n                    'n' -> sb.append('\\n')\n                    'r' -> sb.append('\\r')\n                    't' -> sb.append('\\t')\n                    'u' -> {\n                        require(i + 4 <= n) { \"bad unicode escape\" }\n                        val hex = s.substring(i, i + 4)\n                        sb.append(hex.toInt(16).toChar())\n                        i += 4\n                    }\n                    else -> throw IllegalArgumentException(\"bad escape\")\n                }\n            } else {\n                sb.append(c)\n            }\n        }\n        throw IllegalArgumentException(\"unterminated string\")\n    }\n    fun parseValue(): Any? {\n        skipWs()\n        require(i < n) { \"unexpected end\" }\n        return when (s[i]) {\n            '\"' -> parseString()\n            't' -> { require(s.startsWith(\"true\", i)) { \"bad literal\" }; i += 4; true }\n            'f' -> { require(s.startsWith(\"false\", i)) { \"bad literal\" }; i += 5; false }\n            'n' -> { require(s.startsWith(\"null\", i)) { \"bad literal\" }; i += 4; null }\n            else -> {\n                val start = i\n                while (i < n && (s[i].isDigit() || s[i] == '-' || s[i] == '+' || s[i] == '.' || s[i] == 'e' || s[i] == 'E')) i += 1\n                require(i > start) { \"bad value\" }\n                val num = s.substring(start, i)\n                if (num.contains('.') || num.contains('e') || num.contains('E')) num.toDouble() else num.toLong()\n            }\n        }\n    }\n    skipWs()\n    if (i < n && s[i] == '}') return map\n    while (true) {\n        skipWs()\n        val key = parseString()\n        skipWs()\n        require(i < n && s[i] == ':') { \"expected colon\" }\n        i += 1\n        map[key] = parseValue()\n        skipWs()\n        require(i < n) { \"unexpected end\" }\n        when (s[i]) {\n            ',' -> { i += 1; continue }\n            '}' -> return map\n            else -> throw IllegalArgumentException(\"bad object separator\")\n        }\n    }\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.utils.MD5Utils",
+      "path": "stubs/utils_MD5Utils.kt",
+      "content": "package io.legado.app.utils\n\nimport java.security.MessageDigest\n\n/** 边界替身：MD5Utils.md5Encode（Java MessageDigest MD5 小写 hex，与上游 MD5Utils.kt 同算法）。 */\nobject MD5Utils {\n    fun md5Encode(str: String?): String {\n        val bytes = MessageDigest.getInstance(\"MD5\").digest((str ?: \"\").toByteArray(Charsets.UTF_8))\n        return bytes.joinToString(\"\") { \"%02x\".format(it) }\n    }\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.domain.gateway.BookContentProcessGateway",
+      "path": "stubs/domain_gateway_BookContentProcessGateway.kt",
+      "content": "package io.legado.app.domain.gateway\n\nimport io.legado.app.data.entities.BookContentProcess\n\n/** 边界替身：SaveBookContentProcessUseCase 只调用 nextOrder/upsert（其余成员不在断言面）。 */\ninterface BookContentProcessGateway {\n    suspend fun nextOrder(bookUrl: String): Int\n    suspend fun upsert(process: BookContentProcess)\n}\n"
+    },
+    {
+      "symbol": "kotlinx.coroutines.Dispatchers",
+      "path": "stubs/kotlinx_coroutines_Coroutines.kt",
+      "content": "package kotlinx.coroutines\n\nimport kotlin.coroutines.CoroutineContext\nimport kotlin.coroutines.EmptyCoroutineContext\n\n/** 边界替身：本机 kotlinc 无 kotlinx-coroutines classpath，IO 调度退化为直接执行块。 */\nobject Dispatchers {\n    val IO: CoroutineContext = EmptyCoroutineContext\n}\n\nsuspend fun <T> withContext(context: CoroutineContext, block: suspend () -> T): T = block()\n"
+    },
+    {
+      "symbol": "io.legado.app.data.entities.Book",
+      "path": "stubs/data_entities_Book.kt",
+      "content": "package io.legado.app.data.entities\n\n/** 边界替身：Book.migrateTo 只记录调用参数（真实实现由产品 AddBookBookMigrationPort 注入，不在本批写域）。 */\nobject BookMigrateLog {\n    val entries = mutableListOf<String>()\n    fun clear() { entries.clear() }\n}\n\ndata class Book(\n    var bookUrl: String = \"\",\n    var origin: String = \"\",\n    var originName: String = \"\",\n    var name: String = \"\",\n    var author: String = \"\",\n    var totalChapterNum: Int = 0,\n    var durChapterIndex: Int = 0,\n    var durChapterPos: Int = 0,\n    var durChapterTitle: String? = null,\n    var durChapterTime: Long = 0L,\n    var order: Int = 0,\n    var group: Long = 0L,\n    var type: Int = 0,\n    var wordCount: String? = null,\n    var readConfig: Any? = null,\n) {\n    fun migrateTo(newBook: Book, toc: List<BookChapter>, defaultReplaceEnabled: Boolean, chineseConverterType: Int): Book {\n        BookMigrateLog.entries.add(\"Book.migrateTo(old=\" + name + \",new=\" + newBook.name + \",toc=\" + toc.size + \",replace=\" + defaultReplaceEnabled + \",convert=\" + chineseConverterType + \")\")\n        return newBook\n    }\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.data.entities.BookChapter",
+      "path": "stubs/data_entities_BookChapter.kt",
+      "content": "package io.legado.app.data.entities\n\n/** 边界替身：BookChapter 在 AddBook 只作为目录项透传。 */\ndata class BookChapter(\n    var title: String = \"\",\n    var url: String = \"\",\n    var index: Int = 0,\n    var bookUrl: String = \"\",\n)\n"
+    },
+    {
+      "symbol": "io.legado.app.data.entities.BookSource",
+      "path": "stubs/data_entities_BookSource.kt",
+      "content": "package io.legado.app.data.entities\n\n/** 边界替身：AddBook 只读三个字段并用 BookSource(bookSourceUrl/bookSourceName/bookUrlPattern)。 */\ndata class BookSource(\n    var bookSourceUrl: String = \"\",\n    var bookSourceName: String = \"\",\n    var bookUrlPattern: String? = null,\n)\n"
+    },
+    {
+      "symbol": "io.legado.app.data.entities.BookSourcePart",
+      "path": "stubs/data_entities_BookSourcePart.kt",
+      "content": "package io.legado.app.data.entities\n\n/** 边界替身：BookSourcePart.getBookSource() 的数据源（按 bookSourceUrl 查表，可注入抛错）。 */\nobject BookSourcePartStore {\n    val sources = mutableMapOf<String, BookSource?>()\n    val throwing = mutableSetOf<String>()\n    fun reset() { sources.clear(); throwing.clear() }\n}\n\ndata class BookSourcePart(\n    var bookSourceUrl: String = \"\",\n    var bookSourceName: String = \"\",\n    var bookUrlPattern: String? = null,\n) {\n    fun getBookSource(): BookSource? {\n        if (BookSourcePartStore.throwing.contains(bookSourceUrl)) throw IllegalStateException(\"part-boom:\" + bookSourceUrl)\n        return BookSourcePartStore.sources[bookSourceUrl]\n    }\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.data.repository.BookRepository",
+      "path": "stubs/data_repository_BookRepository.kt",
+      "content": "package io.legado.app.data.repository\n\nimport io.legado.app.data.entities.Book\nimport io.legado.app.data.entities.BookChapter\n\n/** 边界替身：AddBook 用到的 BookRepository 五个方法（含 getBook 的 name/author 重载）。 */\ninterface BookRepository {\n    suspend fun getBook(bookUrl: String): Book?\n    suspend fun getBook(name: String, author: String): Book?\n    suspend fun insert(book: Book)\n    suspend fun insertChapters(vararg chapters: BookChapter)\n    suspend fun getMinOrder(): Int\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.data.repository.BookSourceRepository",
+      "path": "stubs/data_repository_BookSourceRepository.kt",
+      "content": "package io.legado.app.data.repository\n\nimport io.legado.app.data.entities.BookSource\nimport io.legado.app.data.entities.BookSourcePart\n\n/** 边界替身：AddBook 用到的 BookSourceRepository 两个方法。 */\ninterface BookSourceRepository {\n    suspend fun getBookSourceAddBook(baseUrl: String): BookSource?\n    suspend fun getHasBookUrlPattern(): List<BookSourcePart>\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.domain.model.settings.OtherSettings",
+      "path": "stubs/domain_model_settings_OtherSettings.kt",
+      "content": "package io.legado.app.domain.model.settings\n\n/** 边界替身：AddBook 只读 OtherSettings.replaceEnableDefault / ReadSettings.chineseConverterType。 */\ndata class OtherSettings(val replaceEnableDefault: Boolean = true)\ndata class ReadSettings(val chineseConverterType: Int = 0)\n"
+    },
+    {
+      "symbol": "io.legado.app.domain.gateway.OtherSettingsGateway",
+      "path": "stubs/domain_gateway_OtherSettingsGateway.kt",
+      "content": "package io.legado.app.domain.gateway\n\nimport io.legado.app.domain.model.settings.OtherSettings\nimport io.legado.app.domain.model.settings.ReadSettings\n\n/** 边界替身：AddBook 只读 currentSettings 属性。 */\ninterface OtherSettingsGateway {\n    val currentSettings: OtherSettings\n}\n\ninterface ReadSettingsGateway {\n    val currentSettings: ReadSettings\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.model.webBook.WebBook",
+      "path": "stubs/model_webBook_WebBook.kt",
+      "content": "package io.legado.app.model.webBook\n\nimport io.legado.app.data.entities.Book\nimport io.legado.app.data.entities.BookChapter\nimport io.legado.app.data.entities.BookSource\n\n/** 边界替身：AddBook 的两个 WebBook await 入口 + 可注入处理器（记录调用序）。 */\nobject WebBookStubState {\n    val log = mutableListOf<String>()\n    var infoHandler: ((BookSource, Book) -> Book)? = null\n    var chapterHandler: ((BookSource, Book) -> Result<List<BookChapter>>)? = null\n    fun reset() { log.clear(); infoHandler = null; chapterHandler = null }\n}\n\nobject WebBook {\n    suspend fun getBookInfoAwait(bookSource: BookSource, book: Book): Book {\n        WebBookStubState.log.add(\"WebBook.getBookInfoAwait(source=\" + bookSource.bookSourceUrl + \",bookUrl=\" + book.bookUrl + \")\")\n        return WebBookStubState.infoHandler!!.invoke(bookSource, book)\n    }\n    suspend fun getChapterListAwait(bookSource: BookSource, book: Book): Result<List<BookChapter>> {\n        WebBookStubState.log.add(\"WebBook.getChapterListAwait(source=\" + bookSource.bookSourceUrl + \",bookUrl=\" + book.bookUrl + \")\")\n        return WebBookStubState.chapterHandler!!.invoke(bookSource, book)\n    }\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.utils.NetworkUtils",
+      "path": "stubs/utils_NetworkUtils.kt",
+      "content": "package io.legado.app.utils\n\n/** 边界替身：NetworkUtils.getBaseUrl（逐字采用上游 utils/NetworkUtils.kt:197-205 的逻辑）。 */\nobject NetworkUtils {\n    fun getBaseUrl(url: String?): String? {\n        url ?: return null\n        if (url.startsWith(\"http://\", true) || url.startsWith(\"https://\", true)) {\n            val index = url.indexOf(\"/\", 9)\n            return if (index == -1) url else url.substring(0, index)\n        }\n        return null\n    }\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.data.entities.readRecord.ReadRecord",
+      "path": "stubs/readRecord_entities.kt",
+      "content": "package io.legado.app.data.entities.readRecord\n\n/** 边界替身：GetReadRecordOverview 只读 ReadRecord/ReadRecordDetail 的字段。 */\ndata class ReadRecord(\n    var deviceId: String = \"\",\n    var bookName: String = \"\",\n    var bookAuthor: String = \"\",\n    var readTime: Long = 0L,\n    var lastRead: Long = 0L,\n)\n\ndata class ReadRecordDetail(\n    val deviceId: String = \"\",\n    val bookName: String = \"\",\n    val bookAuthor: String = \"\",\n    val date: String = \"\",\n    var readTime: Long = 0L,\n    var readWords: Long = 0L,\n    var firstReadTime: Long = 0L,\n    var lastReadTime: Long = 0L,\n)\n"
+    },
+    {
+      "symbol": "io.legado.app.ui.book.readRecord.ReadPeriod",
+      "path": "stubs/ui_book_readRecord_Models.kt",
+      "content": "package io.legado.app.ui.book.readRecord\n\nimport java.time.LocalDate\n\n/** 边界替身：上游 ReadRecordOverviewViewModel.kt:16-41 的三个类型（ui 模型由 GetReadRecordOverview 引用）。 */\nenum class ReadPeriod {\n    DAY, WEEK, MONTH, YEAR, ALL\n}\n\ndata class ReadBookRanking(\n    val bookName: String,\n    val bookAuthor: String,\n    val readTime: Long,\n    var coverPath: String? = null,\n)\n\ndata class ReadRecordOverviewUiState(\n    val period: ReadPeriod = ReadPeriod.DAY,\n    val referenceDate: LocalDate = LocalDate.now(),\n    val totalTime: Long = 0,\n    val readingDays: Int = 0,\n    val totalBooks: Int = 0,\n    val finishedBooks: Int = 0,\n    val readingBooks: Int = 0,\n    val dailyTimeData: List<Pair<LocalDate, Long>> = emptyList(),\n    val topBooks: List<ReadBookRanking> = emptyList(),\n    val dailyTopBook: Map<LocalDate, Pair<String, String>> = emptyMap(),\n    val allReadTimes: Map<LocalDate, Long> = emptyMap(),\n    val allReadCounts: Map<LocalDate, Int> = emptyMap(),\n)\n"
+    }
+  ]
+}

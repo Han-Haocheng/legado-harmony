@@ -1548,7 +1548,7 @@
       "canonical": "flutter_module/lib/pages/txt_toc_rule_page.dart",
       "mergeTarget": "flutter_module/lib/pages/txt_toc_rule_page.dart",
       "status": "canonical",
-      "callers": 1,
+      "callers": 2,
       "upstream": null,
       "deletePlan": null,
       "aliases": [
@@ -1980,6 +1980,130 @@
       ],
       "enforceTargetCmd": null,
       "note": "2027-01-02 issue #624 utils 批 U2 登记。上游 Koin GlobalContext 取 BookExportSettingsGateway 的边界在本端以 SettingsGateways.bookExport.currentSettings 承载（同源设置门面）；正则语义按 Kotlin Regex.matches 全串匹配实现（$ 不吃尾部换行）。"
+    },
+    {
+      "id": "stringUtils",
+      "capability": "StringUtils 静态工具集（日期友好化/全半角/中文数字/字数格式化/trim/repeat/UTF转义/gzip+base64）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/utils/StringUtils.ets#StringUtils",
+      "mergeTarget": "entry/src/main/ets/utils/StringUtils.ets#StringUtils",
+      "status": "canonical",
+      "callers": 6,
+      "upstream": "app/src/main/java/io/legado/app/utils/StringUtils.kt:23 object StringUtils（dateConvert/formatFriendlyDate/toFirstCapital/halfToFull/fullToHalf/chineseNumToInt/stringToInt/isContainNumber/isNumeric/wordCountFormat/trim/repeat/removeUTFCharacters/compress/unCompress，pin 2e2c63c3）",
+      "deletePlan": null,
+      "aliases": [
+        "StringUtils",
+        "fullToHalf",
+        "halfToFull",
+        "chineseNumToInt",
+        "stringToInt",
+        "wordCountFormat",
+        "wordCountFormatText",
+        "isNumeric",
+        "trim",
+        "dateConvert",
+        "compress",
+        "unCompress",
+        "字数格式化",
+        "全半角"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 issue #631 utils 批 U3 登记。同 PR 删除：help/book/BookHelp.ets 内 chnMap/fullToHalf/chineseNumToInt/stringToInt/javaParseInt/NullPointerException/NumberFormatException 副本；service/localBook/Utils.ets 的 wordCountFormat/formatWordCount；model/webBook/BookInfo.ets 的 wordCountFormatText/isNumericText；调用方 BookHelp/BookInfo/BookList/JsHostBridge/BookCacheMaintenanceRepositoryImpl/model/localBook/TextFile 改引本文件。ArkTS 无重载：wordCountFormat(String?) 改名 wordCountFormatText。平台替身：android.util.Base64→utils/EncoderUtils.ets、GZIP→help/http/Zlib.ets 的 gunzip + 10 字节头写入（照抄上游 compress 未 finish 的行为）。"
+    },
+    {
+      "id": "encoderUtils",
+      "capability": "编码工具 escape + Base64 编解码（DEFAULT/NO_PADDING/NO_WRAP/CRLF/URL_SAFE flags）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/utils/EncoderUtils.ets#EncoderUtils",
+      "mergeTarget": "entry/src/main/ets/utils/EncoderUtils.ets#EncoderUtils",
+      "status": "canonical",
+      "callers": 2,
+      "upstream": "app/src/main/java/io/legado/app/utils/EncoderUtils.kt:7 object EncoderUtils（escape/base64Decode/base64Encode/base64DecodeToByteArray，pin 2e2c63c3）",
+      "deletePlan": null,
+      "aliases": [
+        "EncoderUtils",
+        "escape",
+        "base64Encode",
+        "base64EncodeText",
+        "base64Decode",
+        "base64DecodeToByteArray",
+        "base64"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 issue #631 utils 批 U3 登记。android.util.Base64 无鸿蒙同名类，本文件按 flags 语义做纯逻辑实现（档 4 替身，可证/失效范围见文件头与 case README）。ArkTS 无重载：base64Encode(String,Int) 改名 base64EncodeText，字节版保留 base64Encode。StringUtils.ets 的 compress/unCompress 复用本文件 base64。service/jsengine/JsPurePrelude.ets 内的 base64 是 QuickJS 运行时内部脚本（不可 import ArkTS 模块），MangaImageCodec.ets 的 Base64Helper 属图像编码平台端口，均不在本族 ArkTS 工具面收口范围。"
+    },
+    {
+      "id": "inputStreamExtensions",
+      "capability": "InputStream?.isJson / InputStream?.contains（流式 JSON 探测与正则包含）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/utils/InputStreamExtensions.ets#isJson",
+      "mergeTarget": "entry/src/main/ets/utils/InputStreamExtensions.ets#isJson",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/utils/InputStreamExtensions.kt:6 fun InputStream?.isJson / :19 fun InputStream?.contains（pin 2e2c63c3）",
+      "deletePlan": null,
+      "aliases": [
+        "InputStreamExtensions",
+        "isJson",
+        "contains",
+        "输入探测"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 issue #631 utils 批 U3 登记。java.io.InputStream → 本文件导出的结构化 InputStream 接口（read/skip/available/close）；String?.isJson 目前由本文件私有 stringIsJson 承载（上游 StringExtensions.kt:42，属 U4 切片，待其迁移时收口）。"
+    },
+    {
+      "id": "jsUrl",
+      "capability": "JS 侧 URL 解析对象（host/origin/pathname/searchParams + 相对解析）：ArkTS 工具面唯一出口",
+      "canonical": "entry/src/main/ets/utils/JsURL.ets#JsURL",
+      "mergeTarget": "entry/src/main/ets/utils/JsURL.ets#JsURL",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/utils/JsURL.kt:8 class JsURL（pin 2e2c63c3）",
+      "deletePlan": null,
+      "aliases": [
+        "JsURL",
+        "toURL",
+        "host",
+        "origin",
+        "pathname",
+        "searchParams"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 issue #631 utils 批 U3 登记。origin 的模板串 bug 照抄上游（mUrl 即整串 URL 被拼进 origin）。service/jsengine/JsPurePrelude.ets 的 __jsUrl 是 QuickJS 运行时内部脚本（不可 import ArkTS 模块），为独立运行时的等价物，不在本族替换范围。"
+    },
+    {
+      "id": "intentType",
+      "capability": "后缀/URI → MIME 类型映射（IntentType.from）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/utils/IntentType.ets#IntentType",
+      "mergeTarget": "entry/src/main/ets/utils/IntentType.ets#IntentType",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/utils/IntentType.kt:8 object IntentType（from(Uri)/from(File)/from(String?) 后缀表，pin 2e2c63c3）",
+      "deletePlan": null,
+      "aliases": [
+        "IntentType",
+        "fromUri",
+        "fromFile",
+        "MIME",
+        "video/*",
+        "image/*"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 issue #631 utils 批 U3 登记。android.net.Uri / java.io.File → fromUri(Uri.toString()) / fromFile(File.absolutePath)（档 4 替身）；mp3→video/* 与 mp4→audio/* 的上游写法照抄。"
+    },
+    {
+      "id": "randomColor",
+      "capability": "随机颜色生成 RandomColor（alpha/lower/upper 夹取 + argb 打包）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/utils/RandomColor.ets#RandomColor",
+      "mergeTarget": "entry/src/main/ets/utils/RandomColor.ets#RandomColor",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/utils/RandomColor.kt:9 class RandomColor（build/setAlpha/setLower/setUpper，pin 2e2c63c3）",
+      "deletePlan": null,
+      "aliases": [
+        "RandomColor",
+        "随机颜色",
+        "nextInt"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 issue #631 utils 批 U3 登记。android.graphics.Color.argb → 32 位有符号整数打包；java.util.Random → Math.random（档 4 替身）；golden 只断言确定性面（alpha 字节/通道范围/非法入参抛错）。"
     }
   ],
 

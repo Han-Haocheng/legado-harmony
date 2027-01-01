@@ -6,7 +6,7 @@
 //   1033-1083  getDurChapter(Int, String?, List<BookChapter>, Int)
 //   1085-1092  getDurChapter(Book, List<BookChapter>)     -> getDurChapterForBook（参数化形式）
 //   1094-1145  chapterNamePattern1/2、regexA、getChapterNum、regexOther、regexB、regexC、getPureChapterName
-// 依赖转写：AppPattern.nameRegex/authorRegex、StringUtils.fullToHalf/chineseNumToInt/stringToInt/chnMap。
+// 依赖转写：AppPattern.nameRegex/authorRegex、StringUtils（utils/StringUtils.ets 的 canonical）。
 //
 // 保真约束：同分支顺序、同默认值、同常量（0.96 / 正负 10 / 0）。上游 List<BookChapter> 只读 title，
 // 因此这里收 string[]（标题数组），调用方 map 一次。golden 见 .refs/bookhelp-case/batch1/（220 场景 1053 页）。
@@ -22,6 +22,7 @@
 //      于是真正的字符类是「除 0x30..0x2EBE 外都剔除」。这是上游真实行为（golden 已固化），照抄、不要"修好"。
 
 import { Book } from '../../data/entities/Book';
+import { StringUtils } from '../../utils/StringUtils';
 
 // ===========================================================================
 // 1. JaccardSimilarity（commons-text 1.15.0 等价实现）
@@ -64,176 +65,7 @@ export class JaccardSimilarity {
   }
 }
 
-// ===========================================================================
-// 2. StringUtils（fullToHalf / chineseNumToInt / stringToInt / chnMap）
-// ===========================================================================
-//
-// Kotlin/JVM 与 JS 的真实差异，逐条按 JVM 行为实现：
-//   a. 正则 \s 方言：Java \s = [ \t\n\x0B\f\r]，JS \s 含 U+00A0/U+3000 等 —— 显式展开。
-//   b. Integer.parseInt 严格解析（可选符号 + 十进制数字，32 位越界抛异常）；
-//      JS 的 parseInt/Number 接受 ""、"12abc"、1e3 —— 用正则 + 范围检查复刻。
-//   c. Int 算术溢出按 32 位回绕（Math.imul / x|0），Int 除法向零截断。
-//   d. ChnMap[ch]!! 的 NullPointerException 必须抛出并让外层 runCatching 吃到 -1。
-
-/** Kotlin NullPointerException 的等价物（对应 !!）。 */
-export class NullPointerException extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'NullPointerException';
-  }
-}
-
-/** Kotlin NumberFormatException（Integer.parseInt 抛这个）。 */
-export class NumberFormatException extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'NumberFormatException';
-  }
-}
-
-/** Int 乘法（32 位回绕）。 */
-function mulI(a: number, b: number): number {
-  return Math.imul(a, b);
-}
-
-/** Int 加法（32 位回绕）。 */
-function addI(a: number, b: number): number {
-  return (a + b) | 0;
-}
-
-/** Int 除法（向零截断）。 */
-function intDiv(a: number, b: number): number {
-  return (a / b) | 0;
-}
-
-/** Kotlin Int 差值（32 位回绕）。 */
-function diffI(a: number, b: number): number {
-  return (a - b) | 0;
-}
-
-/** 上游 StringUtils.chnMap：中文数字表（每次访问新建，这里进程内一次，等价）。 */
-function buildChnMap(): Map<number, number> {
-  const map: Map<number, number> = new Map<number, number>();
-  let cnStr: string = '零一二三四五六七八九十';
-  for (let i: number = 0; i <= 10; i++) {
-    map.set(cnStr.charCodeAt(i), i);
-  }
-  cnStr = '〇壹贰叁肆伍陆柒捌玖拾';
-  for (let i: number = 0; i <= 10; i++) {
-    map.set(cnStr.charCodeAt(i), i);
-  }
-  map.set('两'.charCodeAt(0), 2);
-  map.set('百'.charCodeAt(0), 100);
-  map.set('佰'.charCodeAt(0), 100);
-  map.set('千'.charCodeAt(0), 1000);
-  map.set('仟'.charCodeAt(0), 1000);
-  map.set('万'.charCodeAt(0), 10000);
-  map.set('亿'.charCodeAt(0), 100000000);
-  return map;
-}
-
-const CHN_MAP: Map<number, number> = buildChnMap();
-
-/** Kotlin ChnMap[ch]!! —— 缺键抛 NullPointerException。 */
-function mustGet(ch: number): number {
-  const value: number | undefined = CHN_MAP.get(ch);
-  if (value === undefined) {
-    throw new NullPointerException('no chn num for code ' + ch);
-  }
-  return value;
-}
-
-/** java.lang.Integer.parseInt 的等价物：严格十进制、32 位范围，越界/非法抛 NumberFormatException。 */
-export function javaParseInt(text: string): number {
-  if (!/^[+-]?[0-9]+$/.test(text)) {
-    throw new NumberFormatException('For input string: "' + text + '"');
-  }
-  const value: number = Number(text);
-  if (value > 2147483647 || value < -2147483648) {
-    throw new NumberFormatException('For input string: "' + text + '"');
-  }
-  return value | 0;
-}
-
-/** 上游 StringUtils.fullToHalf：全角（U+FF01..U+FF5E 与 U+3000）转半角。 */
-export function fullToHalf(input: string): string {
-  let out: string = '';
-  for (let i: number = 0; i < input.length; i++) {
-    const code: number = input.charCodeAt(i);
-    if (code === 12288) {
-      out += String.fromCharCode(32);
-      continue;
-    }
-    if (code >= 65281 && code <= 65374) {
-      out += String.fromCharCode(code - 65248);
-      continue;
-    }
-    out += input.charAt(i);
-  }
-  return out;
-}
-
-/** 上游 StringUtils.chineseNumToInt：中文数字转 Int。 */
-export function chineseNumToInt(chNum: string): number {
-  let result: number = 0;
-  let tmp: number = 0;
-  let billion: number = 0;
-
-  // "一零二五" 形式
-  if (chNum.length > 1 && /^[〇零一二三四五六七八九壹贰叁肆伍陆柒捌玖]$/.test(chNum)) {
-    let digits: string = '';
-    for (let i: number = 0; i < chNum.length; i++) {
-      digits += String.fromCharCode(48 + mustGet(chNum.charCodeAt(i)));
-    }
-    return javaParseInt(digits);
-  }
-
-  // "一千零二十五", "一千二" 形式
-  try {
-    for (let i: number = 0; i < chNum.length; i++) {
-      const tmpNum: number = mustGet(chNum.charCodeAt(i));
-      if (tmpNum === 100000000) {
-        result = addI(result, tmp);
-        result = mulI(result, tmpNum);
-        billion = addI(mulI(billion, 100000000), result);
-        result = 0;
-        tmp = 0;
-      } else if (tmpNum === 10000) {
-        result = addI(result, tmp);
-        result = mulI(result, tmpNum);
-        tmp = 0;
-      } else if (tmpNum >= 10) {
-        if (tmp === 0) {
-          tmp = 1;
-        }
-        result = addI(result, mulI(tmpNum, tmp));
-        tmp = 0;
-      } else {
-        tmp = (i >= 2 && i === chNum.length - 1 && mustGet(chNum.charCodeAt(i - 1)) > 10)
-          ? intDiv(mulI(tmpNum, mustGet(chNum.charCodeAt(i - 1))), 10)
-          : addI(mulI(tmp, 10), tmpNum);
-      }
-    }
-    result = addI(result, addI(tmp, billion));
-    return result;
-  } catch (err) {
-    // Kotlin: runCatching { ... }.getOrDefault(-1)
-    return -1;
-  }
-}
-
-/** 上游 StringUtils.stringToInt：先按十进制解析，失败再按中文数字解析。 */
-export function stringToInt(str: string | null): number {
-  if (str !== null) {
-    const num: string = fullToHalf(str).replace(/[ \t\n\u000B\f\r]+/g, '');
-    try {
-      return javaParseInt(num);
-    } catch (err) {
-      return chineseNumToInt(num);
-    }
-  }
-  return -1;
-}
+// 2. StringUtils（fullToHalf / chineseNumToInt / stringToInt / chnMap）已收口到 utils/StringUtils.ets（§5.1 替换即删除）
 
 // ===========================================================================
 // 3. AppPattern 的两条正则（上游 AppPattern.kt 35-36 行）
@@ -345,11 +177,11 @@ function getChapterNum(chapterName: string | null): number {
   if (chapterName === null) {
     return -1;
   }
-  const chapterName1: string = fullToHalf(chapterName).replace(regexA, '');
+  const chapterName1: string = StringUtils.fullToHalf(chapterName).replace(regexA, '');
   const matched1: RegExpExecArray | null = chapterNamePattern1.exec(chapterName1);
   const matched2: RegExpExecArray | null = matched1 === null ? chapterNamePattern2.exec(chapterName1) : null;
   const digits: string | null = matched1 !== null ? matched1[1] : (matched2 !== null ? matched2[1] : null);
-  return stringToInt(digits === null ? '-1' : digits);
+  return StringUtils.stringToInt(digits === null ? '-1' : digits);
 }
 
 /** 上游 1139-1145：取纯章节名（去序号、去括号附加内容、去标点）。 */
@@ -357,7 +189,7 @@ function getPureChapterName(chapterName: string | null): string {
   if (chapterName === null) {
     return '';
   }
-  return fullToHalf(chapterName)
+  return StringUtils.fullToHalf(chapterName)
     .replace(regexA, '')
     .replace(regexB, '')
     .replace(regexC, '')
@@ -396,9 +228,10 @@ function locateChapter(
   const oldChapterNum: number = getChapterNum(oldDurChapterName);
   const oldName: string = getPureChapterName(oldDurChapterName);
   const newChapterSize: number = newChapterTitles.length;
+  // 上游 Kotlin Int 语义：乘法/减法按 32 位回绕，除法向零截断。
   const durIndex: number = oldChapterListSize === 0
     ? oldDurChapterIndex
-    : intDiv(mulI(oldDurChapterIndex, oldChapterListSize), newChapterSize);
+    : (Math.imul(oldDurChapterIndex, oldChapterListSize) / newChapterSize) | 0;
   const min: number = Math.max(0, Math.min(oldDurChapterIndex, durIndex) - 10);
   const max: number = Math.min(newChapterSize - 1, Math.max(oldDurChapterIndex, durIndex) + 10);
   let nameSim: number = 0.0;
@@ -421,13 +254,13 @@ function locateChapter(
         newNum = temp;
         newIndex = i;
         break;
-      } else if (Math.abs(diffI(temp, oldChapterNum)) < Math.abs(diffI(newNum, oldChapterNum))) {
+      } else if (Math.abs((temp - oldChapterNum) | 0) < Math.abs((newNum - oldChapterNum) | 0)) {
         newNum = temp;
         newIndex = i;
       }
     }
   }
-  outcome.matched = nameSim > 0.96 || Math.abs(diffI(newNum, oldChapterNum)) < 1;
+  outcome.matched = nameSim > 0.96 || Math.abs((newNum - oldChapterNum) | 0) < 1;
   outcome.index = outcome.matched
     ? newIndex
     : Math.min(Math.max(0, newChapterSize - 1), oldDurChapterIndex);

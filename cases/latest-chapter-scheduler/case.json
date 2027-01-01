@@ -1,16 +1,17 @@
 {
   "schemaVersion": 1,
   "id": "latest-chapter-scheduler",
-  "title": "最新章节任务调度器（S 档切片：1 文件闭包 / 126 行 / 10 场景 17 项）",
+  "title": "model 批 M-4：最新章节任务调度器（LatestChapterTaskScheduler；上游 Kotlin 真身 golden + 产品 .ets 重放）",
   "lang": "jvm",
   "mode": "stages",
+  "layer": "model",
   "upstream": {
     "paths": [
-      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/model"
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/model/LatestChapterTaskScheduler.kt"
     ],
     "license": "GPL-3.0",
     "inRepo": false,
-    "note": "上游 Kotlin 源码不入库；闭包由 prepare.mjs 依据 ${refs}/b1/latest-chapter-scheduler/closure-min 就位（缺失时 golden stage SKIP）"
+    "note": "上游 pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd（HapeLee/legado-with-MD3）。闭包 = LatestChapterTaskScheduler.kt（1 文件，prepare.mjs 从 pin commit git blob 就位）；边界 stub（kotlinx.coroutines 同步协程替身）只经 manual-extractions 内联注入，闭包自身干净。旧案 10 场景/17 项全保留，转写主体从 case 内 TS 改为产品 .ets 真身重放。"
   },
   "external": {
     "refsEnv": "ARKTS_PORT_CASE_REFS",
@@ -23,10 +24,10 @@
   "stages": [
     {
       "name": "prepare",
-      "title": "harness 就位 + 清闭包内他案 stub（闭包保持干净）",
+      "title": "产品 sha 钉 + 上游闭包（pin commit git blob）+ 产品 .ets→.ts 重放树",
       "argv": [
         "node",
-        "cases/latest-chapter-scheduler/prepare.mjs",
+        "cases/latest-chapter-scheduler/src/prepare.mjs",
         "--refs",
         "${refs}"
       ],
@@ -36,38 +37,17 @@
       }
     },
     {
-      "name": "golden",
-      "title": "golden 稳定（10 场景 17 项，两次逐字节一致）",
+      "name": "replay",
+      "title": "重放 10 场景（17 项：同步完成、挂起 running、pending 替换、cancel/cancelIf/cancelAll、异常、重入）",
       "argv": [
-        "apk2hap",
-        "gen-golden",
-        "--lang",
-        "jvm",
-        "--src",
-        "${refs}/b1/latest-chapter-scheduler/closure-min",
-        "--main",
-        "${refs}/b1/latest-chapter-scheduler/closure-min/Main.kt",
-        "--manual-extractions",
-        "cases/latest-chapter-scheduler/manual-extractions.json",
-        "--out",
-        "out/case/latest-chapter-scheduler/golden",
-        "--json"
+        "node",
+        "--experimental-strip-types",
+        "cases/latest-chapter-scheduler/src/scenarios.ts"
       ],
       "optional": false,
       "expect": {
         "exit": 0
       }
-    },
-    {
-      "name": "replay",
-      "title": "重放 10 场景（17 项）",
-      "argv": [
-        "node",
-        "--experimental-strip-types",
-        "cases/latest-chapter-scheduler/src/replay.ts"
-      ],
-      "stdoutFile": "out/case/latest-chapter-scheduler/actual.json",
-      "optional": false
     },
     {
       "name": "fidelity",
@@ -86,31 +66,17 @@
         "exit": 0,
         "report": {
           "fidelityPct": 100,
+          "missingScenarios": 0,
           "sameItems": 17,
           "totalItems": 17,
-          "missingScenarios": 0
+          "sameScenarios": 10
         }
       }
-    },
-    {
-      "name": "adapt",
-      "title": "适配残留 0（只喂转写主体）",
-      "argv": [
-        "apk2hap",
-        "adapt-arkts",
-        "--src",
-        "cases/latest-chapter-scheduler/src/store-only",
-        "--out",
-        "out/case/latest-chapter-scheduler/ets",
-        "--ets",
-        "--report",
-        "out/case/latest-chapter-scheduler/adapt-report.json",
-        "--fail-on-residual"
-      ],
-      "optional": false,
-      "expect": {
-        "exit": 0
-      }
     }
-  ]
+  ],
+  "expected": {
+    "scenarios": 10,
+    "items": 17,
+    "note": "判据：verdict=PASS、fidelityPct=100、missingScenarios=0、totalItems=17；10 场景 / 17 项。"
+  }
 }

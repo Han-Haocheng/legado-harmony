@@ -2,10 +2,10 @@
 
 - 基线：`origin/main` = `b1970dd3dda3ae5d0115d84f77b19765e4e516d2`（2026-12-25T23:50:30Z，Merge PR #568）；盘点日期 2026-12-27（Asia/Shanghai）
 - 状态：**实测**（读数全部来自 `git show origin/main:<file>` 与 grep 现算；出处逐行标注；本盘点只读，未改 entry/**、flutter_module/**、scripts/**，未构建、未联网）
-- 交付现状（截至 `origin/main` @`6e8671d`，2027-01-02）：registry **125** 点（`gen-flutter-bus.mjs --check` OK registry=125）——批 1a/1b/1c 的 a 类 37 条（PR #578/#584/#589，a16+15+6）+ 批 2 的 b 类 11 条（PR #602）+ 批 3a 的 c 类 22 条（PR #617）+ 批 3b 的 c 类 17 条（PR #625）+ 批 3c 的 c 类 9 条（PR #636）已落，合计 96 条；需求表共 116 方法，剩余 c 类 20 条（116 − 37 − 11 − 48）；未落地项（剩余 c 类 + a 类投影扩展 + 表漏方法）见 issue #599。
+- 交付现状（截至 `origin/main` @`e8bb75b`，2027-01-02）：registry **129** 点（`gen-flutter-bus.mjs --check` OK registry=129 methods）——批 1a/1b/1c 的 a 类 37 条（PR #578/#584/#589，a16+15+6）+ 批 2 的 b 类 11 条（PR #602）+ 批 3a 的 c 类 22 条（PR #617）+ 批 3b 的 c 类 17 条（PR #625）+ 批 3c 的 c 类 9 条（PR #636）+ 批 4a 的 c 类 4 条与 2 个事件 topic（`debug.book.start` / `search.book.run` / `searchContent.run` / `explore.books`；Refs #571）已落；已交付合计 **100** 条 = a 37 + b 11 + c 52（c 52 = 批 3a 22 + 批 3b 17 + 批 3c 9 + 批 4a 4）；需求表共 116 方法，剩余 **c 类 16 条**（116 − 37 − 11 − 52 = 16）；未落地项（剩余 c 类 + a 类投影扩展 + 表漏方法）见 issue #599。
 - 路由全集口径：`entry/src/main/ets/ui/main/MainNavKey.ets` 的 `ROUTE_*` 常量**实测 53 条**（`grep -c "export const ROUTE_"` = 53，常量位于 :13-:298）。交接口径「79 条」与实测不符、差额 26 条无出处可引，**以实测 53 为准**。
-- 已迁屏（Flutter 已承载，本次不盘点）：按 merge 后 `flutter_module/lib/main.dart` routes 表对 `MainNavKey.ets` 53 条实测复核（`origin/main` @`6e8671d`，2027-01-02）= **已迁 25 / 未迁 28**（53 − 25）；已迁 25 条 = `main`（`/`→书架）、`settings`（`/settings`）、`settings/read`、`settings/theme`、`settings/other`、`book/info`（`/book` 详情）、`book/read`（Flutter 仅文本 `/reader`）、`read_record`（`/read_record`，#611 新增）、`about`（`/about`）、`about/crashReport`（`/about/crashReport`）、`debug/widget_gallery`（`/debug/widget_gallery`）、`rss/subscription`（`/rss/subscription`，ROUTE_RULE_SUB）、`replace/rules`（`/replace/rules`）、`replace/edit`（`/replace/edit`）、`txt/toc/rule`（`/txt/toc/rule`）、`txt/toc/rule/preview`（`/txt/toc/rule/preview`）、`dict/rule`（`/dict/rule`）、`highlight/tag/rule`（`/highlight/tag/rule`）、`book/readaloud/cast/roles`（`/book/readaloud/cast/roles`）、`book/readaloud/cast/voices`（`/book/readaloud/cast/voices`）、`book/readaloud/cast/regex`（`/book/readaloud/cast/regex`）、`book/readaloud/cast/effects`（`/book/readaloud/cast/effects`）、`book/readaloud/cloudtts`（`/book/readaloud/cloudtts`）、`book/cache/manage`（`/book/cache/manage`）、`book/cache/maintenance`（`/book/cache/maintenance`）；`/pending` 是清单承载页不是 MainNavKey 路由。计数口径：逐条比对 `main.dart` routes 表 26 个命名路由键与 `MainNavKey.ets` 53 条 `ROUTE_*` 值（`main`→`/`、`book/info`→`/book`、`book/read`→`/reader` 三条按既有口径映射；`/pending` 不计），命中 25 条。`pending_page.dart` 的 7 条迁移中清单项（9 条路由）仍属未迁（`book/read/manga`、`book/read/video` 见 :28-29）；盘点基线 `b1970dd` 口径为已迁 4 / 未迁 49（53 − 4），`87bce1d` 口径为已迁 10 / 未迁 43（无 `read_record`），`ad75248` 口径为已迁 11 / 未迁 42。下表仍按 `b1970dd` 47 条盘点面列示（未含 manga/video 两条）。
-- 现有 bus 面（盘点基线 `b1970dd`）：**28 点** = bus 4 + app 1 + shelf 8 + settings 10 + reader 5（`entry/src/main/ets/bridge/methods/*.ets`，与 `scripts/gen-flutter-bus.mjs` 解析的注册表同一数组）；当前 registry 125 见上「交付现状」。
+- 已迁屏（Flutter 已承载，本次不盘点）：按 merge 后 `flutter_module/lib/main.dart` routes 表对 `MainNavKey.ets` 53 条实测复核（merge 后实读 `origin/main` @`e8bb75b`，2027-01-02）= **已迁 27 / 未迁 26**（53 − 27）；已迁 27 条 = `main`（`/`→书架）、`settings`（`/settings`）、`settings/read`、`settings/theme`、`settings/other`、`book/info`（`/book` 详情）、`book/read`（Flutter 仅文本 `/reader`）、`read_record`（`/read_record`，#611 新增）、`about`（`/about`）、`about/crashReport`（`/about/crashReport`）、`debug/widget_gallery`（`/debug/widget_gallery`）、`rss/subscription`（`/rss/subscription`，ROUTE_RULE_SUB）、`replace/rules`（`/replace/rules`）、`replace/edit`（`/replace/edit`）、`txt/toc/rule`（`/txt/toc/rule`）、`txt/toc/rule/preview`（`/txt/toc/rule/preview`）、`dict/rule`（`/dict/rule`）、`highlight/tag/rule`（`/highlight/tag/rule`）、`book/readaloud/cast/roles`（`/book/readaloud/cast/roles`）、`book/readaloud/cast/voices`（`/book/readaloud/cast/voices`）、`book/readaloud/cast/regex`（`/book/readaloud/cast/regex`）、`book/readaloud/cast/effects`（`/book/readaloud/cast/effects`）、`book/readaloud/cast/capsule_style`（`/book/readaloud/cast/capsule_style`，#643 新增）、`book/readaloud/cloudtts`（`/book/readaloud/cloudtts`）、`book/cache/manage`（`/book/cache/manage`）、`book/cache/maintenance`（`/book/cache/maintenance`）、`import/remote`（`/import/remote`，#647 新增）；`/pending` 是清单承载页不是 MainNavKey 路由。计数口径：逐条比对 `main.dart` routes 表 28 个命名路由键与 `MainNavKey.ets` 53 条 `ROUTE_*` 值（`main`→`/`、`book/info`→`/book`、`book/read`→`/reader` 三条按既有口径映射；`/pending` 不计），命中 27 条。`pending_page.dart` 的 7 条迁移中清单项（9 条路由）仍属未迁（`book/read/manga`、`book/read/video` 见 :28-29）；盘点基线 `b1970dd` 口径为已迁 4 / 未迁 49（53 − 4），`87bce1d` 口径为已迁 10 / 未迁 43（无 `read_record`），`ad75248` 口径为已迁 11 / 未迁 42，`6e8671d` 口径为已迁 25 / 未迁 28（未含 `book/readaloud/cast/capsule_style`、`import/remote`）。下表仍按 `b1970dd` 47 条盘点面列示（未含 manga/video 两条）。
+- 现有 bus 面（盘点基线 `b1970dd`）：**28 点** = bus 4 + app 1 + shelf 8 + settings 10 + reader 5（`entry/src/main/ets/bridge/methods/*.ets`，与 `scripts/gen-flutter-bus.mjs` 解析的注册表同一数组）；当前 registry 129 见上「交付现状」。
 - 依赖深度：**a** = 纯投影（现有 Repository/DAO 单调用投影即可）；**b** = 需组合（多 Repository/多表编排，纯读）；**c** = 需新写路径（持久化写 / 文件 / 网络流式 / webview / 长连接会话）。写类（insert/update/delete）按任务书口径一律 c。
 - 命名风格：沿用 reader 域的点分小写（`域.对象.动作`）；参数/返回只列契约字段，BusMap 信封与三态错误复用 B0 既有规范（`docs/facts/flutter-bus-b0.md`）。
 
@@ -58,7 +58,7 @@
 | 关于/崩溃 | about、about/crashReport | ui/main/routes/AboutRouteScreen.ets；ui/about/CrashReportScreen.ets（errorText 直传） | 真实屏（无/可选契约） |
 | 组件自检 | debug/widget_gallery | ui/widget/WidgetGalleryScreen.ets（鸿蒙独有自检页，MainNavKey.ets:245-248 注明正式版应移除） | 无契约需求 |
 
-剩余路由 28 条（按最新 main 口径，`origin/main` @`6e8671d`；下表为 `b1970dd` 盘点面 47 条，其中 21 条已迁：`settings/read`、`settings/theme`、`settings/other`、`read_record`、`replace/rules`、`replace/edit`、`txt/toc/rule`、`txt/toc/rule/preview`、`dict/rule`、`highlight/tag/rule`、`rss/subscription`、`about`、`about/crashReport`、`debug/widget_gallery`、`book/readaloud/cast/roles`、`book/readaloud/cast/voices`、`book/readaloud/cast/regex`、`book/readaloud/cast/effects`、`book/readaloud/cloudtts`、`book/cache/manage`、`book/cache/maintenance`；另 2 条 `book/read/manga`、`book/read/video` 未迁未列；表外 6 条中 4 条已迁：`main`、`settings`、`book/info`、`book/read`）、归并 17 个功能域。以下逐域列契约方法需求。
+剩余路由 26 条（按最新 main 口径，`origin/main` @`e8bb75b`；下表为 `b1970dd` 盘点面 47 条，其中 23 条已迁：`settings/read`、`settings/theme`、`settings/other`、`read_record`、`replace/rules`、`replace/edit`、`txt/toc/rule`、`txt/toc/rule/preview`、`dict/rule`、`highlight/tag/rule`、`rss/subscription`、`about`、`about/crashReport`、`debug/widget_gallery`、`book/readaloud/cast/roles`、`book/readaloud/cast/voices`、`book/readaloud/cast/regex`、`book/readaloud/cast/effects`、`book/readaloud/cast/capsule_style`、`book/readaloud/cloudtts`、`book/cache/manage`、`book/cache/maintenance`、`import/remote`；另 2 条 `book/read/manga`、`book/read/video` 未迁未列；表外 6 条中 4 条已迁：`main`、`settings`、`book/info`、`book/read`）、归并 17 个功能域。以下逐域列契约方法需求。
 
 ### 书源管理/编辑/调试
 
@@ -70,7 +70,7 @@
 | `source.delete` | sourceUrl:string | object(removed) | c | BookSourceEditModel.ets:160（repo.delete） |
 | `source.import` | text:string（书源 JSON） | object(added,updated) | c | ui/debug/DebugInterfaceScreen.ets:23（service/BookSourceImport） |
 | `source.login` | sourceUrl:string | object(ok,cookies?) | c（预留） | MainNavGraph.ets:743-744（上游 SourceLoginActivity；本端 UnimplementedRouteScreen 占位，需 webview/网络会话） |
-| `debug.book.start` | sourceUrl:string, key:string, type:string(absUrl/::/++/--) | object(sessionId) | c | BookSourceDebugScreen.ets:14-17/:86（Debug.startDebugBook 前缀分派）；model/Debug.ets:129 |
+| `debug.book.start` | sourceUrl:string, key:string, type?:string(absUrl/::/++/--，缺省=搜索) | object(sessionId)（RPC 快返；事件走 `debug.event`，初始快照补发，Error/Completed/stop 补终帧） | c | BookSourceDebugScreen.ets:14-17/:86/:117-126（Debug.startDebugBook 前缀分派 + session.subscribe + 初始事件快照）；model/Debug.ets:129 |
 | `debug.book.stop` | sessionId:string | object(stopped) | b | BookSourceDebugScreen.ets:17（session.cancel = Debug.cancelSession） |
 | `debug.book.reset` | 无 | object(cleared) | b | BookSourceDebugScreen.ets:18（清条目 + Debug.reset） |
 
@@ -97,9 +97,9 @@
 | `search.history.delete` | word:string | SearchKeyword[] | c | GlobalSearchScreen.ets:295（deleteHistory） |
 | `search.scope.groups` | 无 | BookGroup[]（含勾选态） | a | ui/book/search/BookSearchModel.ets:217（searchRepository.enabledGroups） |
 | `search.scope.sources` | 无 | BookSourcePart[] | a | BookSearchModel.ets:221-224（enabledSources + getBookSource） |
-| `search.book.run` | keyword:string, page?:int, scope?:string[] | 流式：逐源 SearchBook[] | c | BookSearchModel.ets:475（SourceScheduler.search 逐源流式，:15 注明每源完成即 publish） |
+| `search.book.run` | keyword:string, page?:int, scope?:string[]（源 URL 或分组名） | RPC 快返 `{runId}`；事件 `search.progress` 逐源一条（payload {runId,keyword,page,sourceUrl,sourceName,processedSources,totalSources,done,error,books}）+ 整 run 终帧（帧级 done=true） | c | BookSearchModel.ets:15/:432-488（SourceScheduler.search 逐源流式，每源完成即 publish）；SearchBooksUseCase.kt:1-398 |
 | `search.book.addShelf` | book:object（SearchBook 投影） | object(bookUrl) | c | BookSearchModel.ets:602/:628（books.getBook 查重 → books.insert 全实体；与 shelf.addBook 三字段语义不同，需整实体写） |
-| `searchContent.run` | bookUrl:string, keyword:string | 流式：[{index,title,positions}] | c | ui/book/searchContent/SearchContentScreen.ets:44（service/BookSearchService） |
+| `searchContent.run` | bookUrl:string, keyword:string | 单次 RPC 返回最终数组：[{chapterIndex,chapterTitle,resultText,queryIndexInChapter}]（非流式；现有管线静态单飞；批 4a 口径） | c | ui/book/searchContent/SearchContentScreen.ets:44/:116-135（service/BookSearchService，字段按 SearchHit） |
 | `searchContent.history.list` | bookUrl:string? | SearchContentHistory[] | a | SearchContentScreen.ets:104-105/:150 |
 | `searchContent.history.save` | bookUrl:string, keyword:string | SearchContentHistory | c | SearchContentScreen.ets:154（insert） |
 | `searchContent.history.delete` | id?:number, bookUrl?:string, all?:boolean | object(removed) | c | SearchContentScreen.ets:187/:198-200（delete/deleteByBook/deleteAll） |
@@ -109,7 +109,7 @@
 | 方法 | 参数 | 返回 | 深度 | 依据（origin/main 文件:行） |
 |---|---|---|---|---|
 | `explore.kinds` | bookSourceUrl:string | ExploreKind[] | a | ui/main/explore/ExploreSourcePage.ets:208（ExploreRepositoryImpl.getSourceExploreKinds） |
-| `explore.books` | bookSourceUrl:string, kindUrl:string, page?:int | 流式：SearchBook[]（命中写 searchBooks 缓存） | c | ExploreSourcePage.ets:18-21/:193-196（WebBook.exploreBookSuspend → searchBookDao.insert 唯一写） |
+| `explore.books` | bookSourceUrl:string, kindUrl:string, page?:int | 单次 RPC 按 page 分页返回 SearchBook[]（非流式；命中写 searchBooks 缓存；批 4a 口径） | c | ExploreSourcePage.ets:18-21/:193-196/:238（ExploreBooksUseCase → WebBook.exploreBookSuspend → searchBookDao.insert 唯一写） |
 
 ### AI 聊天
 
@@ -243,11 +243,13 @@
 
 ## 事件 topic 需求（ArkTS → Dart，EventChannel `legado/bus/events`）
 
+帧形状（批 4a 扩展，向后兼容）：`{topic, seq, payload, done:boolean, error:string|null}`；bridge 原生 topic（`reader.progress` / `debug.event` / `search.progress`）恒带 done/error（缺省 false/null），旧 AppEventBus 帧可缺两字段，Dart `BusEvent` 默认 done=false/error=null。整 run 结束发帧级 done=true，失败时 error 填可读串（不替代 RPC err 信封）；多 run 用 payload.runId / sessionId 区分。
+
 | topic | 触发 | payload 字段 | 深度 | 依据 |
 |---|---|---|---|---|
 | `reader.progress` | 已有（reader.progress.up 落库后） | bookUrl/chapterIndex/chapterPos/…/source | 已有 | bridge/methods/ReaderMethods.ets（READER_PROGRESS_TOPIC） |
-| `debug.event` | debug.book.start 会话期间逐事件下行 | sessionId/kind(DebugEventKind)/payload | c | model/Debug.ets:34-56（DebugEventKind/DebugEvent）；BookSourceDebugScreen.ets:14-17 |
-| `search.progress` | search.book.run 逐源完成即推 | keyword/sourceUrl/done/books | c | ui/book/search/BookSearchModel.ets:15/:475（per-source Promise 每源 publish 一次） |
+| `debug.event` | debug.book.start 会话期间逐事件下行（批 4a 已落） | {sessionId, kind(DebugEventKind), payload:{message,timestamp,elapsedMillis}}；帧级 done/error 终帧（Error/Completed；stop 或被新 start 替换时桥补 Completed 终帧） | c | model/Debug.ets:34-68（DebugEventKind/DebugEvent）；BookSourceDebugScreen.ets:14-17/:117-126 |
+| `search.progress` | search.book.run 逐源完成即推 + 整 run 终帧（批 4a 已落） | 逐源：{runId,keyword,page,sourceUrl,sourceName,processedSources,totalSources,done:true,error,books}；终帧：{runId,keyword,page,totalSources,processedSources,succeededSources,failedSources,error} + 帧级 done=true | c | ui/book/search/BookSearchModel.ets:15/:432-488（per-source Promise 每源 publish 一次）；bridge/methods/SearchMethods.ets |
 | `ai.stream` | ai.chat.send 生成增量 | conversationId/messageId/delta | c | ui/ai/AiChatRouteScreen.ets:46（AiGenerationPort 生成链） |
 | `readaloud.state` | 播放状态/段落推进 | status/paragraph/chapterIndex | c | ui/book/readaloud/ReadAloudRouteScreen.ets:79-81/:336-355（Intent→状态机） |
 | `audio.state` | 听书播放状态/进度 | status/position/duration | c | ui/book/audio/AudioPlayScreen.ets:40-42（AudioPlayViewModel） |
@@ -275,7 +277,7 @@
 
 - 需求方法总数：**116 条**（不含事件 topic 6 条新增/预留、不含复用行）。
 - 依赖深度分布：**a = 37 条；b = 11 条；c = 68 条**。c 占多数的构成：全部持久化写（规则/配置/会话管理 CRUD）+ 流式网络（search/debug/explore/generation/下载）+ 文件与播放长会话；与任务书口径一致（写类一律 c）。
-- 交付进度（截至 `origin/main` @`6e8671d`，2027-01-02）：已交付 **96 条** = a 类 37 + b 类 11 + c 类 48（批 3a 22 + 批 3b 17 + 批 3c 9）；剩余 **c 类 20 条**（116 − 37 − 11 − 48 = 20）。本表深度列为 `b1970dd` 盘点原注（a = 37 / b = 11 / c = 68，含 `c（预留）` 4 条），交付分类按契约批次口径（PR #578/#584/#589/#602/#617/#625/#636）列示，不改表内深度列。
+- 交付进度（截至 `origin/main` @`e8bb75b`，2027-01-02）：已交付 **100 条** = a 类 37 + b 类 11 + c 类 52（c 52 = 批 3a 22 + 批 3b 17 + 批 3c 9 + 批 4a 4）；剩余 **c 类 16 条**（116 − 37 − 11 − 52 = 16）。本表深度列为 `b1970dd` 盘点原注（a = 37 / b = 11 / c = 68，含 `c（预留）` 4 条），交付分类按契约批次口径（PR #578/#584/#589/#602/#617/#625/#636/#571）列示，不改表内深度列。
 - 复用判定：上表 **13 行复用映射**全部落在现有 28 点内，零新点；新增需求集中在「写路径 + 流式 + 域对象 CRUD」。
 
 ## 未验证项 / 口径备注

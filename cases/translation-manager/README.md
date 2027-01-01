@@ -1,159 +1,101 @@
-# case: translation-manager（S 档切片：章节翻译任务管理）
+# translation-manager —— model 批 M-4：章节翻译任务管理（2 文件）
 
-> **证据边界**：golden 由 **10 个最小替身**驱动 —— `kotlinx.coroutines`（`Dispatchers` + `withContext` 直通）、
-> `kotlinx.coroutines.flow`（`StateFlow`/`MutableStateFlow`/`update`）、`org.koin.core.component`
-> （`KoinComponent` + 按类型全名注册的 `inject()`）、`androidx.annotation.Keep`、`Book`/`BookChapter`、
-> `TranslationSettings`、`TranslationSettingsGateway`、`BookHelp`、`Coroutine`（排队 + `drain()` 同步执行）、
-> `TranslateChapterUseCase`（行为由 script 注入）。
-> 它证明的是「TS 转写与**该替身语义**逐项一致」，**不等于**与原 Android 实现（真实协程调度、
-> StateFlow 并发/背压、Koin 容器与作用域、真实 UseCase 的分块/重试/缓存策略）等价。
+来源：任务卡 #651（承接 #632 侦察 §2.6 / §4 M-4）；上游 pin `2e2c63c3a7d2786719919fd0b11a197af9cf29bd`；
+上游前缀 `app/src/main/java/io/legado/app/model/translation/`，产品前缀 `entry/src/main/ets/model/translation/`。
+本 case 接续既有同名切片（原 2 文件 / 14 场景 / 36 项）：就地刷新为「pin 真身 golden + 产品 .ets 重放」，不另立第二份；
+旧 `src/store.ts`、`src/replay.ts`、`src/store-only/store.ts` 与根 `prepare.mjs` 已在本批删除。
+
+## 证据边界
+
+- golden 由 pin commit 的 4 个上游 Kotlin 文件真身经 kotlinc 编译执行产出：`TranslationManager.kt`(202)、
+  `TranslationChapterState.kt`(35)，以及闭包依赖 `TranslationCacheGateway.kt`(70)、`TranslationCache.kt`(29)。
+- 边界替身共 10 个文件（`manual-extractions.json` 内联 content 注入，闭包目录保持干净）：`kotlinx.coroutines`、
+  `kotlinx.coroutines.flow`、`org.koin.core.component`、`androidx.annotation.Keep`、`Book`+`BookChapter`、
+  `TranslationSettings`、`TranslationSettingsGateway`、`BookHelp`、`Coroutine`、`TranslateChapterUseCase`。
+- 重放跑的是产品 `.ets` 复制出的 `.ts`（`src/prepare.mjs` 落在 `.tmp/tree`，Node `--experimental-strip-types`），
+  证明的是产品实现与本案替身语义逐项一致；**不等于**原 Android 实现的运行时等价，也**不是** ArkTS 运行时验证。
+- `TranslationChapterTaskFlow` 只承载 `value` / `update` / `subscribe`；真实 StateFlow 的相等去重、收集挂起与并发写未建模。
+- `synchronized` / `@Synchronized` 在 ArkTS 单线程模型下省略；并发互斥面不属本 case 证据。
+- 失败文案：上游 `error.message ?: "Translation failed"`；本端 `Error.message` 恒为 string，空串（等价上游 null message）回落默认文案。
 
 ## 范围
 
 | 项 | 值 |
 |---|---|
-| 入口 | `app/src/main/java/io/legado/app/model/translation/TranslationManager.kt`（202 行） |
-| 闭包 | `minimal`：抽 14 文件 → **3b 删 4 个 `tools/` 路径后 10 文件**（include 4 / 336 行；coupled 边界 6 / 2681 行） |
-| 闭包内文件 | `TranslationManager.kt`(202)、`TranslationChapterState.kt`(35)、`TranslationCacheGateway.kt`(70)、`TranslationCache.kt`(29) |
-| 边界（不进闭包） | `Book.kt`(515)、`BookChapter.kt`(179)、`BookHelp.kt`(1147)、`TranslateChapterUseCase.kt`(576)、`Coroutine.kt`(254)、`TranslationSettingsGateway.kt`(10) |
-| 边界 stub | **10 个**（`stubs/`，只经 `--manual-extractions` 内联 content 落到 `.src-manual`） |
-| 场景 | 14 个 / 36 项（无缓存、有缓存、原文缺失、缓存挡住启动、正常启动、重复启动去重、onProgress 透传、onThinkingChanged 双态、失败带 message、失败空 message 回落、删缓存、清单章状态、清全部、targetLanguage 透传） |
-| 转写产物 | `src/store.ts`（`TranslationManagerStore`） |
-| 期望数字 | fidelity **100%（36/36 项、14/14 场景）**；adapt 残留 **0**；diff needsReview **0** |
+| 上游 | `model/translation/TranslationManager.kt`(202) + `model/translation/TranslationChapterState.kt`(35) |
+| 闭包 | `minimal` 路径等价：4 文件（上述 2 个 include + 2 个 gateway/entity 依赖），全部从 pin commit 的 git blob 就位 |
+| 边界 stub | 10 个（`stubs/*.kt` 为文档镜像，内联 content 为真源） |
+| 场景 | **14 个场景 / 36 项**，全部确定性 |
+| 转写产物 | `TranslationManager.ets`(326 行) + `TranslationChapterState.ets`(73 行) |
+| 期望数字 | fidelity **100%（36/36 项、14/14 场景）**；case 三 stage PASS |
 
-### 3b：`extract-closure` 抽出的 4 个 `tools/` 路径
+## 上游 → 产品对照（2 文件 / 237 行）
 
-首次抽取报 `totals={files:14, include:8, coupled:6}`，其中 4 个 include 是**别的 case 的 stub 文件**
-（索引把 `kotlinx.coroutines.*` 解析到了 `tools/arkts-port/cases/*/stubs/*.kt`）：
+| 上游文件 | 行 | 产品 `.ets` | 形态映射 |
+|---|---|---|---|
+| `TranslationChapterState.kt` | 35 | `TranslationChapterState.ets` | data class → readonly 字段类 + `copy(patch)`（TextChunk 同口径）；enum 成员名即值 |
+| `TranslationManager.kt` | 202 | `TranslationManager.ets` | `object : KoinComponent` → 静态类 + `install(deps)`；`MutableStateFlow` → `TranslationChapterTaskFlow`；`File` → 路径字符串 + `@kit.CoreFileKit`；`Result.onSuccess/onFailure` → try/catch |
 
-```
-tools/arkts-port/cases/ai-task-manager/stubs/kotlinx_coroutines.kt        (64)
-tools/arkts-port/cases/ai-task-manager/stubs/kotlinx_coroutines_flow.kt   (24)
-tools/arkts-port/cases/coroutine/stubs/kotlinx_coroutines.kt             (295)
-tools/arkts-port/cases/reader-session/stubs/kotlinx_coroutines_flow.kt    (47)
-```
+## 平台替身四档登记（第四档：平台替身）
 
-按循环表 3b 全部删除后，闭包 = **10 文件**（与派工的 `closureFiles=10` 一致），未超 20 上限。
-`.extract-closure-manifest.json` 仍记录删除前的 8 条（工具产物，未手改）；真实闭包以目录内容为准。
+| 上游依赖 | 本端形态 | 可证范围 | 失效范围 |
+|---|---|---|---|
+| Koin `by inject()` | `TranslationManager.install(deps)`（组合根注入） | 依赖字段名与调用序列 | Koin 容器作用域、懒加载时机、多实例替换 |
+| `MutableStateFlow<TranslationChapterState>` | `TranslationChapterTaskFlow`（当前值 + `subscribe`） | `value` 读取、`update` 后立即可见、订阅回调 | 相等值去重、collector 挂起、背压、并发写 |
+| `Coroutine.async { }` + `withContext(Dispatchers.IO)` | `TranslationTaskRunner.launch(task)` + async/Promise | 任务入队顺序由注入 runner 决定，`onError` 不用于本类 | 真实协程调度、取消传播、线程切换 |
+| `File.exists()/readText()` | `getCacheFile` 返回路径字符串 + `@kit.CoreFileKit` `accessSync`/`readTextSync` | 存在性与文本读取结果（重放用 fake fs 注入） | 真实文件系统权限、编码、IO 异常细节 |
+| `BookHelp.getContent(book, chapter)` | `BookContentReader.getContent` 端口 | 原文缺失返回 null 的分支 | 真实 `BookHelp.ets` 尚无 `getContent`（缓存/本地书解析未接线） |
+| `@Synchronized` / `synchronized(lock)` | 省略（单线程） | 顺序调用下的注册/去重/清理 | 多线程竞态与互斥 |
+
+### 前置缺口登记（未在本批收口）
+
+`domain/usecase/TranslateChapterUseCase.ets:88` 的内联 `TranslationCacheGateway` 只有 7 个方法，缺 `getCacheFile` 与
+`deleteTranslation`；实现类 `data/repository/TranslationCacheRepositoryImpl.ets:38` 已有 `getCacheFile`，并在 70 行已有
+`deleteTranslation`。本批写域不含 `domain/**`，故未改该接口；`TranslationManager.ets` 在模型侧声明窄端口
+`TranslationCacheFileGateway`（`getCacheFile` / `deleteTranslation`），待 domain 车道补齐 canonical gateway 后替换 import。
+
+## 场景表（14 场景 / 36 项）
+
+| # | 场景 | 项 | 断言 |
+|---|---|---|---|
+| 01 | `s1_no_cache` | 2 | 无缓存：`hasTranslatedCache=false`、`getCachedTranslation=null` |
+| 02 | `s2_has_cache` | 2 | 有缓存：存在且读出正文 |
+| 03 | `s3_no_content` | 3 | 原文缺失：返回 null、无注册、不排任务 |
+| 04 | `s4_cache_blocks_start` | 1 | 缓存存在时即使原文存在也不启动 |
+| 05 | `s5_start_ok` | 4 | 启动返回 Translating flow、可查到、排 1 个任务、onTranslateStarted 未在 drain 前触发 |
+| 06 | `s6_dedup` | 1 | 重复启动返回同一 flow 实例、不再排队 |
+| 07 | `s7_progress` | 5 | onProgress 回调期间 chunk/mixed 已更新；drain 后 Translated、key 移除 |
+| 08 | `s8_thinking` | 3 | onThinkingChanged true→Thinking、false→Translating，终态 Translated |
+| 09 | `s9_failure` | 2 | 失败：Failed + 异常 message，key 移除 |
+| 10 | `s10_empty_message` | 1 | 空 message 回落 `Translation failed` |
+| 11 | `s11_delete_cache` | 2 | `deleteTranslationCache` 删缓存 + 清状态 |
+| 12 | `s12_clear_state` | 4 | 清状态后任务启动即 return，flow 状态不变 |
+| 13 | `s13_clear_all` | 3 | 两条在途任务一起清；drain 后累计 asyncCalls |
+| 14 | `s14_target_language` | 3 | targetLanguage 每次现取：en 命中、zh 不命中 |
 
 ## 复现
 
 ```bash
-cd /mnt/d/Project/legado-with-MD3/harmony
-
-"$APK2HAP_BIN" case --case "cases/translation-manager" --refs .tmp-work/refs --timeout 180000 --json
-# 期望 pass=true counts={pass:5,warn:0,fail:0,skip:0}
+apk2hap case --case cases/translation-manager --refs .tmp-work/refs --json
+node cases/translation-manager/src/prepare.mjs --refs .tmp-work/refs
+apk2hap gen-golden --lang jvm --src .tmp-work/refs/translation-manager/closure --main .tmp-work/refs/translation-manager/closure/Main.kt --manual-extractions cases/translation-manager/manual-extractions.json --out out/case/translation-manager/golden --json
+node --experimental-strip-types cases/translation-manager/src/scenarios.ts
 ```
-
-复现环境与 CLI 说明见 `docs/facts/case-readme-standard.md` §1。
-
-单步（在 `<repo>/harmony` 下执行）：
-
-```bash
-cd /mnt/d/Project/legado-with-MD3/harmony
-
-"$APK2HAP_BIN" extract-closure --root /mnt/d/Project/legado-with-MD3 \
-  --entry app/src/main/java/io/legado/app/model/translation/TranslationManager.kt \
-  --out .tmp-work/refs/b2/translation-manager/closure-min \
-  --report .tmp-work/refs/b2/translation-manager/closure.json --minimal-closure --json
-# 3b：删掉 closure-min/tools
-node cases/translation-manager/prepare.mjs --refs .tmp-work/refs
-"$APK2HAP_BIN" gen-golden --lang jvm --src .tmp-work/refs/b2/translation-manager/closure-min \
-  --main .tmp-work/refs/b2/translation-manager/closure-min/Main.kt \
-  --manual-extractions cases/translation-manager/manual-extractions.json \
-  --out .tmp-work/refs/b2/translation-manager/golden --json
-node --experimental-strip-types cases/translation-manager/src/replay.ts > .tmp-work/refs/b2/translation-manager/actual.json
-"$APK2HAP_BIN" verify-fidelity --golden cases/translation-manager/golden.json \
-  --actual .tmp-work/refs/b2/translation-manager/actual.json --json
-"$APK2HAP_BIN" adapt-arkts --src cases/translation-manager/src/store-only \
-  --out .tmp-work/refs/b2/translation-manager/ets --ets \
-  --report .tmp-work/refs/b2/translation-manager/adapt-report.json --fail-on-residual
-"$APK2HAP_BIN" diff-gate --before cases/translation-manager/src/store-only \
-  --after .tmp-work/refs/b2/translation-manager/ets --json
-```
-
-## ROI 实测（切片级判据）
-
-| 量 | 实测 | 来源 |
-|---|---|---|
-| `autoLines` | **21** | `transcribe-pack --json` → `summary.autoLines` |
-| `agentLines` | 277 | 同上 |
-| `blockedLines` | 0 | 同上 |
-| `manualPointCount` | **6** | 同上 `summary.manualPoints`（5 个 agent-slot + 1 个 input） |
-| `harnessLines` | **313** | `wc -l harness/Main.kt` |
-| `stubCount` | **10** | `manual-extractions.json` 的 `stubs` 条目数（10 个 stub 文件 / 164 行） |
-| `closureFiles` | **10** | 3b 后实际目录文件数（coupled 6 个只登记不落盘） |
-| `blockedFiles` | 0 | `summary.blockedFiles` |
-
-```
-setupCost = harnessLines + 20 × stubCount + 15 × manualPointCount
-          = 313 + 20×10 + 15×6 = 313 + 200 + 90 = 603
-autoLines (21) ≥ setupCost (603) ?  →  不成立
-closureFiles (10) ≤ 20           ?  →  成立
-```
-
-**结论：本切片不通过切片级 ROI（21 ≪ 603），按 decision-rules 应转人写移植。**
-这也是第 4 条同类实测反例（rate-limiter 0/327、progress-manager 17/324、cache-download 27/253、
-translation-manager 21/603）：闭包越大、边界越多，`20 × stubCount` 涨得比 `autoLines` 快。
-本次仍按派工把管道跑通，产出的是 **harness / golden / fidelity 基线证据**，不是自动转写收益的证据。
-系数 20 / 15 仍未校准（decision-rules §5），本条沿用「系数未校准」标注。
 
 ## 固定产物（sha256）
 
 | 文件 | sha256 |
 |---|---|
 | `golden.json` | `7749dbf6d76e41b16a84c65ac2e837aeead9e5526a7527acfad3d89b3cb1294f` |
-| `actual.json` | `7749dbf6d76e41b16a84c65ac2e837aeead9e5526a7527acfad3d89b3cb1294f` |
 | `harness/Main.kt` | `5bb3a38464991b0bfca4fdd952499d1e381b74dc83e66966429fdb489506e750` |
 | `manual-extractions.json` | `56e957a355cc76d73c8932d98833bfb5f004bf34d81e0444b26fc73850c854bd` |
-| `prepare.mjs` | `cdda0ec4dc4c4acf0de2be3ff773594b96c578511cf4712b61f1bd7ec6b1549b` |
-| `case.json` | `f6712f119755d4ebe2b03d5025aed73848b8ead3ba598616b12a2216022c6c96` |
-| `src/store.ts` | `faba83528b43d51a2a6247ec7214bb024ae990108ffffcdfbad48b43e77d9002` |
-| `src/replay.ts` | `e13423e561d565e1ff92d47708189c169fb44cb579c6ee63147fdce6c2c4f2ec` |
-| `src/store-only/store.ts` | `faba83528b43d51a2a6247ec7214bb024ae990108ffffcdfbad48b43e77d9002`（= store.ts） |
+| `src/prepare.mjs` | `288189de3ea41626ae275f8e76dcefa670a61cdf5ce46a5494b6010b22220c6f` |
+| `src/scenarios.ts` | `bf40019119cf8911d29df08af5e64bcd6278ac45d8895a7a4f33c267d4b625e8` |
+| `case.json` | `ce47f677b57480a20771f09f8652b4528832b8c46ff9d141c4a7793ad2b12655` |
 
-`golden.json` 与 `actual.json` 字节相同（36 项全等）；`prepare.mjs` 校验 10 个 `stubs/*.kt` 镜像
-与 `manual-extractions.json` 内联 content 一致，防两处漂移。
+## 未验证风险
 
-## 映射清单（`arkts-query --android <符号> --json`）
-
-闭包内符号（本切片真正要转写的平台面）：
-
-| 符号 | 命中数 | 归类 | 处置 |
-|---|---|---|---|
-| `java.util.concurrent.ConcurrentHashMap` | 0 | **unmapped** | ArkTS 用 `Map<string, ...>`，手写 |
-| `kotlinx.coroutines.Dispatchers` | 0 | **unmapped** | 无对应；手写异步 |
-| `kotlinx.coroutines.withContext` | 0 | **unmapped** | 同上 |
-| `kotlinx.coroutines.flow.MutableStateFlow` | 0 | **unmapped** | 手写状态容器 |
-| `kotlinx.coroutines.flow.StateFlow` | 0 | **unmapped** | 同上 |
-| `kotlinx.coroutines.flow.update` | 0 | **unmapped** | 同上 |
-| `org.koin.core.component.KoinComponent` | 0 | **unmapped** | 无对应；手写依赖注入 |
-| `org.koin.core.component.inject` | 0 | **unmapped** | 同上 |
-| `androidx.annotation.Keep` | 1 | **manual-only**（`none/manual-only`） | 纯标记注解，直接去掉 |
-| `java.io.File` | 2 | **mapped**（`symbol/inferred` + `method/inferred`） | `fileIo` |
-
-**风险**：本切片 10 个平台符号里只有 1 个有机械映射（`java.io.File`），8 个 unmapped、1 个
-manual-only —— ArkTS 侧几乎全靠手写，这是 ROI 不通过的直接原因。
-
-## 语义要点（TS 侧必须一致的六处）
-
-1. **key 与查表**：`bookUrl + "#" + chapterIndex`；`getChapterTaskStateFlow` 只在
-   `status ∈ {Translating, Thinking}` 时返回 flow，否则 null（`takeIf`）。
-2. **启动三道闸**：已有 active flow → 返回**同一实例**（不再排队）；缓存已存在 → null；原文缺失 → null。
-   顺序不能调换。
-3. **`onTranslateStarted` 不是同步回调**：`startTranslation` 只把它交给 UseCase，真正调用发生在
-   协程体里（s5 `started=0`，s7 `startedAfterDrain=1`）。
-4. **onThinkingChanged 只在 active 时改状态**：非 active 原样返回（s8）。
-5. **终态后按值移除**：`remove(key, taskFlow)` 等价于「映射仍指向该 flow 才删」，所以
-   `clearChapterState` 先删掉映射后，协程体开头 `get(key) ?: return` 直接返回、状态停在 Translating（s12）。
-6. **失败文案回落**：`error.message ?: "Translation failed"`（s9 得 `boom`，s10 得默认文案）。
-
-## 未验证
-
-- 真实协程调度（`Coroutine.async` 的 scope/取消/异常传播）与 `withContext(Dispatchers.IO)` 的线程切换。
-- 真实 `StateFlow` 的并发/背压/订阅语义；替身只有 `value` + `update`。
-- 真实 Koin 容器（作用域、模块覆盖、`inject()` 的解析时机）——替身按类型全名注册。
-- 真实 `TranslateChapterUseCase` 的分块、重试、缓存命中与 `PartialTranslationAssembler` 行为。
-- 真实文件系统语义（替身用 `Map` 模拟缓存文件）。
-- `.ets` 只过 `adapt-arkts` 结构适配（0 残留、diff needsReview 0），**未跑** lint-arkts /
-  reachability-probe / build-hap：本 case 不含 `--harmony-project`，产物未接入工程。
+1. 真实 StateFlow 订阅、相等去重、并发读写未建模；`TranslationChapterTaskFlow` 订阅回调只证单线程顺序。
+2. 真实文件 IO（`@kit.CoreFileKit`）未在 golden/重放路径执行；重放以 `__replay__/CoreFileKit.ts` fake fs 替代。
+3. `BookHelp.getContent` 与真实 `TranslateChapterUseCase` 的分块/重试/网络行为不在本 case 边界内（替身由 script 注入）。
+4. 产品树内暂无其它文件 import 这两个新模型（`ReadBook.kt` 与 `ReadAiDelegate`/`ReadBookViewModel` 接线未做），可达性由 Lead 全量构建复核。
