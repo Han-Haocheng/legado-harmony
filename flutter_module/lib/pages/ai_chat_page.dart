@@ -1447,7 +1447,6 @@ class _AiChatPageState extends State<AiChatPage> {
         }
         setState(() {
           _currentConversationId = conversationId;
-          _reasoningLevel = _reasoningFromStorage(created.reasoningLevel, 'AUTO');
         });
         await _refreshConversationListQuiet();
       } else {
