@@ -16,10 +16,18 @@ function sha256(text) { return createHash('sha256').update(text, 'utf8').digest(
 
 // 产品钉（字面量 sha）
 const PRODUCT_PIN_SHA = [
-  ['entry/src/main/ets/help/readaloud/cast/AiCastAssignUseCase.ets', 'ed202e6a888dbdac4d07a92941760233e9a8364458356368f53c71d796b5435b'],
+  ['entry/src/main/ets/help/readaloud/cast/AiCastAssignUseCase.ets', 'c077f17f8794817a10d379d246f1447873a7dc70d9669fc37f6c1337122729d1'],
   ['entry/src/main/ets/help/readaloud/cast/AiSceneAssignUseCase.ets', 'be4a1c06dd00ea9625a5d6342e73a794feaff2e9562bdcedde007ed9b4d079d3'],
   ['entry/src/main/ets/help/readaloud/cast/AiCastPresetStore.ets', 'eb291ba543a1ef9387f2f8c7e2166ab6b265e6a77ec74aaa7483604c5e15bbf3'],
-  ['entry/src/main/ets/data/entities/CastCharacter.ets', 'a259e65bffe1e6b7914679c10d017d14601c46a42e83eb7ec6b1932b76ebf92d'],
+  ['entry/src/main/ets/data/entities/CastCharacter.ets', '8d261fbd6f6457f3c7c6d6e0a46e766cb944ee8c3e5ee3ce0ef8d0a36f4ef09e'],
+  ['entry/src/main/ets/help/readaloud/cast/CastMemoryMirror.ets', '5ef23d7b86159e159e86b5f3076bad9792bfbec7cb31a7462ab158cf12f0fbb8'],
+  ['entry/src/main/ets/help/readaloud/cast/CastVoicePicker.ets', '803ba1b8f45e6874b3dd0ff1e6ecb32fc959f961a802d3aa1dc79e81b0f98451'],
+  ['entry/src/main/ets/help/readaloud/cast/CastProfileMirror.ets', 'd2f71de29c9279f89a4e2520404246a65b680f317a52f397eed1c335b2df7912'],
+  ['entry/src/main/ets/help/readaloud/cast/BookCastStore.ets', '60202b3836ac7058e25710f23160d419f4d2e5ede9f5fd21e13c68dd1c8321a8'],
+  ['entry/src/main/ets/help/readaloud/cast/CastAssignmentStore.ets', 'c693a68e550738a8d0b7bc4b5c8e6f50d871d0def3b14ee15d18b088c7e06f3f'],
+  ['entry/src/main/ets/help/readaloud/cast/VoicePoolStore.ets', 'de77b0a477f5df9f52eaa7bb0e15ed5ef2919b5b05fffd1b292a7477e9b69e36'],
+  ['entry/src/main/ets/help/readaloud/cast/VoicePoolTransfer.ets', '9447894818fc3a458bc1212a7a5d1d2eb5b7e109758b5838b40ced2f805098d4'],
+  ['entry/src/main/ets/help/readaloud/effect/VoiceEffectStore.ets', '9354034cf0e9ce1405db05d97328d187ac0e19ed829b7680de4f381971b4054a'],
 ];
 for (const pin of PRODUCT_PIN_SHA) {
   const from = join(REPO, pin[0]);
@@ -72,6 +80,7 @@ const COPY_SET = [
   ['entry/src/main/ets/data/entities/BookCharacterProfile.ets', 'entry/src/main/ets/data/entities/BookCharacterProfile.ts'],
   ['entry/src/main/ets/data/entities/BookVoiceBindingEntity.ets', 'entry/src/main/ets/data/entities/BookVoiceBindingEntity.ts'],
   ['entry/src/main/ets/data/entities/CastCharacter.ets', 'entry/src/main/ets/data/entities/CastCharacter.ts'],
+  ['entry/src/main/ets/data/entities/HighlightRule.ets', 'entry/src/main/ets/data/entities/HighlightRule.ts'],
   ['entry/src/main/ets/data/entities/ChapterRoleAssignment.ets', 'entry/src/main/ets/data/entities/ChapterRoleAssignment.ts'],
   ['entry/src/main/ets/data/entities/BookCastMemory.ets', 'entry/src/main/ets/data/entities/BookCastMemory.ts'],
   ['entry/src/main/ets/data/entities/VoiceEffectPreset.ets', 'entry/src/main/ets/data/entities/VoiceEffectPreset.ts'],

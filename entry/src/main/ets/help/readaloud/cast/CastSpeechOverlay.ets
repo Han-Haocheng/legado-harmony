@@ -6,11 +6,10 @@ import { CastSyntaxStore } from '../../../feature/reader/core/cast/CastSyntaxSto
 import { CastAssignmentStore } from './CastAssignmentStore';
 import { CastVoicePicker } from './CastVoicePicker';
 import { CastProfileMirror } from './CastProfileMirror';
-import { RegexCastRuleStore } from './RegexCastRuleStore';
+import { RegexCastRuleStore, RegexCastEffect } from './RegexCastRuleStore';
 import { CastCharacterDao } from '../../../data/dao/CastCharacterDao';
 import { RegexCastPart, regexCastSplit, mergeSound } from './RegexCastSplitter';
-import { ReadAloudVoice } from '../../../model/audio/ReadAloudTypes';
-import { CanonicalSpeechParagraph, SpeechPlanItem, SpeechRoleType } from '../../../model/audio/ReadAloudTypes';
+import { ReadAloudVoice, CanonicalSpeechParagraph, SpeechPlanItem, SpeechRoleType, ChapterSpeechSegment } from '../../../model/audio/ReadAloudTypes';
 import { BookVoiceBinding } from '../../../domain/model/readaloud/BookVoiceBinding';
 import { Logger } from '../../../utils/AppLog';
 
@@ -32,12 +31,17 @@ import { Logger } from '../../../utils/AppLog';
  * SpeechPlanItem/ChapterSpeechSegment 的 data class copy -> 手写 copyOf。
  */
 
+/** 上游 ReadAloudVoiceGateway.getBinding 的窄返回：绑定只取音色 id。 */
+export interface OverlayVoiceBinding {
+  voiceId: string;
+}
+
 /** 平台替身：上游 ReadAloudVoiceGateway 的朗读侧窄接口。 */
 export interface OverlayVoicePort {
   /** 启用的音色（id → ReadAloudVoice）。 */
   getEnabledVoices(): Promise<ReadAloudVoice[]>;
   /** 主体（旁白/角色）的绑定音色；无绑定 null。 */
-  getBinding(bookUrl: string, subjectType: string, subjectId: string): Promise<{ voiceId: string } | null>;
+  getBinding(bookUrl: string, subjectType: string, subjectId: string): Promise<OverlayVoiceBinding | null>;
 }
 
 /** 平台替身：上游 ReadConfig.useMultiSpeaker 开关。 */
@@ -78,6 +82,14 @@ class WorkPiece {
   span: OverlaySpan | null = null;
 }
 
+/** 上游 apply 内闭包计数器（闭包捕获重赋值 → 显式类字段）。 */
+class OverlayCounters {
+  voiced: number = 0;
+  regexVoiced: number = 0;
+  regexMuted: number = 0;
+  sample: string = '';
+}
+
 /** 上游 isBlankReadAloudUnit（ReaderReadAloudChapter.kt:182，扩展函数）：strip 后全空。 */
 export function isBlankReadAloudUnit(text: string): boolean {
   return CastMarkers.strip(text).trim() === '';
@@ -112,7 +124,7 @@ export class CastSpeechOverlay {
     paragraphs: CanonicalSpeechParagraph[], plan: SpeechPlanItem[]): Promise<SpeechPlanItem[]> {
     if (plan.length === 0) return plan;
     // 正则角色独立于多角色分配：不认引号、不查分配表，「多角色朗读」关着时也生效
-    let effects = [];
+    let effects: RegexCastEffect[] = [];
     try {
       const book = await this.bookDao.getBook(bookUrl);
       if (book !== null) { effects = await this.regexCastRuleStore.effectsFor(book); }
@@ -142,7 +154,7 @@ export class CastSpeechOverlay {
     const characters = await this.castCharacterDao.getByBook(bookUrl);
     const narrator = await this.bindingVoice(bookUrl, BookVoiceBinding.SUBJECT_NARRATOR, voices);
     const picked = new Map<string, CastCharacter>();
-    const counters = { voiced: 0, regexVoiced: 0, regexMuted: 0, sample: '' };
+    const counters = new OverlayCounters();
     const result: SpeechPlanItem[] = [];
     let carrySound = '';
     for (const item of plan) {
@@ -182,7 +194,7 @@ export class CastSpeechOverlay {
    */
   private async speechFor(item: SpeechPlanItem, part: RegexCastPart, span: OverlaySpan | null,
     multiRole: boolean, voices: Map<string, ReadAloudVoice>, narrator: ReadAloudVoice | null,
-    characters: CastCharacter[], picked: Map<string, CastCharacter>, counters: { voiced: number; regexVoiced: number; regexMuted: number; sample: string }, bookUrl: string): Promise<SpeechPlanItem> {
+    characters: CastCharacter[], picked: Map<string, CastCharacter>, counters: OverlayCounters, bookUrl: string): Promise<SpeechPlanItem> {
     const delta = part.start - item.segment.chapterPosition;
     const spoken = part.text;
     // 规则指定的音色没了：只有多角色朗读开着才退回旁白
@@ -226,9 +238,12 @@ export class CastSpeechOverlay {
         resolved = await this.voicePicker.ensureVoice(character);
         picked.set(character.id, resolved);
       }
-      let characterVoice = voices.get(resolved.voiceId);
+      let characterVoice: ReadAloudVoice | undefined = voices.get(resolved.voiceId);
       if (characterVoice === undefined) {
-        characterVoice = await this.bindingVoice(bookUrl, resolved.id, voices);
+        const bound = await this.bindingVoice(bookUrl, resolved.id, voices);
+        if (bound !== null) {
+          characterVoice = bound;
+        }
       }
       if (characterVoice === undefined) {
         Logger.warn('多角色朗读: 角色「' + resolved.name + '」的音色 ' + resolved.voiceId + ' 不在启用的音色表里，这句按旁白读');
@@ -505,9 +520,27 @@ export class CastSpeechOverlay {
   }
 
   /** ChapterSpeechSegment 深拷贝（上游 data class copy 的投影）。 */
-  static copySegment(segment: import('../../../model/audio/ReadAloudTypes').ChapterSpeechSegment): import('../../../model/audio/ReadAloudTypes').ChapterSpeechSegment {
-    const out = new (segment.constructor as new () => typeof segment)();
-    Object.assign(out, segment);
+  static copySegment(segment: ChapterSpeechSegment): ChapterSpeechSegment {
+    const out = new ChapterSpeechSegment();
+    out.id = segment.id;
+    out.analysisId = segment.analysisId;
+    out.bookUrl = segment.bookUrl;
+    out.chapterIndex = segment.chapterIndex;
+    out.paragraphIndex = segment.paragraphIndex;
+    out.start = segment.start;
+    out.end = segment.end;
+    out.chapterPosition = segment.chapterPosition;
+    out.text = segment.text;
+    out.roleType = segment.roleType;
+    out.characterId = segment.characterId;
+    out.characterName = segment.characterName;
+    out.emotion = segment.emotion;
+    out.voiceEffect = segment.voiceEffect;
+    out.confidence = segment.confidence;
+    out.source = segment.source;
+    out.userLocked = segment.userLocked;
+    out.createdAt = segment.createdAt;
+    out.updatedAt = segment.updatedAt;
     return out;
   }
 }

@@ -58,6 +58,40 @@ interface NameIndexes {
   items: Map<string, string>;
 }
 
+/** 导出 JSON 的 groups[] 行（键名与上游 @SerializedName 一致）。 */
+interface RegexCastGroupExportRow {
+  id: string;
+  name: string;
+  parentId: string;
+  order: number;
+  enabled: boolean;
+}
+
+/** 导出 JSON 的 rules[] 行（键名与上游 @SerializedName 一致）。 */
+interface RegexCastRuleExportRow {
+  name: string;
+  pattern: string;
+  useRegex: boolean;
+  poolKind: string;
+  voiceEffect: string | null;
+  groupId: string;
+  order: number;
+  enabled: boolean;
+  scope: string | null;
+  excludeScope: string | null;
+  poolName: string | null;
+  itemName: string | null;
+}
+
+/** 导出 JSON 顶层（exportJson 唯一写方）。 */
+interface RegexCastExportPayload {
+  kind: string;
+  version: number;
+  exportedAt: number;
+  groups: RegexCastGroupExportRow[];
+  rules: RegexCastRuleExportRow[];
+}
+
 export class RegexCastTransfer {
   static readonly KIND: string = 'legado-regex-cast';
   static readonly VERSION: number = 1;
@@ -84,12 +118,12 @@ export class RegexCastTransfer {
     const nameIndexes: NameIndexes = { pools: names[0], items: names[1] };
     const groups = await this.regexCastRuleDao.getGroups();
     const rules = await this.regexCastRuleDao.all();
-    const groupRows: object[] = [];
+    const groupRows: RegexCastGroupExportRow[] = [];
     for (const group of groups) {
       groupRows.push({ id: group.id, name: group.name, parentId: group.parentId,
         order: group.order, enabled: group.enabled });
     }
-    const ruleRows: object[] = [];
+    const ruleRows: RegexCastRuleExportRow[] = [];
     for (const rule of rules) {
       ruleRows.push({ name: rule.name, pattern: rule.pattern, useRegex: rule.useRegex,
         poolKind: rule.poolKind, voiceEffect: rule.voiceEffect === '' ? null : rule.voiceEffect,
@@ -98,7 +132,7 @@ export class RegexCastTransfer {
         poolName: nameIndexes.pools.get(rule.poolId) ?? null,
         itemName: nameIndexes.items.get(rule.itemId) ?? null });
     }
-    const payload = { kind: RegexCastTransfer.KIND, version: RegexCastTransfer.VERSION,
+    const payload: RegexCastExportPayload = { kind: RegexCastTransfer.KIND, version: RegexCastTransfer.VERSION,
       exportedAt: Date.now(), groups: groupRows, rules: ruleRows };
     return JSON.stringify(payload);
   }
@@ -111,7 +145,7 @@ export class RegexCastTransfer {
   async importJson(text: string): Promise<RegexCastTransferSummary> {
     const summary = new RegexCastTransferSummary();
     const root = JSON.parse(text) as Record<string, Object>;
-    if (!('rules' in root)) {
+    if (root['rules'] === undefined) {
       throw new Error('bad payload');
     }
     if (root['kind'] !== RegexCastTransfer.KIND) {
@@ -295,8 +329,11 @@ export class RegexCastTransfer {
         ids.push(voice.id);
       }
     }
-    for (const [name, ids] of voicesByName) {
-      targets.voiceIdsByName.set(name, ids.slice().sort());
+    for (const name of voicesByName.keys()) {
+      const ids = voicesByName.get(name);
+      if (ids !== undefined) {
+        targets.voiceIdsByName.set(name, ids.slice().sort());
+      }
     }
     for (const pool of await this.voicePoolDao.getAll()) {
       targets.rolePoolIds.set(pool.name, pool.id);

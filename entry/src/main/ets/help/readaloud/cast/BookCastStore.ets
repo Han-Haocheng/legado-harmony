@@ -1,4 +1,5 @@
 import { CastCharacter } from '../../../data/entities/CastCharacter';
+import { BookCastMemory } from '../../../data/entities/BookCastMemory';
 import { CastCharacterDao } from '../../../data/dao/CastCharacterDao';
 import { ChapterRoleAssignmentDao } from '../../../data/dao/ChapterRoleAssignmentDao';
 import { ChapterRoleAssignment } from '../../../data/entities/ChapterRoleAssignment';
@@ -189,8 +190,7 @@ export class BookCastStore {
         .some((row) => row.id !== characterId && row.poolLabel === pool);
       if (clash) return false;
     }
-    const base = new CastCharacter();
-    Object.assign(base, character);
+    const base = character.copy();
     base.name = trimmed;
     base.poolLabel = pool;
     base.voiceId = voiceId;
@@ -224,8 +224,7 @@ export class BookCastStore {
     if (character.bookUrl !== bookUrl) return false;
     const json = bubbleJson === null ? '' : bubbleJson.trim();
     if (json === character.bubbleRuleJson) return true;
-    const copy = new CastCharacter();
-    Object.assign(copy, character);
+    const copy = character.copy();
     copy.bubbleRuleJson = json;
     copy.updatedAt = Date.now();
     await this.castCharacterDao.update(copy);
@@ -308,8 +307,7 @@ export class BookCastStore {
     const clash = (await this.castCharacterDao.getByName(bookUrl, trimmed))
       .some((row) => row.id !== character.id && row.poolLabel === pool);
     if (clash) return false;
-    const base = new CastCharacter();
-    Object.assign(base, character);
+    const base = character.copy();
     base.name = trimmed;
     base.poolLabel = pool;
     base.updatedAt = Date.now();
@@ -334,9 +332,10 @@ export class BookCastStore {
       .filter((l: string) => l !== '' && l.split(/[｜|]/)[0].trim() !== name)
       .join('\n');
     if (kept === row.memory) return;
-    const copy = new (row.constructor as new () => typeof row)();
-    Object.assign(copy, row);
+    const copy = new BookCastMemory();
+    copy.bookUrl = row.bookUrl;
     copy.memory = kept;
+    copy.updatedAt = row.updatedAt;
     await this.bookCastMemoryDao.upsert(copy);
   }
 

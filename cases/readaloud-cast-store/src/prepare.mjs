@@ -16,15 +16,17 @@ function sha256(text) { return createHash('sha256').update(text, 'utf8').digest(
 
 // 产品钉（字面量 sha，动态计算会被 pin-drift 判 dep-unpinned）
 const PRODUCT_PIN_SHA = [
-  ['entry/src/main/ets/help/readaloud/cast/CastMemoryMirror.ets', '5b1ac447d7af1bb6ccd2682495abbdd6fae7459d4445d75879debcaa2d6823ac'],
+  ['entry/src/main/ets/help/readaloud/cast/CastMemoryMirror.ets', '5ef23d7b86159e159e86b5f3076bad9792bfbec7cb31a7462ab158cf12f0fbb8'],
   ['entry/src/main/ets/help/readaloud/cast/AiCastPresetStore.ets', 'eb291ba543a1ef9387f2f8c7e2166ab6b265e6a77ec74aaa7483604c5e15bbf3'],
-  ['entry/src/main/ets/help/readaloud/cast/CastVoicePicker.ets', '41da1b882b80053b9936cf2ed50498c2111e391301b2914b2789205c81272e0f'],
-  ['entry/src/main/ets/help/readaloud/cast/CastProfileMirror.ets', '10a353f48aa1b61b89fb46c95ddc0da04952c96cda5ba0770dce6a05614269e4'],
-  ['entry/src/main/ets/help/readaloud/effect/VoiceEffectStore.ets', 'c03ffdde192cf982061ca8c33c751eb0f331ffad6691e52f5203fe3ed73efb01'],
-  ['entry/src/main/ets/help/readaloud/cast/BookCastStore.ets', '434604cebf57b2887b95b13f78e35b499e01932f569479ef4e45b3fe19323737'],
-  ['entry/src/main/ets/help/readaloud/cast/CastAssignmentStore.ets', '1ab03684fc0ea135947fe0e6448257848a4b9465767bd8ad0fd0307e3548ee6c'],
+  ['entry/src/main/ets/help/readaloud/cast/CastVoicePicker.ets', '803ba1b8f45e6874b3dd0ff1e6ecb32fc959f961a802d3aa1dc79e81b0f98451'],
+  ['entry/src/main/ets/help/readaloud/cast/CastProfileMirror.ets', 'd2f71de29c9279f89a4e2520404246a65b680f317a52f397eed1c335b2df7912'],
+  ['entry/src/main/ets/help/readaloud/effect/VoiceEffectStore.ets', '9354034cf0e9ce1405db05d97328d187ac0e19ed829b7680de4f381971b4054a'],
+  ['entry/src/main/ets/help/readaloud/cast/BookCastStore.ets', '60202b3836ac7058e25710f23160d419f4d2e5ede9f5fd21e13c68dd1c8321a8'],
+  ['entry/src/main/ets/help/readaloud/cast/CastAssignmentStore.ets', 'c693a68e550738a8d0b7bc4b5c8e6f50d871d0def3b14ee15d18b088c7e06f3f'],
   ['entry/src/main/ets/data/dao/BookCastMemoryDao.ets', '3ac0f1d31ae04c49d15964c05c1966425886c17efd9505cb9203f4b47a9300b5'],
-  ['entry/src/main/ets/data/entities/CastCharacter.ets', 'a259e65bffe1e6b7914679c10d017d14601c46a42e83eb7ec6b1932b76ebf92d'],
+  ['entry/src/main/ets/data/entities/CastCharacter.ets', '8d261fbd6f6457f3c7c6d6e0a46e766cb944ee8c3e5ee3ce0ef8d0a36f4ef09e'],
+  ['entry/src/main/ets/help/readaloud/cast/VoicePoolStore.ets', 'de77b0a477f5df9f52eaa7bb0e15ed5ef2919b5b05fffd1b292a7477e9b69e36'],
+  ['entry/src/main/ets/help/readaloud/cast/VoicePoolTransfer.ets', '9447894818fc3a458bc1212a7a5d1d2eb5b7e109758b5838b40ced2f805098d4'],
 ];
 for (const pin of PRODUCT_PIN_SHA) {
   const from = join(REPO, pin[0]);

@@ -63,7 +63,7 @@ export class CastAvatarCache {
       this.put(uri, square);
       return square;
     } catch (error) {
-      Logger.debug('CastAvatarCache.load failed: ' + (error as Error).message);
+      Logger.warn('CastAvatarCache.load failed: ' + (error as Error).message);
       return null;
     }
   }

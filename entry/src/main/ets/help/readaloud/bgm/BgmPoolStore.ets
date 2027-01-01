@@ -3,6 +3,7 @@ import { BgmPoolGroupEntity } from '../../../data/entities/BgmPoolGroupEntity';
 import { BgmPoolMember } from '../../../data/entities/BgmPoolMember';
 import { BgmTrackEntity } from '../../../data/entities/BgmTrackEntity';
 import { BgmPoolDao } from '../../../data/dao/BgmPoolDao';
+import { SlotEntry } from '../../../data/dao/VoicePoolDao';
 import { BgmSceneDao } from '../../../data/dao/BgmSceneDao';
 import { CastPoolRow, CastGroupRow, CastPoolDetail, CastMemberRow } from '../cast/CastPoolModels';
 import { util } from '@kit.ArkTS';
@@ -65,6 +66,32 @@ const KEY_BGM_VOLUME: string = 'bgmMasterVolume';
 const MAX_NAME: number = 12;
 const MAX_GROUP_NAME: number = 12;
 export const BGM_GROUP_SEPARATOR: string = '/';
+
+/** 上游 data class copy() 的投影：BgmPoolEntity 全字段浅拷贝。 */
+function copyBgmPool(source: BgmPoolEntity): BgmPoolEntity {
+  const copy = new BgmPoolEntity();
+  copy.id = source.id;
+  copy.name = source.name;
+  copy.groupId = source.groupId;
+  copy.order = source.order;
+  copy.enabled = source.enabled;
+  copy.createdAt = source.createdAt;
+  copy.updatedAt = source.updatedAt;
+  return copy;
+}
+
+/** 上游 data class copy() 的投影：BgmPoolGroupEntity 全字段浅拷贝。 */
+function copyBgmPoolGroup(source: BgmPoolGroupEntity): BgmPoolGroupEntity {
+  const copy = new BgmPoolGroupEntity();
+  copy.id = source.id;
+  copy.name = source.name;
+  copy.parentId = source.parentId;
+  copy.order = source.order;
+  copy.enabled = source.enabled;
+  copy.createdAt = source.createdAt;
+  copy.updatedAt = source.updatedAt;
+  return copy;
+}
 
 export class BgmPoolStore {
   private readonly bgmPoolDao: BgmPoolDao;
@@ -368,8 +395,7 @@ export class BgmPoolStore {
     if (n === '' || n.length > MAX_NAME) return false;
     const other = await this.bgmPoolDao.getPoolByName(n);
     if (other !== null && other.id !== id) return false;
-    const copy = new BgmPoolEntity();
-    Object.assign(copy, pool);
+    const copy = copyBgmPool(pool);
     copy.name = n;
     copy.groupId = groupId;
     copy.order = pool.groupId === groupId ? pool.order : await this.nextPoolOrder(groupId);
@@ -397,8 +423,7 @@ export class BgmPoolStore {
   async setPoolEnabled(id: string, enabled: boolean): Promise<void> {
     const pool = await this.bgmPoolDao.getPool(id);
     if (pool === null) return;
-    const copy = new BgmPoolEntity();
-    Object.assign(copy, pool);
+    const copy = copyBgmPool(pool);
     copy.enabled = enabled;
     copy.updatedAt = Date.now();
     await this.bgmPoolDao.updatePool(copy);
@@ -432,8 +457,7 @@ export class BgmPoolStore {
     for (const other of await this.bgmPoolDao.getGroups()) {
       if (other.parentId === group.parentId && other.name === n && other.id !== groupId) return false;
     }
-    const copy = new BgmPoolGroupEntity();
-    Object.assign(copy, group);
+    const copy = copyBgmPoolGroup(group);
     copy.name = n;
     copy.updatedAt = Date.now();
     await this.bgmPoolDao.updateGroups([copy]);
@@ -454,8 +478,7 @@ export class BgmPoolStore {
     for (const p of pools) { order = Math.max(order, p.order); }
     for (const p of pools) {
       order += 1;
-      const copy = new BgmPoolEntity();
-      Object.assign(copy, p);
+      const copy = copyBgmPool(p);
       copy.groupId = parent;
       copy.order = order;
       await this.bgmPoolDao.updatePool(copy);
@@ -468,8 +491,7 @@ export class BgmPoolStore {
   async setGroupEnabled(groupId: string, enabled: boolean): Promise<void> {
     const group = await this.bgmPoolDao.getGroup(groupId);
     if (group === null) return;
-    const copy = new BgmPoolGroupEntity();
-    Object.assign(copy, group);
+    const copy = copyBgmPoolGroup(group);
     copy.enabled = enabled;
     copy.updatedAt = Date.now();
     await this.bgmPoolDao.updateGroups([copy]);
@@ -486,7 +508,7 @@ export class BgmPoolStore {
       while (cursor !== null && cursor !== '' && guard < 32) {
         guard += 1;
         if (cursor === groupId) return false;
-        const parent = await this.bgmPoolDao.getGroup(cursor);
+        const parent: BgmPoolGroupEntity | null = await this.bgmPoolDao.getGroup(cursor);
         cursor = parent === null ? null : parent.parentId;
       }
     }
