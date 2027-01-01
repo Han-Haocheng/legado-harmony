@@ -66,7 +66,7 @@ const PRODUCTS = [
   ['entry/src/main/ets/di/AppModule.ets',
    'dac446d7fa07c6a2fd2befdc488d303d59066fb88a449d645801849cf76a3c3c'],
   ['entry/src/main/ets/data/BookDaoImpl.ets',
-   'a13244c544f0ef979343804fa90af18ab5b75bdd6571984273f3acafee9c1822'],
+   'c2ad2f772c01f348460b60aa9002013e89a23fa0daed29a060659f24c34d3c11'],
 ];
 
 const STAGES = ['s1', 's2'];
