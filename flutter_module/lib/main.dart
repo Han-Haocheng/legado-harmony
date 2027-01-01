@@ -41,6 +41,7 @@ import 'pages/reader_page.dart';
 import 'pages/replace_edit_page.dart';
 import 'pages/replace_rules_page.dart';
 import 'pages/rss_subscription_page.dart';
+import 'pages/search_content_page.dart';
 import 'pages/settings_page.dart';
 import 'pages/shelf_page.dart';
 import 'pages/txt_toc_preview_page.dart';
@@ -157,6 +158,11 @@ class _LegadoFlutterAppState extends State<LegadoFlutterApp> {
         '/book/cache/manage': (BuildContext context) => const CacheManagePage(),
         '/book/cache/maintenance': (BuildContext context) =>
             const CacheMaintenancePage(),
+        // issue #527 书内搜索屏迁移（消费 searchContent.run + searchContent.history.list/save/delete，
+        // registry 129；MainNavKey.ets:96 ROUTE_SEARCH_CONTENT='book/searchContent'）。
+        // arguments = Map{bookUrl, searchWord}（MainNavKey.ets:255-259 SearchContentParam）。
+        '/book/searchContent': (BuildContext context) =>
+            const SearchContentPage(),
       },
     );
   }
