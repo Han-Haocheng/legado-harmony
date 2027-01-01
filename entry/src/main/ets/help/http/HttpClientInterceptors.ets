@@ -14,7 +14,7 @@ import { Response, ResponseBuilder } from './Response';
 import { HttpUrl } from './HttpUrl';
 import { CookieManager } from './CookieManager';
 import { cookieMemoryCache } from './MemoryCache';
-import { getSubDomain } from '../../service/source/BookSourceUtils';
+import { getSubDomain } from '../../utils/NetworkUtils';
 
 /** 上游 AppConst.UA_NAME */
 export const UA_NAME: string = 'User-Agent';

@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "id": "utils-u6-network-cache-log-thread",
+  "title": "utils 批 U6：网络/缓存/日志/线程 8 文件（NetworkUtils / ACache / LogUtils / DebugLog / AsyncFileHandler / HandlerUtils / Debounce / Throttle；上游 Kotlin 真身 golden + 产品 .ets 重放）",
+  "lang": "jvm",
+  "mode": "stages",
+  "layer": "logic",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/utils/NetworkUtils.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/utils/ACache.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/utils/LogUtils.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/utils/DebugLog.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/utils/AsyncFileHandler.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/utils/HandlerUtils.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/utils/Debounce.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/utils/Throttle.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "上游 pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd。闭包 = 8 个目标文件（prepare.mjs 从 pin commit 用 git show 读 blob，逐文件 sha256 断言：72f13f56…/34497ceb…/6fabaeb5…/0caaa19d…/fcab485d…/73fadf5c…/8b57cfd2…/2275157e…）+ harness/Main.kt；android.* / okhttp PSL / org.json / koin / splitties / io.legado.app.* 边界与 StringExtensions.isAbsUrl/isDataUrl（U4 真身 golden 已覆盖）经 manual-extractions 注入，闭包自身不预置 stub。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "产品 sha 钉 + 上游闭包（pin commit 的 git blob）+ 产品 .ets→.ts 重放树（平台边界替换为 __stubs 同形替身）",
+      "argv": [
+        "node",
+        "cases/utils-u6-network-cache-log-thread/src/prepare.mjs",
+        "--refs",
+        "${refs}"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "重放 26 场景（232 项：NetworkUtils / ACache / DebugLog / AsyncFileHandler / LogUtils / HandlerUtils / Debounce / Throttle）",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/utils-u6-network-cache-log-thread/src/scenarios.ts"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（232/232 项、26/26 场景）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/utils-u6-network-cache-log-thread/golden.json",
+        "--actual",
+        "out/case/utils-u6-network-cache-log-thread/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "fidelityPct": 100,
+          "missingScenarios": 0,
+          "sameItems": 232,
+          "totalItems": 232
+        }
+      }
+    }
+  ],
+  "expected": {
+    "scenarios": 26,
+    "items": 232,
+    "note": "判据：verdict=PASS、fidelityPct=100、missingScenarios=0、totalItems=232；26 场景 / 232 项。"
+  }
+}

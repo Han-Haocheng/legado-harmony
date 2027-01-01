@@ -3,7 +3,7 @@ import { BookChapter } from '../../data/entities/BookChapter';
 import { BookSource } from '../../data/entities/BookSource';
 import { OtherSettingsGateway } from '../gateway/OtherSettingsGateway';
 import { ReadSettingsGateway } from '../gateway/ReadSettingsGateway';
-import { getBaseUrl } from '../../service/source/BookSourceUtils';
+import { getBaseUrl } from '../../utils/NetworkUtils';
 
 /**
  * 上游 domain/usecase/AddBookUseCase.kt（80 行）的 1:1 落地：按换行拆链接批量加书。
@@ -15,7 +15,7 @@ import { getBaseUrl } from '../../service/source/BookSourceUtils';
  *  - BookSourcePart.getBookSource()（上游同步读 Room）→ AddBookSourcePartPort.getBookSource(): Promise；
  *  - Book.migrateTo(newBook, toc, defaultReplaceEnabled, chineseConverterType) → AddBookBookMigrationPort.migrateTo；
  *  - WebBook.getBookInfoAwait / getChapterListAwait → AddBookWebBookPort（同 ChangeBookSourceUseCase 窄口做法）；
- *  - NetworkUtils.getBaseUrl → service/source/BookSourceUtils.getBaseUrl（README/WebDav 已复用该实现）。
+ *  - NetworkUtils.getBaseUrl → utils/NetworkUtils.ets#getBaseUrl（唯一出口，2027-01-02 #686 收口）。
  * 形态差异：suspend→async；gateway 的 `currentSettings` 属性→方法（`await currentSettings()`）。
  */
 export interface AddBookBookRepositoryPort {

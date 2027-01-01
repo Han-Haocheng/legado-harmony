@@ -31,8 +31,8 @@
           "from './MemoryCache.ts'"
         ],
         [
-          "from '../../service/source/BookSourceUtils'",
-          "from './BookSourceUtils.ts'"
+          "from '../../utils/NetworkUtils'",
+          "from './NetworkUtils.ts'"
         ],
         [
           "from '../../utils/AppLog'",
@@ -56,9 +56,34 @@
       "replaces": []
     },
     {
-      "src": "entry/src/main/ets/service/source/BookSourceUtils.ets",
-      "out": "BookSourceUtils.ts",
+      "src": "entry/src/main/ets/utils/NetworkUtils.ets",
+      "out": "NetworkUtils.ts",
+      "replaces": [
+        ["from '@kit.NetworkKit'", "from './shims/networkkit.ts'"],
+        ["from './StringExtensions'", "from './StringExtensions.ts'"],
+        ["from './kt/KtText'", "from './KtText.ts'"],
+        ["from './AppLog'", "from './AppLog.ts'"]
+      ]
+    },
+    {
+      "src": "entry/src/main/ets/utils/StringExtensions.ets",
+      "out": "StringExtensions.ts",
+      "replaces": [
+        ["from './kt/KtText'", "from './KtText.ts'"],
+        ["from './Charsets'", "from './Charsets.ts'"]
+      ]
+    },
+    {
+      "src": "entry/src/main/ets/utils/kt/KtText.ets",
+      "out": "KtText.ts",
       "replaces": []
+    },
+    {
+      "src": "entry/src/main/ets/utils/Charsets.ets",
+      "out": "Charsets.ts",
+      "replaces": [
+        ["from '@kit.ArkTS'", "from './shims/arkts.ts'"]
+      ]
     },
     {
       "src": "entry/src/main/ets/utils/AppLog.ets",
@@ -121,6 +146,10 @@
     {
       "src": "cases/js-host-cookie-f2/shims/perf.ts",
       "out": "shims/perf.ts"
+    },
+    {
+      "src": "cases/js-host-cookie-f2/shims/networkkit.ts",
+      "out": "shims/networkkit.ts"
     },
     {
       "src": "cases/js-host-cookie-f2/scenarios.ts",

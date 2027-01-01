@@ -7,7 +7,8 @@
 import { AnalyzeByJSoup } from './AnalyzeByJSoup';
 import { AnalyzeByJSonPath } from './AnalyzeByJSonPath';
 import { AnalyzeByRegex } from './AnalyzeByRegex';
-import { getAbsoluteURL, isJsonText, splitNotBlank, unescapeHtml4 } from '../../service/source/engine/Utils';
+import { isJsonText, splitNotBlank, unescapeHtml4 } from '../../service/source/engine/Utils';
+import { getAbsoluteURL } from '../../utils/NetworkUtils';
 import { JsRuleEval } from '../../service/jsengine/JsRuleEval';
 import { SourceScopeEvaluator } from '../../service/jsengine/SourceScopeEvaluator';
 import { evalBindingsJson } from '../../service/jsengine/SourceScopeBindings';

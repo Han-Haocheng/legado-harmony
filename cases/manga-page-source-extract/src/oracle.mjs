@@ -31,6 +31,12 @@ function normPath(path) {
   return result;
 }
 
+// Java URL.toString 对空 authority 的序列化：丢了 //（如 file:///a/b + d → file:/a/b/d；
+// 证据：U6 golden c23 http:// + x → http:/x，与 Java 探针一致）。
+function authPrefix(scheme, auth) {
+  return auth.length > 0 ? scheme + '//' + auth : scheme;
+}
+
 // Java new URL(base, rel) 的 RFC 3986 §5 解析（oracle 侧独立手写，不看产品实现）。
 function rfc3986Resolve(base, rel) {
   if (rel.length === 0) return base;
@@ -48,9 +54,9 @@ function rfc3986Resolve(base, rel) {
   if (h >= 0 && h < end) end = h;
   const path = rel.substring(0, end);
   const rest = rel.substring(end);
-  if (path.startsWith('/')) return scheme + '//' + auth + normPath(path) + rest;
+  if (path.startsWith('/')) return authPrefix(scheme, auth) + normPath(path) + rest;
   const dir = basePath.substring(0, basePath.lastIndexOf('/') + 1);
-  return scheme + '//' + auth + normPath(dir + path) + rest;
+  return authPrefix(scheme, auth) + normPath(dir + path) + rest;
 }
 
 function getAbsoluteURL(base, relRaw) {
