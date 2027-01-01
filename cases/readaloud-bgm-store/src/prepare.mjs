@@ -16,10 +16,10 @@ const TREE = join(HERE, '..', '.tmp', 'tree');
 function sha256(text) { return createHash('sha256').update(text, 'utf8').digest('hex'); }
 
 const PRODUCT_PIN_SHA = [
-  ['entry/src/main/ets/help/readaloud/bgm/BgmPoolStore.ets', '40de538e5a984fb18a3d54e095122aca17d0427a14ed778ad8e899bd5da46950'],
-  ['entry/src/main/ets/help/readaloud/bgm/BgmPoolTransfer.ets', '6de82e65f84c1b05423b95949c54777bbf0873775fcc925878ab1d046409ddf5'],
-  ['entry/src/main/ets/help/readaloud/bgm/BgmSceneStore.ets', 'a985e0ca7b47d84cac85ffd5b93f47ad10bb167d57c96aa38817765200857fc6'],
-  ['entry/src/main/ets/data/entities/CastCharacter.ets', 'a259e65bffe1e6b7914679c10d017d14601c46a42e83eb7ec6b1932b76ebf92d'],
+  ['entry/src/main/ets/help/readaloud/bgm/BgmPoolStore.ets', '597ad8bc9016153e03bb72e010f5670e5a57231791c717ad3d95cdfe0fc9861f'],
+  ['entry/src/main/ets/help/readaloud/bgm/BgmPoolTransfer.ets', '05b46d3f891e6e38dd5243566a2a01a93149c9f4fdbfbc0d3978bc326f259f84'],
+  ['entry/src/main/ets/help/readaloud/bgm/BgmSceneStore.ets', 'a9818d8212f85d622830263e373cf6239d60b4e1e4e5f8c93f74da3936bd608e'],
+  ['entry/src/main/ets/data/entities/CastCharacter.ets', '8d261fbd6f6457f3c7c6d6e0a46e766cb944ee8c3e5ee3ce0ef8d0a36f4ef09e'],
 ];
 for (const pin of PRODUCT_PIN_SHA) {
   const from = join(REPO, pin[0]);

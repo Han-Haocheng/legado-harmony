@@ -8,6 +8,7 @@ import { BgmPoolDao } from '../../../data/dao/BgmPoolDao';
 import { ReadAloudVoiceDao } from '../../../data/dao/ReadAloudVoiceDao';
 import { BookDao } from '../../../data/dao/BookDao';
 import { Book } from '../../../data/entities/Book';
+import { BgmTrackEntity } from '../../../data/entities/BgmTrackEntity';
 import { CastGroupRow, CastPoolRow } from './CastPoolModels';
 import { escapeRegexLiteral } from '../../../utils/kt/KtRegex';
 import { Logger } from '../../../utils/AppLog';
@@ -45,6 +46,40 @@ export class RegexCastEffect {
  * File(path).exists() -> fs.accessSync(path)；AppLog.put -> Logger.warn/info。
  * Kotlin Regex.escape -> escapeRegexLiteral（utils/kt/KtRegex.ets，JS 正则元字符集）。
  */
+/** 上游 data class copy() 的投影：RegexCastRule 全字段浅拷贝。 */
+function copyRegexCastRule(source: RegexCastRule): RegexCastRule {
+  const copy = new RegexCastRule();
+  copy.id = source.id;
+  copy.name = source.name;
+  copy.pattern = source.pattern;
+  copy.useRegex = source.useRegex;
+  copy.poolKind = source.poolKind;
+  copy.poolId = source.poolId;
+  copy.itemId = source.itemId;
+  copy.voiceEffect = source.voiceEffect;
+  copy.groupId = source.groupId;
+  copy.enabled = source.enabled;
+  copy.order = source.order;
+  copy.scope = source.scope;
+  copy.excludeScope = source.excludeScope;
+  copy.createdAt = source.createdAt;
+  copy.updatedAt = source.updatedAt;
+  return copy;
+}
+
+/** 上游 data class copy() 的投影：RegexCastGroup 全字段浅拷贝。 */
+function copyRegexCastGroup(source: RegexCastGroup): RegexCastGroup {
+  const copy = new RegexCastGroup();
+  copy.id = source.id;
+  copy.name = source.name;
+  copy.parentId = source.parentId;
+  copy.order = source.order;
+  copy.enabled = source.enabled;
+  copy.createdAt = source.createdAt;
+  copy.updatedAt = source.updatedAt;
+  return copy;
+}
+
 export class RegexCastRuleStore {
   /** 分组显示路径的分隔符；与角色声音池 / 背景音乐池列表里的同一条口径，三处要一致。 */
   private static readonly GROUP_SEPARATOR: string = '/';
@@ -158,8 +193,7 @@ export class RegexCastRuleStore {
    * id == 0 走 insert，否则 update（updatedAt 刷新）。
    */
   async save(rule: RegexCastRule): Promise<void> {
-    const normalized = new RegexCastRule();
-    Object.assign(normalized, rule);
+    const normalized = copyRegexCastRule(rule);
     normalized.voiceEffect = rule.voiceEffect.trim().substring(0, 24);
     if (normalized.id === 0) {
       await this.regexCastRuleDao.insert(normalized);
@@ -196,8 +230,7 @@ export class RegexCastRuleStore {
       if (rule === undefined) {
         continue;
       }
-      const copy = new RegexCastRule();
-      Object.assign(copy, rule);
+      const copy = copyRegexCastRule(rule);
       copy.groupId = slot[1];
       copy.order = Number(slot[2]);
       updatedRules.push(copy);
@@ -213,8 +246,7 @@ export class RegexCastRuleStore {
       if (group === undefined) {
         continue;
       }
-      const copy = new RegexCastGroup();
-      Object.assign(copy, group);
+      const copy = copyRegexCastGroup(group);
       copy.parentId = slot[1];
       copy.order = Number(slot[2]);
       updatedGroups.push(copy);
@@ -257,8 +289,7 @@ export class RegexCastRuleStore {
     if (sibling !== null) {
       return false;
     }
-    const copy = new RegexCastGroup();
-    Object.assign(copy, group);
+    const copy = copyRegexCastGroup(group);
     copy.name = trimmed;
     copy.updatedAt = Date.now();
     await this.regexCastRuleDao.updateGroups([copy]);
@@ -282,8 +313,7 @@ export class RegexCastRuleStore {
     if (await this.isDescendant(parentId, id)) {
       return false;
     }
-    const copy = new RegexCastGroup();
-    Object.assign(copy, group);
+    const copy = copyRegexCastGroup(group);
     copy.parentId = parentId;
     copy.updatedAt = Date.now();
     await this.regexCastRuleDao.updateGroups([copy]);
@@ -313,7 +343,7 @@ export class RegexCastRuleStore {
       if (cursor === ancestorId) {
         return true;
       }
-      const group = await this.regexCastRuleDao.getGroup(cursor);
+      const group: RegexCastGroup | null = await this.regexCastRuleDao.getGroup(cursor);
       cursor = group === null ? null : group.parentId;
     }
     return false;
@@ -444,7 +474,7 @@ export class RegexCastRuleStore {
 
   /** 上游 resolveTrack(dao, rule)：启用且文件存在的候选随机取一条的 path。 */
   private async resolveTrack(rule: RegexCastRule): Promise<string | null> {
-    const candidates = [];
+    const candidates: BgmTrackEntity[] = [];
     if (rule.itemId !== '') {
       const track = await this.bgmPoolDao.getTrack(rule.itemId);
       if (track !== null) {
