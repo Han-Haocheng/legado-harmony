@@ -42,6 +42,9 @@ extension BusClientTyped on BusClient {
   /// ai.reasoning.set  params=conversationId:string, level:string  returns=AiChatConversation
   Future<Object?> aiReasoningSet({String? conversationId, String? level}) =>
       call("ai.reasoning.set", <String, Object?>{'conversationId': conversationId, 'level': level});
+  /// ai.chat.send  params=conversationId:string, content:string, reasoningLevel:string?, bookName:string?, chapterTitle:string?  returns=object(runId)
+  Future<Map<String, Object?>> aiChatSend({String? conversationId, String? content, String? reasoningLevel, String? bookName, String? chapterTitle}) =>
+      call("ai.chat.send", <String, Object?>{'conversationId': conversationId, 'content': content, 'reasoningLevel': reasoningLevel, 'bookName': bookName, 'chapterTitle': chapterTitle}).then((value) => BusClient.asMap(value));
   /// app.bootstrap.status  params=  returns=object(phase,ready,detail)
   Future<Map<String, Object?>> appBootstrapStatus() =>
       call("app.bootstrap.status", const <String, Object?>{}).then((value) => BusClient.asMap(value));
