@@ -3,8 +3,8 @@
  *
  * 单流：ArkTS 只挂一个 EventSink，所有 topic 共用；Dart 侧按 payload.topic 分流。
  * topic 复用现有 AppEventBus 的 14 类事件常量（含 sourceChanged），不新造 AppEventBus 事件名；
- * 另有 5 个 **bridge 原生 topic**：`reader.progress`（issue #537）、`debug.event` / `search.progress`（issue #571 批 4a）、
- * `readaloud.state` / `audio.state`（issue #571 批 4c）——
+ * 另有 6 个 **bridge 原生 topic**：`reader.progress`（issue #537）、`debug.event` / `search.progress`（issue #571 批 4a）、
+ * `readaloud.state` / `audio.state`（issue #571 批 4c）、`ai.stream`（issue #571 批 4d）——
  * payload 由桥自己组装（不走 AppEventBus 的 payload 联合类型），因此不需要改 utils/AppEventBus.ets。
  * 订阅走 RPC（bus.subscribe / bus.unsubscribe），退订按 topic 粒度；sink 取消时全部退订。
  *
@@ -40,6 +40,8 @@ export const SEARCH_PROGRESS_TOPIC: string = 'search.progress';
 export const READALOUD_STATE_TOPIC: string = 'readaloud.state';
 /** bridge 原生 topic：听书播放状态上行（issue #571 批 4c；payload {status,position,duration,bookUrl,chapterIndex,chapterTitle,playMode,speed,timerMinutes,isLoading,canPrevious,canNext}） */
 export const AUDIO_STATE_TOPIC: string = 'audio.state';
+/** bridge 原生 topic：AI 对话生成增量/终帧（issue #571 批 4d；增量 payload {runId,conversationId,delta}，终帧 payload {runId,conversationId,partsJson,error} 且帧 done=true） */
+export const AI_STREAM_TOPIC: string = 'ai.stream';
 
 const BUS_TOPICS: string[] = [
   APP_EVENT_SOURCE_CHANGED,
@@ -60,7 +62,8 @@ const BUS_TOPICS: string[] = [
   DEBUG_EVENT_TOPIC,
   SEARCH_PROGRESS_TOPIC,
   READALOUD_STATE_TOPIC,
-  AUDIO_STATE_TOPIC
+  AUDIO_STATE_TOPIC,
+  AI_STREAM_TOPIC
 ];
 
 /** 上游 payload 类 -> 信封 Map 的逐类投影（topic 恒在，字段名与上游 payload 同名） */
@@ -202,7 +205,7 @@ export class BusSubscriptions {
   private static isBridgeNativeTopic(topic: string): boolean {
     return topic === READER_PROGRESS_TOPIC || topic === DEBUG_EVENT_TOPIC
       || topic === SEARCH_PROGRESS_TOPIC || topic === READALOUD_STATE_TOPIC
-      || topic === AUDIO_STATE_TOPIC;
+      || topic === AUDIO_STATE_TOPIC || topic === AI_STREAM_TOPIC;
   }
 
   /**

@@ -35,7 +35,7 @@ const PINS = [
   ['entry/src/main/ets/api/controller/BookSourceController.ets', 'f456db8e1235b908a7c3ae50c327726ca5c4f0a4166754b6e2486a05f58429e5'],
   ['entry/src/main/ets/api/controller/RssSourceController.ets', '0e470248341365cb550aa0feedbf7a379f440e29759550f7ecaf9691a66bb00c'],
   ['entry/src/main/ets/lib/jsoup/Dom.ets', 'e4e0a4776a4b0b2d583fd374944bcdc4758632082c4552f62be3fc5c8c56118b'],
-  ['entry/src/main/ets/service/source/engine/Utils.ets', 'c4ecd9e22f6365c5389d3d9c1d3d9ffc572aa89043638d3331a2f44c2ed40137'],
+  ['entry/src/main/ets/service/source/engine/Utils.ets', '3a099f5b40a57b30a7fb57aab254d3e54aece456f16d9d8964e2fbec05fbe8d9'],
   ['entry/src/main/ets/utils/ReplaceRuleEngine.ets', '4a9b427bdeee9c09b83b3344cf5092ad77a073026f39a035709598d9f6deda51'],
   ['entry/src/main/ets/utils/JavaRegexCompat.ets', 'f7948506c8b6288d9aeadb28ca8facec57e9bcea270d460da141671a8b6d4cec'],
   ['entry/src/main/ets/utils/ThrowableExtensions.ets', '0839e65dd7d3b9fcbf3a5afed0f29bc325bcae93eca5eecf4674ffed8af4a1ce'],

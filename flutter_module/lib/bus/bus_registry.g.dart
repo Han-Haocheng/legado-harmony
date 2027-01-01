@@ -16,6 +16,7 @@ const List<BusMethodSpec> kBusRegistry = <BusMethodSpec>[
   BusMethodSpec('ai.message.save', 'conversationId:string, role:string, partsJson:string, parentMessageId:string?, thinkingDuration:int?', 'AiChatMessage'),
   BusMethodSpec('ai.branch.select', 'messageId:string', 'object(selected)'),
   BusMethodSpec('ai.reasoning.set', 'conversationId:string, level:string', 'AiChatConversation'),
+  BusMethodSpec('ai.chat.send', 'conversationId:string, content:string, reasoningLevel:string?, bookName:string?, chapterTitle:string?', 'object(runId)'),
   BusMethodSpec('app.bootstrap.status', '', 'object(phase,ready,detail)'),
   BusMethodSpec('app.info', '', 'object(versionName,versionCode)'),
   BusMethodSpec('bookmark.list', 'limit:int?, cursor:string?', 'object(items:Bookmark[],total,nextCursor)'),

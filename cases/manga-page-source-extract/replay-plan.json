@@ -10,8 +10,8 @@
       "out": "MangaChapterPageLoader.ts",
       "replaces": [
         [
-          "../../../service/source/engine/Utils",
-          "./Utils.ts"
+          "../../../utils/NetworkUtils",
+          "./NetworkUtils.ts"
         ],
         [
           "../../entities/Book",
@@ -28,8 +28,55 @@
       ]
     },
     {
-      "src": "entry/src/main/ets/service/source/engine/Utils.ets",
-      "out": "Utils.ts",
+      "src": "entry/src/main/ets/utils/NetworkUtils.ets",
+      "out": "NetworkUtils.ts",
+      "replaces": [
+        ["from '@kit.NetworkKit'", "from './networkkit-shim.ts'"],
+        ["from './StringExtensions'", "from './StringExtensions.ts'"],
+        ["from './kt/KtText'", "from './KtText.ts'"],
+        ["from './AppLog'", "from './AppLog.ts'"]
+      ]
+    },
+    {
+      "src": "entry/src/main/ets/utils/StringExtensions.ets",
+      "out": "StringExtensions.ts",
+      "replaces": [
+        ["from './kt/KtText'", "from './KtText.ts'"],
+        ["from './Charsets'", "from './Charsets.ts'"]
+      ]
+    },
+    {
+      "src": "entry/src/main/ets/utils/kt/KtText.ets",
+      "out": "KtText.ts",
+      "replaces": []
+    },
+    {
+      "src": "entry/src/main/ets/utils/Charsets.ets",
+      "out": "Charsets.ts",
+      "replaces": [
+        ["from '@kit.ArkTS'", "from './kit-arkts-shim.ts'"]
+      ]
+    },
+    {
+      "src": "entry/src/main/ets/utils/AppLog.ets",
+      "out": "AppLog.ts",
+      "replaces": [
+        ["from '@kit.PerformanceAnalysisKit'", "from './perf-shim.ts'"]
+      ]
+    },
+    {
+      "src": "cases/manga-page-source-extract/src/networkkit-shim.ts",
+      "out": "networkkit-shim.ts",
+      "replaces": []
+    },
+    {
+      "src": "cases/manga-page-source-extract/src/kit-arkts-shim.ts",
+      "out": "kit-arkts-shim.ts",
+      "replaces": []
+    },
+    {
+      "src": "cases/manga-page-source-extract/src/perf-shim.ts",
+      "out": "perf-shim.ts",
       "replaces": []
     },
     {

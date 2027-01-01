@@ -81,6 +81,8 @@ assertProductPins({
      '300f2597ff5ef85dc16827f4fb4b3d8a4605cd0108e49a31a6be456fe81ee92b'],
     ['entry/src/main/ets/utils/ConvertExtensions.ets',
      'e7ec1c451295b1575a5dcf24428f977609d7df54195af8467e116f59d9978417'],
+    ['entry/src/main/ets/service/source/engine/Utils.ets',
+     '3a099f5b40a57b30a7fb57aab254d3e54aece456f16d9d8964e2fbec05fbe8d9'],
     ['entry/src/main/ets/service/localBook/import/Utils.ets',
      'ff3e4a65939addedf35a3288db68ba8b9652692d837dd2b1fecc4cc8e9b9777d'],
     ['entry/src/main/ets/help/book/BookHelp.ets',

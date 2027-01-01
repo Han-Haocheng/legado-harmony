@@ -133,7 +133,7 @@ export class MapDeserializerDoubleAsIntFix {
     }
     if (Array.isArray(json)) {
       const arr: Object[] = json as Object[];
-      const list: Object[] = [];
+      const list: Array<Object | null> = [];
       for (let i = 0; i < arr.length; i++) {
         list.push(this.read(arr[i]));
       }
@@ -359,7 +359,7 @@ export class Gson {
     }
     if (Array.isArray(value)) {
       const arr: Object[] = value as Object[];
-      const kept: Object[] = [];
+      const kept: Array<Object | null> = [];
       for (let i = 0; i < arr.length; i++) {
         kept.push(arr[i] === undefined ? null : arr[i]);
       }
