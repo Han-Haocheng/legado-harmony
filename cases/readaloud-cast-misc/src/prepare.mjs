@@ -14,6 +14,7 @@ const TREE = join(HERE, '..', '.tmp', 'tree');
 function sha256(text) { return createHash('sha256').update(text, 'utf8').digest('hex'); }
 
 const PRODUCT_PIN_SHA = [
+  ['entry/src/main/ets/domain/model/AiModels.ets', '0d2f1aed494a2230ee62381ccf3a972efbb23ae27a610e9e98256c8094f8dda2'],
   ['entry/src/main/ets/help/readaloud/cast/CastSpeechOverlay.ets', 'fcaba4bd4eaae8b3e32284346dc389b5424de782396962a92a4f0dc1d54913e3'],
   ['entry/src/main/ets/help/readaloud/cast/CastRenderOptions.ets', '4314be317e402fde7b402c9ef0c513b767ddf807f3412645368857eb4526a4d1'],
   ['entry/src/main/ets/help/readaloud/cast/AiCastProgress.ets', '19358397cf479fe3eee95cfc6bc79fe8e6bb2b7b9a8dee9cd7d92f73bb0c554e'],

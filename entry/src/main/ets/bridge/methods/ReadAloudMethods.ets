@@ -63,6 +63,15 @@
  * `readaloud.voice.save` 与上游同一份孤儿守卫：HTTP 音色对应引擎不存在时 repository 跳过写库，此时回读为 null 则 fail-closed 报错。
  * `cast.role.bind` 沿 `ReadAloudViewModel.bindCastVoice` 只写 cast_characters.voiceId（不走 BookCastStore.updateCharacter 的绑定镜像，见 PR 缺口）。
  * `capsuleStyle.set` 受 doc 入参口径补充可选 `type`（缺省 role，同 `capsuleStyle.get`）；`cloudTts.save` 未给 id 时用 `util.generateRandomUUID(true)` 生成（同上游 Uuid.random().toString()）。
+ *
+ * ===== 批 4b 写路径 1 点（issue #571）=====
+ * | 方法 | 入参 | 出参 | canonical / 上游依据 |
+ * |---|---|---|---|
+ * | `multitts.import` | `filePath:string` | `object(inserted,skippedExisting,speakerCount,unsupported,unmappedVars)` | `AppModule.multiTtsVoicePackImporter.importFrom(filePath)`（`help/tts/MultiTtsVoicePackImporter.ets:101-145`；落库唯一出口 `HttpTtsRepository.importWithCatalogs`）+ `finally release(filePath)` 清 `cacheDir/multitts-*` 解包临时目录（同 `multitts.inspect` 口径）；上游 Kotlin 无对应面（MultiTTS 为鸿蒙端新增能力，`help/tts/PORTING.md`）；doc 依据 `ui/book/readaloud/multitts/MultiTtsImportScreen.ets:7/:23-24` |
+ *
+ * 批 4b 口径：`filePath` 原样作 `importFrom(root)` 的 root（zip 路径/uri 或目录 uri，同屏幕与 `multitts.inspect`）；
+ * 显式失败（缺文件/未知引擎/无源等 `MultiTtsPackError`，`code` 透传为 arktsCode）走 err 信封；无论成败 finally release 清临时目录；
+ * 返回字段即 `MultiTtsImportReport`（unsupported 行同 `multitts.inspect`：engineCode/name/type/reason）；doc 原写的 `{imported,catalogs}` 按实际报告字段校正。
  */
 import { AppModule } from '../../di/AppModule';
 import { CastCharacter } from '../../data/entities/CastCharacter';
@@ -85,7 +94,7 @@ import { ReadAloud } from '../../model/audio/ReadAloud';
 import { ReadAloudDeps } from '../../service/audio/ReadAloudDeps';
 import { BookChapter } from '../../data/entities/BookChapter';
 import { CastSyntaxStore, Config, ValidationError } from '../../feature/reader/core/cast/CastSyntaxStore';
-import { MultiTtsHttpSourceDraft, MultiTtsUnsupportedEngine } from '../../model/tts/MultiTtsModels';
+import { MultiTtsHttpSourceDraft, MultiTtsImportReport, MultiTtsUnsupportedEngine } from '../../model/tts/MultiTtsModels';
 import { MultiTtsImportInspection, MultiTtsVoicePackImporter } from '../../help/tts/MultiTtsVoicePackImporter';
 import { Logger } from '../../utils/AppLog';
 import { asBusMap, BusErrorFn, BusHandler, BusMap, BusMethodSpec, BusOkFn, arktsCodeOf, errorMessageOf,
@@ -701,7 +710,7 @@ function regexCastRuleStoreOf(): RegexCastRuleStore {
     AppModule.readAloudVoices, AppModule.book);
 }
 
-/** cast.regex.save（上游 RegexCastRuleStore.kt:112-121；本端既有 RegexCastRuleStore.save） */
+/** cast.regex.save（上游 RegexCastRuleStore.kt:112-121；本端既有 RegexCastRuleStore.save；新建 id 缺省/0 时由 insert 发号并返回新行） */
 async function runCastRegexSave(params: BusMap): Promise<BusMap> {
   const patch: BusMap | null = asBusMap(params.get('rule'));
   if (patch === null) {
@@ -710,6 +719,7 @@ async function runCastRegexSave(params: BusMap): Promise<BusMap> {
   const store: RegexCastRuleStore = regexCastRuleStoreOf();
   const id: number = intFieldOf(patch, 'id', 0);
   let base: RegexCastRule | null = null;
+  const existingIds: Set<number> = new Set<number>();
   if (id !== 0) {
     const all: RegexCastRule[] = await store.all();
     for (let i = 0; i < all.length; i++) {
@@ -720,6 +730,12 @@ async function runCastRegexSave(params: BusMap): Promise<BusMap> {
     }
     if (base === null) {
       throw new Error('正则角色规则不存在：' + id);
+    }
+  } else {
+    // 新建由 SQLite 发号，保存前先记下已有 id，保存后按新增 id 回读新行（store.save 不回传 rowid）
+    const before: RegexCastRule[] = await store.all();
+    for (let i = 0; i < before.length; i++) {
+      existingIds.add(before[i].id);
     }
   }
   const rule: RegexCastRule = base === null ? new RegexCastRule() : base;
@@ -740,9 +756,17 @@ async function runCastRegexSave(params: BusMap): Promise<BusMap> {
   rule.updatedAt = intFieldOf(patch, 'updatedAt', rule.updatedAt);
   await store.save(rule);
   const saved: RegexCastRule[] = await store.all();
-  for (let i = 0; i < saved.length; i++) {
-    if (saved[i].id === rule.id) {
-      return regexRuleRow(saved[i]);
+  if (id === 0) {
+    for (let i = 0; i < saved.length; i++) {
+      if (!existingIds.has(saved[i].id)) {
+        return regexRuleRow(saved[i]);
+      }
+    }
+  } else {
+    for (let i = 0; i < saved.length; i++) {
+      if (saved[i].id === id) {
+        return regexRuleRow(saved[i]);
+      }
     }
   }
   throw new Error('cast.regex.save 未落库');
@@ -973,6 +997,43 @@ class MultiTtsInspectHandler implements BusHandler {
   }
 }
 
+// ===== 批 4b：multitts.import（落库 + release 清理）=====
+
+async function runMultiTtsImport(params: BusMap): Promise<BusMap> {
+  const filePath: string = paramString(params, 'filePath') ?? '';
+  if (filePath === '') {
+    throw new Error('multitts.import 需要 filePath');
+  }
+  const importer: MultiTtsVoicePackImporter = AppModule.multiTtsVoicePackImporter;
+  try {
+    const report: MultiTtsImportReport = await importer.importFrom(filePath);
+    const payload: BusMap = new Map<string, Object | null>();
+    payload.set('inserted', report.inserted);
+    payload.set('skippedExisting', report.skippedExisting);
+    payload.set('speakerCount', report.speakerCount);
+    const unsupported: Array<Object> = [];
+    for (let i = 0; i < report.unsupported.length; i++) {
+      unsupported.push(multiTtsUnsupportedRow(report.unsupported[i]));
+    }
+    payload.set('unsupported', unsupported);
+    payload.set('unmappedVars', report.unmappedVars);
+    return payload;
+  } finally {
+    try {
+      await importer.release(filePath);
+    } catch (releaseError) {
+      Logger.warn('multitts.import release failed: ' + (releaseError as Error).message);
+    }
+  }
+}
+
+class MultiTtsImportHandler implements BusHandler {
+  invoke(params: BusMap, ok: BusOkFn, err: BusErrorFn): void {
+    runMultiTtsImport(params).then((payload: BusMap): void => { ok(payload); })
+      .catch((error: Object): void => { err(arktsCodeOf(error), errorMessageOf(error), null); });
+  }
+}
+
 class AudioPlaylistGetHandler implements BusHandler {
   invoke(params: BusMap, ok: BusOkFn, err: BusErrorFn): void {
     runAudioPlaylistGet(params).then((payload: BusMap): void => { ok(payload); })
@@ -1080,6 +1141,7 @@ export function readAloudMethodSpecs(): BusMethodSpec[] {
     { name: 'cloudTts.list', params: 'limit:int?, cursor:string?', returns: 'object(items:CloudTtsEngine[],total,nextCursor)', handler: new CloudTtsListHandler() },
     { name: 'cast.syntax.check', params: 'text:string', returns: 'object(errors)', handler: new CastSyntaxCheckHandler() },
     { name: 'multitts.inspect', params: 'filePath:string', returns: 'object(sources,unsupported,fatalCodes,skippedExisting,speakerCount,unmappedVars)', handler: new MultiTtsInspectHandler() },
+    { name: 'multitts.import', params: 'filePath:string', returns: 'object(inserted,skippedExisting,speakerCount,unsupported,unmappedVars)', handler: new MultiTtsImportHandler() },
     { name: 'audio.playlist.get', params: 'bookUrl:string', returns: 'object(chapters,urls)', handler: new AudioPlaylistGetHandler() },
     { name: 'readaloud.voice.save', params: 'patch:object', returns: 'ReadAloudVoice', handler: new VoiceSaveHandler() },
     { name: 'cast.role.bind', params: 'bookUrl:string, roleId:string, voiceId:string', returns: 'object(bound)', handler: new CastRoleBindHandler() },

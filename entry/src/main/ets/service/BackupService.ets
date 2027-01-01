@@ -170,16 +170,35 @@ export class BackupService {
     return result;
   }
 
-  /** 让用户选备份文件并读回文本；取消返回 null */
-  static async importFromFile(context: common.UIAbilityContext): Promise<string | null> {
+  /**
+   * 统一备份文件选择（backup.import 入口）：旧版 .json 单文件备份与 Android 端 .zip 备份同一 picker。
+   * 取消返回 null；按扩展名分派在调用方（bridge 的 backup.import 做 json/zip 分派）。
+   */
+  static async pickBackupFile(context: common.UIAbilityContext): Promise<string | null> {
     const options = new picker.DocumentSelectOptions();
     options.maxSelectNumber = 1;
-    options.fileSuffixFilters = ['备份文件 (.json)|.json'];
+    options.fileSuffixFilters = ['备份文件 (.json, .zip)|.json,.zip'];
     const uris: string[] = await new picker.DocumentViewPicker(context).select(options);
-    if (uris.length === 0) {
-      return null;
+    return uris.length === 0 ? null : uris[0];
+  }
+
+  /**
+   * 让用户选备份文件并读回文本；取消返回 null。
+   * uri 已给（既有 picker URI / 路径，如 backup.import 统一分派已选文件）时不再弹 picker，直接读该 uri。
+   */
+  static async importFromFile(context: common.UIAbilityContext, uri?: string): Promise<string | null> {
+    let target: string = uri === undefined ? '' : uri;
+    if (target.length === 0) {
+      const options = new picker.DocumentSelectOptions();
+      options.maxSelectNumber = 1;
+      options.fileSuffixFilters = ['备份文件 (.json)|.json'];
+      const uris: string[] = await new picker.DocumentViewPicker(context).select(options);
+      if (uris.length === 0) {
+        return null;
+      }
+      target = uris[0];
     }
-    const file = await fileIo.open(uris[0], fileIo.OpenMode.READ_ONLY);
+    const file = await fileIo.open(target, fileIo.OpenMode.READ_ONLY);
     try {
       const size: number = await fileIo.stat(file.fd).then((stat) => stat.size);
       if (size <= 0 || size > MAX_BACKUP_BYTES) {
@@ -202,14 +221,19 @@ export class BackupService {
    * （bookshelf / bookmark / bookMarking / bookGroup / bookSource / replaceRule /
    * replaceRule / txtTocRule / readConfig）交给 RestoreDataParser；其余类别（阅读记录等）记进
    * unsupportedFiles，不静默少文件。
+   * uri 已给（既有 picker URI / 路径，如 backup.import 统一分派已选文件）时不再弹 picker，直接解该 uri。
    */
-  static async readAndroidZip(context: common.UIAbilityContext): Promise<AndroidBackupData | null> {
-    const options = new picker.DocumentSelectOptions();
-    options.maxSelectNumber = 1;
-    options.fileSuffixFilters = ['备份文件 (.zip)|.zip'];
-    const uris: string[] = await new picker.DocumentViewPicker(context).select(options);
-    if (uris.length === 0) {
-      return null;
+  static async readAndroidZip(context: common.UIAbilityContext, uri?: string): Promise<AndroidBackupData | null> {
+    let target: string = uri === undefined ? '' : uri;
+    if (target.length === 0) {
+      const options = new picker.DocumentSelectOptions();
+      options.maxSelectNumber = 1;
+      options.fileSuffixFilters = ['备份文件 (.zip)|.zip'];
+      const uris: string[] = await new picker.DocumentViewPicker(context).select(options);
+      if (uris.length === 0) {
+        return null;
+      }
+      target = uris[0];
     }
     const dir: string = context.cacheDir + '/android_backup';
     const zipPath: string = context.cacheDir + '/android_backup.zip';
@@ -217,7 +241,7 @@ export class BackupService {
     // 解压出口（ZipUtils.unzipToDir）要求目标目录已存在，否则平台报 900002（destination path is not an existing directory）；
     // 这里先建好，保持与归并前同一行为（unzipToDir 内部的 createFolderIfNotExist 此时是空操作）。
     fileIo.mkdirSync(dir, true);
-    const src = await fileIo.open(uris[0], fileIo.OpenMode.READ_ONLY);
+    const src = await fileIo.open(target, fileIo.OpenMode.READ_ONLY);
     try {
       await fileIo.copyFile(src.fd, zipPath);
     } finally {

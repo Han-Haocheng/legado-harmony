@@ -16,13 +16,12 @@
  * 中断靠 token + isSearching 标记（平台请求本身不可中断，见 help/http 文件头）。
  */
 import { BookSource } from '../../../data/entities/BookSource';
-import { BookSourcePart } from '../../../data/entities/BookSourcePart';
 import { BookShelfKey } from '../../../domain/usecase/ResolveBookShelfStateUseCase';
 import { Book } from '../../../data/entities/Book';
-import { BookType } from '../../../constant/BookType';
 import { AppModule } from '../../../di/AppModule';
 import { Logger } from '../../../utils/AppLog';
 import { SearchBook, SourceScheduler } from '../../../service/source/schedule/SourceScheduler';
+import { BookShelfAdd, BookShelfAddResult, UNKNOWN_SOURCE_LABEL } from '../../../service/BookShelfAdd';
 import { UnsupportedRuleModeException } from '../../../model/analyzeRule/AnalyzeRule';
 import {
   AddToShelfIntent, ClearSearchResultsIntent, ConfirmClearHistoryIntent, DeleteHistoryIntent,
@@ -46,7 +45,6 @@ const MAX_ERROR_TEXT: number = 200;
 const MAX_SEARCH_PAGE: number = 10;
 /** 「全部书源」的显示文案（上游 R.string.all_source） */
 const ALL_SOURCE_LABEL: string = '全部书源';
-const UNKNOWN_SOURCE_LABEL: string = '未知书源';
 
 /** 单源搜索结果（success=false 时 message 是失败原因） */
 class SourceOutcome {
@@ -218,15 +216,8 @@ export class BookSearchModel {
       // 上游 observeEnabledSources：repository.enabledSources（BookSourcePart 投影）。
       // 搜索执行要「带规则的整源」：上游由 SearchBooksUseCase 经 BookSearchGateway 取，
       // 本端网关未移植（SearchRepository.ets 文件头 TODO），这里按 url 逐个回取——仍然是同一仓储，不直连 DAO。
-      const parts: BookSourcePart[] = await AppModule.searchRepository.enabledSources();
-      const enabled: BookSource[] = [];
-      for (const part of parts) {
-        const source: BookSource | null = await AppModule.searchRepository.getBookSource(part.bookSourceUrl);
-        if (source !== null) {
-          enabled.push(source);
-        }
-      }
-      enabled.sort((left: BookSource, right: BookSource) => left.customOrder - right.customOrder);
+      // 回取 + customOrder 排序已抽到 BookShelfAdd.enabledSources（与 search.book.addShelf 共用同一份）。
+      const enabled: BookSource[] = await BookShelfAdd.enabledSources();
       this.allEnabled = enabled;
       this.state.enabledSources = enabled;
     } catch (err) {
@@ -246,7 +237,7 @@ export class BookSearchModel {
     const list: BookSource[] = [];
     if (parsed.isSource()) {
       for (const url of parsed.sourceUrls()) {
-        const source: BookSource | null = await this.findSource(url);
+        const source: BookSource | null = await BookShelfAdd.findSource(url, this.allEnabled);
         if (source !== null) {
           list.push(source);
         }
@@ -282,19 +273,6 @@ export class BookSearchModel {
     }
     list.sort((left: BookSource, right: BookSource) => left.customOrder - right.customOrder);
     return list;
-  }
-
-  private async findSource(url: string): Promise<BookSource | null> {
-    for (const source of this.allEnabled) {
-      if (source.bookSourceUrl === url) {
-        return source;
-      }
-    }
-    try {
-      return await AppModule.searchRepository.getBookSource(url);
-    } catch (err) {
-      return null;
-    }
   }
 
   /** 把 scope 串与解析结果同步到 state（上游 syncScopeState） */
@@ -470,7 +448,7 @@ export class BookSearchModel {
     token: number): Promise<SourceOutcome> {
     const outcome = new SourceOutcome();
     outcome.sourceUrl = source.bookSourceUrl;
-    outcome.sourceName = BookSearchModel.sourceLabel(source);
+    outcome.sourceName = BookShelfAdd.sourceLabel(source);
     try {
       outcome.books = await this.scheduler.search(source, keyword, page);
     } catch (err) {
@@ -484,7 +462,7 @@ export class BookSearchModel {
     if (outcome.success()) {
       this.state.succeededSources = this.state.succeededSources + 1;
       mergeSearchResults(this.resultMap, this.bookUrlIndex, outcome.books,
-        (url: string) => BookSearchModel.sourceNameOf(url, this.allEnabled));
+        (url: string) => BookShelfAdd.sourceNameOf(url, this.allEnabled));
     } else {
       const failures: SourceFailure[] = this.state.failures.slice();
       failures.push(new SourceFailure(outcome.sourceUrl, outcome.sourceName, outcome.message));
@@ -594,39 +572,20 @@ export class BookSearchModel {
    * 字段口径与 1.0 时代 SourceSearchView.addToShelf 一致（已真机验证过）。
    */
   private async addToShelf(book: SearchBook): Promise<void> {
-    const bookUrl: string = book.bookUrl.trim();
-    if (bookUrl.length === 0) {
+    // 查重 + 整实体构造 + insert 抽到 service/BookShelfAdd.ets（唯一 canonical；search.book.addShelf 同用）
+    const result: BookShelfAddResult = await BookShelfAdd.add(book, this.allEnabled);
+    if (result.status === BookShelfAdd.STATUS_EMPTY_URL) {
       this.onEffect(new ShowMessageEffect('书籍地址为空，无法加入书架'));
       return;
     }
-    const existing: Book | null = await AppModule.books.getBook(bookUrl);
-    if (existing !== null) {
-      this.onEffect(new ShowMessageEffect('《' + existing.name + '》已在书架'));
+    if (result.status === BookShelfAdd.STATUS_EXISTS) {
+      this.onEffect(new ShowMessageEffect('《' + result.existingName + '》已在书架'));
       return;
     }
-    const source: BookSource | null = await this.findSource(book.origin);
-    const entity = new Book();
-    entity.bookUrl = bookUrl;
-    entity.tocUrl = bookUrl;
-    entity.origin = book.origin;
-    entity.originName = book.originName.length > 0
-      ? book.originName : BookSearchModel.sourceNameOf(book.origin, this.allEnabled);
-    entity.name = book.name.trim().length > 0 ? book.name.trim() : '未命名书籍';
-    entity.author = book.author.trim();
-    entity.kind = BookSearchModel.emptyToNull(book.kind);
-    entity.intro = BookSearchModel.emptyToNull(book.intro);
-    entity.listIntro = entity.intro;
-    entity.coverUrl = BookSearchModel.emptyToNull(book.coverUrl);
-    entity.wordCount = BookSearchModel.emptyToNull(book.wordCount);
-    entity.latestChapterTitle = BookSearchModel.emptyToNull(book.lastChapter);
-    entity.originOrder = source === null ? 0 : source.customOrder;
-    entity.type = BookSearchModel.bookTypeOf(source === null ? 0 : source.bookSourceType);
-    entity.canUpdate = true;
-    entity.addTime = Date.now();
-    entity.lastCheckTime = Date.now();
-    entity.group = 0;
-    await AppModule.books.insert(entity);
-    Logger.info('add online book to shelf: ' + entity.bookUrl + ' <- ' + entity.origin);
+    const entity: Book | null = result.book;
+    if (entity === null) {
+      return;
+    }
     await this.reloadBookshelf();
     this.publish();
     this.onBookAdded(entity.name);
@@ -649,25 +608,6 @@ export class BookSearchModel {
     this.onStateChanged();
   }
 
-  /** 上游 SearchBook 的 kind/intro 上限（SearchBook.init 截断） */
-  static sourceLabel(source: BookSource): string {
-    const name: string = source.bookSourceName.trim();
-    if (name.length > 0) {
-      return name;
-    }
-    const url: string = source.bookSourceUrl.trim();
-    return url.length > 0 ? url : '未命名书源';
-  }
-
-  static sourceNameOf(origin: string, sources: BookSource[]): string {
-    for (const source of sources) {
-      if (source.bookSourceUrl === origin) {
-        return BookSearchModel.sourceLabel(source);
-      }
-    }
-    return origin.length > 0 ? origin : UNKNOWN_SOURCE_LABEL;
-  }
-
   /** 上游 failureText：规则不支持的源给可读原因，其余截断展示 */
   static failureText(thrown: Object): string {
     if (thrown instanceof UnsupportedRuleModeException) {
@@ -682,27 +622,5 @@ export class BookSearchModel {
         ? message.substring(0, MAX_ERROR_TEXT) + '…' : message;
     }
     return '未知错误';
-  }
-
-  /** 上游 SourceBookType -> BookType 映射（与 1.0 时代 SourceSearchView.bookTypeOf 一致） */
-  static bookTypeOf(sourceType: number): number {
-    if (sourceType === 1) {
-      return BookType.audio;
-    }
-    if (sourceType === 2) {
-      return BookType.image;
-    }
-    if (sourceType === 3) {
-      return BookType.text | BookType.webFile;
-    }
-    if (sourceType === 4) {
-      return BookType.video;
-    }
-    return BookType.text;
-  }
-
-  static emptyToNull(text: string): string | null {
-    const trimmed: string = text.trim();
-    return trimmed.length > 0 ? trimmed : null;
   }
 }

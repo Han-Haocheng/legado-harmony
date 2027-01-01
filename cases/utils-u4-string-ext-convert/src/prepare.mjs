@@ -44,7 +44,7 @@ assertProductPins({
     ['entry/src/main/ets/utils/ConvertExtensions.ets', 'e7ec1c451295b1575a5dcf24428f977609d7df54195af8467e116f59d9978417'],
     ['entry/src/main/ets/utils/ConfigurationExtensions.ets', 'dd5581c36f1506ffee33b6e1a5ddc2bc4b71485170e873321230b43a51ae0fc3'],
     ['entry/src/main/ets/utils/TTSCacheUtils.ets', '167cbcb4ddb10b1d731adf813d082d5d042fb945e05eac5adb2302dfaced7340'],
-    ['entry/src/main/ets/utils/CoroutineExtensions.ets', '85b573e801a6919f9f40ff918ac7fa176ed0245a71378ba2f781ed5d23bf49aa'],
+    ['entry/src/main/ets/utils/CoroutineExtensions.ets', '8cc39d5b941d345e36458a9af4a00b2a82d923b0e8874b1ba2db1a2e4b111eeb'],
     ['entry/src/main/ets/utils/Charsets.ets', 'ee5aa622b47b5334dfb61e0b981701ec2e2d3816e31873ebe28e42eabbff287a'],
     ['entry/src/main/ets/utils/kt/KtText.ets', '05b469193656e4b65046a24143160b7877b553aec605ef3f220f99c7e7d815e3'],
     ['entry/src/main/ets/utils/InputStreamExtensions.ets', 'ee87a32e0f4e8ea28a42483712d0b3fb9d1c251aeefef7d817101070b401e83e'],

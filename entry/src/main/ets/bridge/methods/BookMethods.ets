@@ -16,12 +16,27 @@
  * | `remoteServer.delete` | `server:object` | `{removed}` | `data/repository/RemoteBookRepository.kt:153-155`（deleteServer → serverDao.delete）+ `data/dao/ServerDao.kt:25-26`（@Delete 按主键 id）+ `ui/book/import/remote/RemoteBookViewModel.kt:529-533` + `ServerConfigViewModel.kt:30-41`；doc 依据 `RemoteBookScreen.ets:127-149` | `AppModule.remoteBookRepository.getServer(id)` 判存在 → `deleteServer(server)`（`data/repository/RemoteBookRepository.ets:37-49`）；`server` 至少含 id，返回 `removed` 0/1（按删除前行是否存在） |
  *
  * 批 3c 口径：`server` 非 Map 由 handler 走 `BUS_BAD_REQUEST`；字段类型错/缺 name 走 `ARKTS_ERROR` err 信封（fail-closed，不静默补脏数据）。
+ *
+ * ===== 批 4b 文件导入/导出 2 点（issue #571；上游 pin `UPSTREAM.lock` = `2e2c63c`）=====
+ * | 方法 | 入参 | 出参 | canonical / 上游依据（文件:行） |
+ * |---|---|---|---|
+ * | `book.importLocal` | `uris?:string[]`（既有 picker URI / 路径；省略或空 → ImportService 既有 picker 入口 `importLocalBooks`） | `Book[]`（9 字段行投影，同 `shelf.listBooks`） | `AppModule.importer.importGivenFiles(uris)` / `importLocalBooks()`（`service/ImportService.ets:114-134`；同 `ui/book/import/ImportBookScreen.ets:236-238`；doc 依据同处）；底层为 `service/localBook/import/**`（上游 `LocalBook.kt`，pin 2e2c63c） |
+ * | `book.export` | `bookUrl:string, format:string(txt/epub), uri?:string`（缺省 → DocumentSave 保存框） | `object(cancelled,uri,fileName,format,bytes)` | `AppModule.bookExportService.planExport` + `assembleTxt/assembleEpub`（`service/bookexport/BookExportService.ets`；同 `ui/book/manage/BookshelfManageController.ets:1223-1268` 导出执行）+ 保存（`uri` 优先，缺省 `DocumentViewPicker.save`）。上游 `service/ExportBookService.kt` 导出编排 + `feature/bookexport/BookExportOptions.kt:25`（exportTypeFor）+ `help/book/BookExtensions.kt:635`（getExportFileName）；在线/图片书由 `planExport` fail-closed（`BookExportService.ets:55-62`） |
+ *
+ * 批 4b 口径：路径/URI 优先，不开 `file.*` 分片辅助点、不跨桥传字节；`book.importLocal` 复用 ImportService 唯一流水线（不复制解析/入库）；
+ * `book.export` 仅本地 txt/epub，保存框取消返回 `cancelled:true`（不写文件），`bytes` 为实际写出字节数；本方法不改书行（不写 books 表）。
  */
 
+import { fileIo, picker } from '@kit.CoreFileKit';
 import { AppModule } from '../../di/AppModule';
 import { Server } from '../../data/entities/Server';
+import { Book } from '../../data/entities/Book';
+import { ReplaceRule } from '../../data/entities/ReplaceRule';
+import { BookExportSettings } from '../../help/config/settings/BookExportSettings';
+import { SettingsGateways } from '../../help/config/settings/SettingsGateways';
+import { BookExportPlan, BookExportService } from '../../service/bookexport/BookExportService';
 import { arktsCodeOf, asBusMap, BusErrorFn, BusHandler, BusMap, BusMethodSpec, BusOkFn,
-  errorMessageOf, paramInt, paramString } from '../BusSpec';
+  errorMessageOf, paramInt, paramString, paramStringArray } from '../BusSpec';
 import { pagePayload, pageQueryOf, pageSlice, PageQuery } from '../BusPage';
 
 function serverRow(server: Server): BusMap {
@@ -188,11 +203,120 @@ class RemoteServerDeleteHandler implements BusHandler {
   }
 }
 
+// ===== 批 4b：book.importLocal / book.export =====
+
+/** 书籍行投影（9 字段，与 ShelfMethods.bookRow / shelf.getBook 口径一致） */
+function bookRow(book: Book): BusMap {
+  const row: BusMap = new Map<string, Object | null>();
+  row.set('bookUrl', book.bookUrl);
+  row.set('name', book.name);
+  row.set('author', book.author);
+  row.set('coverUrl', book.coverUrl);
+  row.set('latestChapterTitle', book.latestChapterTitle);
+  row.set('durChapterIndex', book.durChapterIndex);
+  row.set('durChapterPos', book.durChapterPos);
+  row.set('group', book.group);
+  row.set('type', book.type);
+  return row;
+}
+
+/** book.importLocal：uris 缺省/空 → ImportService 既有 picker 入口；否则 importGivenFiles（同一流水线） */
+async function runBookImportLocal(params: BusMap): Promise<Array<BusMap>> {
+  const uris: string[] = paramStringArray(params, 'uris');
+  const books: Book[] = uris.length === 0
+    ? await AppModule.importer.importLocalBooks()
+    : await AppModule.importer.importGivenFiles(uris);
+  const rows: Array<BusMap> = [];
+  for (let i = 0; i < books.length; i++) {
+    rows.push(bookRow(books[i]));
+  }
+  return rows;
+}
+
+class BookImportLocalHandler implements BusHandler {
+  invoke(params: BusMap, ok: BusOkFn, err: BusErrorFn): void {
+    runBookImportLocal(params).then((rows: Array<BusMap>): void => { ok(rows); })
+      .catch((error: Object): void => { err(arktsCodeOf(error), errorMessageOf(error), null); });
+  }
+}
+
+function cancelledBookExportPayload(plan: BookExportPlan): BusMap {
+  const payload: BusMap = new Map<string, Object | null>();
+  payload.set('cancelled', true);
+  payload.set('uri', '');
+  payload.set('fileName', plan.fileName);
+  payload.set('format', plan.format);
+  payload.set('bytes', 0);
+  return payload;
+}
+
+/**
+ * book.export：planExport（format 覆盖 exportType）→ assembleTxt/assembleEpub → 保存（uri 优先，缺省保存框）。
+ * 在线书 / 图片书由 planExport 抛错（fail-closed）；保存框取消返回 cancelled=true。不写 books 表（同原导出行无书行改动）。
+ */
+async function runBookExport(params: BusMap): Promise<BusMap> {
+  const bookUrl: string = (paramString(params, 'bookUrl') ?? '').trim();
+  if (bookUrl === '') {
+    throw new Error('book.export 需要 bookUrl');
+  }
+  const formatRaw: string = (paramString(params, 'format') ?? '').trim().toLowerCase();
+  if (formatRaw !== 'txt' && formatRaw !== 'epub') {
+    throw new Error('book.export format 仅支持 txt/epub：' + formatRaw);
+  }
+  const book: Book | null = await AppModule.books.getBook(bookUrl);
+  if (book === null) {
+    throw new Error('book.export 书籍不存在：' + bookUrl);
+  }
+  const settings: BookExportSettings = SettingsGateways.bookExport.currentSettings.clone();
+  settings.exportType = formatRaw === 'epub' ? 1 : 0;
+  const service: BookExportService = AppModule.bookExportService;
+  const plan: BookExportPlan = service.planExport(book, settings);
+  let target: string = (paramString(params, 'uri') ?? '').trim();
+  if (target.length === 0) {
+    const options = new picker.DocumentSaveOptions();
+    options.newFileNames = [plan.fileName];
+    options.fileSuffixChoices = [plan.suffix];
+    const uris: string[] = await new picker.DocumentViewPicker(AppModule.context).save(options);
+    if (uris.length === 0) {
+      return cancelledBookExportPayload(plan);
+    }
+    target = uris[0];
+  }
+  const rules: ReplaceRule[] = await AppModule.replaceRules.getAll();
+  const bytes: Uint8Array = plan.format === 'epub'
+    ? await service.assembleEpub(book, settings, rules)
+    : await service.assembleTxt(book, settings, rules);
+  const file = fileIo.openSync(target,
+    fileIo.OpenMode.READ_WRITE | fileIo.OpenMode.CREATE | fileIo.OpenMode.TRUNC);
+  try {
+    // 同 BookshelfManageController.exportBooks：异步 write 避免大文件同步写盘触发 THREAD_BLOCK_3S
+    await fileIo.write(file.fd, bytes.buffer as ArrayBuffer, { length: bytes.byteLength });
+  } finally {
+    fileIo.closeSync(file);
+  }
+  const payload: BusMap = new Map<string, Object | null>();
+  payload.set('cancelled', false);
+  payload.set('uri', target);
+  payload.set('fileName', plan.fileName);
+  payload.set('format', plan.format);
+  payload.set('bytes', bytes.byteLength);
+  return payload;
+}
+
+class BookExportHandler implements BusHandler {
+  invoke(params: BusMap, ok: BusOkFn, err: BusErrorFn): void {
+    runBookExport(params).then((payload: BusMap): void => { ok(payload); })
+      .catch((error: Object): void => { err(arktsCodeOf(error), errorMessageOf(error), null); });
+  }
+}
+
 /** 注册表字面量（唯一真源；生成器解析本数组） */
 export function bookMethodSpecs(): BusMethodSpec[] {
   return [
     { name: 'remoteServer.list', params: 'limit:int?, cursor:string?', returns: 'object(items:Server[],total,nextCursor)', handler: new RemoteServerListHandler() },
     { name: 'remoteServer.save', params: 'server:object', returns: 'Server', handler: new RemoteServerSaveHandler() },
-    { name: 'remoteServer.delete', params: 'server:object', returns: 'object(removed)', handler: new RemoteServerDeleteHandler() }
+    { name: 'remoteServer.delete', params: 'server:object', returns: 'object(removed)', handler: new RemoteServerDeleteHandler() },
+    { name: 'book.importLocal', params: 'uris:string[]?', returns: 'Book[]', handler: new BookImportLocalHandler() },
+    { name: 'book.export', params: 'bookUrl:string, format:string, uri:string?', returns: 'object(cancelled,uri,fileName,format,bytes)', handler: new BookExportHandler() }
   ];
 }
