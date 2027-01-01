@@ -1,16 +1,21 @@
 {
   "schemaVersion": 1,
   "id": "cache-download-state-store",
-  "title": "缓存下载状态机（S 档切片 2：2 文件闭包 / 状态聚合与重算）",
+  "title": "model 批 M-1：cache 纯模型 5 文件（CacheDownloadModels / Queue / AdmissionQueue / StateStore / ExplicitCacheBookFifo；上游 Kotlin 真身 golden + 产品 .ets 重放）",
   "lang": "jvm",
   "mode": "stages",
+  "layer": "model",
   "upstream": {
     "paths": [
-      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/model/cache"
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/model/cache/CacheDownloadModels.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/model/cache/CacheDownloadQueue.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/model/cache/CacheDownloadAdmissionQueue.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/model/cache/CacheDownloadStateStore.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/model/cache/ExplicitCacheBookFifo.kt"
     ],
     "license": "GPL-3.0",
     "inRepo": false,
-    "note": "上游源码不入库；闭包由 prepare.mjs 依据 ${refs}/s2/closure-min"
+    "note": "上游 pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd（HapeLee/legado-with-MD3）。闭包 = 显式 5 文件（cache 域 M-1 清单），由 prepare.mjs 从 pin commit 的 git blob 就位到 ${refs}/cache-download-state-store/closure；边界 stub = kotlinx.coroutines.flow（MutableStateFlow/asStateFlow/update）经 manual-extractions 内联 content 注入，闭包自身干净。原 2 文件切片（Models+StateStore，10 场景）已并入本 case 并扩到 5 文件 / 24 场景，不另立第二份。"
   },
   "external": {
     "refsEnv": "ARKTS_PORT_CASE_REFS",
@@ -23,10 +28,10 @@
   "stages": [
     {
       "name": "prepare",
-      "title": "harness 就位（闭包保持干净）",
+      "title": "产品 sha 钉 + 上游闭包（pin commit 的 git blob）+ 产品 .ets→.ts 重放树",
       "argv": [
         "node",
-        "cases/cache-download-state-store/prepare.mjs",
+        "cases/cache-download-state-store/src/prepare.mjs",
         "--refs",
         "${refs}"
       ],
@@ -36,22 +41,12 @@
       }
     },
     {
-      "name": "golden",
-      "title": "golden 稳定（10 场景）",
+      "name": "replay",
+      "title": "重放 24 场景（105 项：Models 常量/默认值/fraction、Queue 区间/显式/去重/删孔/running/prioritize、AdmissionQueue 准入、FIFO 顺序、StateStore 状态机）",
       "argv": [
-        "apk2hap",
-        "gen-golden",
-        "--lang",
-        "jvm",
-        "--src",
-        "${refs}/s2/closure-min",
-        "--main",
-        "${refs}/s2/closure-min/Main.kt",
-        "--manual-extractions",
-        "cases/cache-download-state-store/manual-extractions.json",
-        "--out",
-        "out/case/cache-download-state-store/golden",
-        "--json"
+        "node",
+        "--experimental-strip-types",
+        "cases/cache-download-state-store/src/scenarios.ts"
       ],
       "optional": false,
       "expect": {
@@ -59,19 +54,8 @@
       }
     },
     {
-      "name": "replay",
-      "title": "重放 10 场景（11 项）",
-      "argv": [
-        "node",
-        "--experimental-strip-types",
-        "cases/cache-download-state-store/src/replay.ts"
-      ],
-      "stdoutFile": "out/case/cache-download-state-store/actual.json",
-      "optional": false
-    },
-    {
       "name": "fidelity",
-      "title": "保真 100%（11/11）",
+      "title": "保真 100%（105/105 项、24/24 场景）",
       "argv": [
         "apk2hap",
         "verify-fidelity",
@@ -86,30 +70,17 @@
         "exit": 0,
         "report": {
           "fidelityPct": 100,
-          "sameItems": 11,
-          "totalItems": 11
+          "missingScenarios": 0,
+          "sameItems": 105,
+          "totalItems": 105,
+          "sameScenarios": 24
         }
       }
-    },
-    {
-      "name": "adapt",
-      "title": "适配残留 0",
-      "argv": [
-        "apk2hap",
-        "adapt-arkts",
-        "--src",
-        "cases/cache-download-state-store/src/store-only",
-        "--out",
-        "out/case/cache-download-state-store/ets",
-        "--ets",
-        "--report",
-        "out/case/cache-download-state-store/adapt-report.json",
-        "--fail-on-residual"
-      ],
-      "optional": false,
-      "expect": {
-        "exit": 0
-      }
     }
-  ]
+  ],
+  "expected": {
+    "scenarios": 24,
+    "items": 105,
+    "note": "判据：verdict=PASS、fidelityPct=100、missingScenarios=0、totalItems=105；24 场景 / 105 项。"
+  }
 }
