@@ -34,6 +34,7 @@ import 'pages/cast_voices_page.dart';
 import 'pages/cloud_tts_engines_page.dart';
 import 'pages/crash_report_page.dart';
 import 'pages/dict_rules_page.dart';
+import 'pages/global_search_page.dart';
 import 'pages/highlight_rules_page.dart';
 import 'pages/pending_page.dart';
 import 'pages/read_record_page.dart';
@@ -157,6 +158,11 @@ class _LegadoFlutterAppState extends State<LegadoFlutterApp> {
         '/book/cache/manage': (BuildContext context) => const CacheManagePage(),
         '/book/cache/maintenance': (BuildContext context) =>
             const CacheMaintenancePage(),
+        // issue #527 全局搜索屏迁移（消费 search.book.run + search.progress 事件 +
+        // search.history.list/save/delete + search.scope.groups/sources + rssSource.list +
+        // rss.article.listByOrigin + shelf.listBooks，registry 129；MainNavKey.ets:94
+        // ROUTE_SEARCH='search' → '/search'，arguments = 关键字 或 {key, scopeRaw}）。
+        '/search': (BuildContext context) => const GlobalSearchPage(),
       },
     );
   }
