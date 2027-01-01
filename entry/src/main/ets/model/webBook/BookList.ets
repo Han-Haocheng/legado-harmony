@@ -24,7 +24,7 @@ import { Debug } from '../Debug';
 import { BookHelp } from '../../help/book/BookHelp';
 import { format as formatHtml } from '../../utils/HtmlFormatter';
 import { StringUtils } from '../../utils/StringUtils';
-import { getAbsoluteURL } from '../../service/source/engine/Utils';
+import { getAbsoluteURL } from '../../utils/NetworkUtils';
 import { BookType } from '../../constant/BookType';
 
 /** 获取书籍列表（上游 BookList.analyzeBookList 的逐块对应） */

@@ -15,7 +15,7 @@ import { Request, RequestBuilder } from './Request';
 import { Response } from './Response';
 import { CookieStore } from './CookieStore';
 import { cookieMemoryCache } from './MemoryCache';
-import { getSubDomain, getBaseUrl } from '../../service/source/BookSourceUtils';
+import { getSubDomain, getBaseUrl } from '../../utils/NetworkUtils';
 import { Logger } from '../../utils/AppLog';
 import { webViewCookieBridge } from './WebViewCookieBridge';
 
