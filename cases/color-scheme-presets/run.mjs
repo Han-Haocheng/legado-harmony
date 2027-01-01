@@ -20,6 +20,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { assertProductPins } from "../../scripts/case-product-pin.mjs";
 
 const REPO = fileURLToPath(new URL('../../', import.meta.url));
 const CASE = join(REPO, 'cases', 'color-scheme-presets');
@@ -28,6 +29,21 @@ const DATA_FILE = join(REPO, 'entry/src/main/ets/ui/theme/ColorSchemeData.ets');
 const GOLDEN = join(CASE, 'golden.json');
 const UPSTREAM = process.env.LEGADO_UPSTREAM || '/mnt/d/Project/legado-with-MD3';
 const GATES = ['g1', 'g2', 'g3'];
+
+// #459 产品依赖显式钉（钉形①：成对 ['<产品路径>', '<64 位 sha>'] 的跨行写法，
+// 判据与 scripts/check-case-pin-drift.mjs 头部注释同源识别）。本 case 是 runner 模式（无 prepare stage），
+// 故 pin 断言放在 runner 入口最先执行；产品漂移即本 case 需复跑，直接 fail-closed 退 2。
+function failPins(msg) { process.stderr.write("pin(color-scheme-presets): " + msg + "\n"); process.exit(2); }
+assertProductPins({
+  selfRoot: REPO,
+  caseDir: CASE,
+  fail: failPins,
+  pins: [
+    ['entry/src/main/ets/ui/theme/ColorSchemeData.ets',
+     'faa3f0017ba7972ffcdf91eab1a045d1e4d6003cf138140a6a3516c9f59012c8'],
+  ],
+});
+
 const EXPECT_ITEMS = 1128;
 const EXPECT_PRESETS = 12;
 const EXPECT_ROLES = 47;

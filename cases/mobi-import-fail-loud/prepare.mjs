@@ -14,9 +14,9 @@ assertProductPins({
   fail,
   pins: [
     ['entry/src/main/ets/service/ImportService.ets',
-     '29a9ff2a1b8fb439270480952ea66d326935072fb700b1acabb0233515cdfc1e'],
+     '380390a91b1b431e4fde10801261260d8d5f2c1284075f7ab906a05c8923426a'],
     ['entry/src/main/ets/help/book/BookExtensions.ets',
-     '2102ce3c762a73a5601d249cb43c847f44ce8feae41e609886140e7b6d70b02b'],
+     '642f9c8efbb11ac4b6425514d94a8419073c63bfa7035715dee0fefd27f31b28'],
     ['entry/src/main/ets/service/localBook/import/Models.ets',
      '41b353e58b21e62414f93ae37f43f3decf40e4a28e9c3f3a68d7c99c48ec0d5a'],
     ['entry/src/main/ets/service/localBook/import/Utils.ets',
