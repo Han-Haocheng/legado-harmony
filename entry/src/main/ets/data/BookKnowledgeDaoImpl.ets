@@ -138,7 +138,7 @@ export class BookKnowledgeDaoImpl implements BookKnowledgeDao {
   }
 
   async upsertOutlineNode(node: BookOutlineNode): Promise<void> {
-    await this.store.executeSql("INSERT OR REPLACE INTO book_outline_nodes(id, bookUrl, parentId, nodeType, title, summary, startChapterIndex, endChapterIndex, order, source, confidence, schemaVersion, createdAt, updatedAt) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)", BookKnowledgeDaoImpl.valuesBookOutlineNode(node));
+    await this.store.executeSql("INSERT OR REPLACE INTO book_outline_nodes(id, bookUrl, parentId, nodeType, title, summary, startChapterIndex, endChapterIndex, `order`, source, confidence, schemaVersion, createdAt, updatedAt) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)", BookKnowledgeDaoImpl.valuesBookOutlineNode(node));
   }
 
   async deleteCharacterProfile(bookUrl: string, characterId: string): Promise<void> {

@@ -5,7 +5,7 @@
  * 把纯逻辑文件复制成 .ts 到临时目录跑（Node >= 22.18 直接执行类型剥离的 TS）：
  *   ReadRecordModels.ets        日期工具 / 常量 / UiState
  *   ReadRecordFormatter.ets     阅读时长格式化（上游 formatReadDuration）
- *   ReadRecordOverviewUseCase.ets  总览统计（上游 GetReadRecordOverviewUseCase 的逐行移植）
+ *   domain/usecase/readRecord/GetReadRecordOverviewUseCase.ets  总览统计（上游同名文件的逐行移植）
  *   ReadRecordViewModel.ets     时段按日切分 / 连续会话合并 / 搜索过滤
  * ArkUI 组件与 @kit.* 平台模块不参与：AppModule / AppConfigStore / Logger 用桩替换。
  *
@@ -61,7 +61,7 @@ copy('data/entities/ReadRecordSession.ets');
 copy('ui/book/readRecord/ReadRecordModels.ets');
 copy('utils/ReadRecordTimeFormatter.ets');
 copy('ui/book/readRecord/ReadRecordFormatter.ets');
-copy('ui/book/readRecord/ReadRecordOverviewUseCase.ets');
+copy('domain/usecase/readRecord/GetReadRecordOverviewUseCase.ets');
 copy('ui/book/readRecord/ReadRecordDataSource.ets');
 copy('ui/book/readRecord/ReadRecordViewModel.ets');
 
@@ -83,7 +83,7 @@ write('constant/LocalPreferenceKeys.ts', 'export class LocalPreferenceKeys {'
 
 const models = await import(pathToFileURL(path.join(tmp, 'ui/book/readRecord/ReadRecordModels.ts')).href);
 const fmt = await import(pathToFileURL(path.join(tmp, 'ui/book/readRecord/ReadRecordFormatter.ts')).href);
-const ucModule = await import(pathToFileURL(path.join(tmp, 'ui/book/readRecord/ReadRecordOverviewUseCase.ts')).href);
+const ucModule = await import(pathToFileURL(path.join(tmp, 'domain/usecase/readRecord/GetReadRecordOverviewUseCase.ts')).href);
 const vmModule = await import(pathToFileURL(path.join(tmp, 'ui/book/readRecord/ReadRecordViewModel.ts')).href);
 const Session = (await import(pathToFileURL(path.join(tmp, 'data/entities/ReadRecordSession.ts')).href)).ReadRecordSession;
 const Detail = (await import(pathToFileURL(path.join(tmp, 'data/entities/ReadRecordDetail.ts')).href)).ReadRecordDetail;

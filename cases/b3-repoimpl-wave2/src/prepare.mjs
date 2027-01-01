@@ -84,7 +84,7 @@ assertProductPins({
     ['entry/src/main/ets/service/localBook/import/Utils.ets',
      'ff3e4a65939addedf35a3288db68ba8b9652692d837dd2b1fecc4cc8e9b9777d'],
     ['entry/src/main/ets/help/book/BookHelp.ets',
-     'b95ef0840e042e72cc879c6ff6930dd4fb12db25ba513f54ef92d4317ae3c997'],
+     'e0c95ed57ced0b26a5618995bd0bf35f36defed943daa150ea39dd66f4f9a6fe'],
     ['entry/src/main/ets/utils/StringUtils.ets',
      'c4032ffb3918d77a0e6449de5e7091c80de506775c4c64a5746fd3e5d5e77973'],
     ['entry/src/main/ets/utils/EncoderUtils.ets',
