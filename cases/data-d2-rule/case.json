@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 1,
+  "id": "data-d2-rule",
+  "title": "data 层批 D2：rule 实体 7 件（BookListRule / SearchRule / ExploreRule / BookInfoRule / TocRule / ContentRule / ReviewRule；上游 Kotlin 真身 golden + 产品 .ets 重放）",
+  "lang": "jvm",
+  "mode": "stages",
+  "layer": "data",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/entities/rule/BookListRule.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/entities/rule/SearchRule.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/entities/rule/ExploreRule.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/entities/rule/BookInfoRule.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/entities/rule/TocRule.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/entities/rule/ContentRule.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/entities/rule/ReviewRule.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "上游 pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd。闭包 = 7 个目标 rule 文件 + utils/GsonExtensions.kt（GSON/INITIAL_GSON/fromJsonObject 真身，供规则 deserializer 注册）+ harness/Main.kt（prepare.mjs 从 pin commit git blob 就位到 ${refs}/data-d2-rule/closure）；边界 stub 只有 android.os.Parcelable 与 kotlinx.parcelize.Parcelize 注解（manual-extractions.json 内联）+ cases/_shared-stubs/gson 共享 Gson stub，闭包自身不预置 stub。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "产品 sha 钉 + 上游闭包（pin commit 的 git blob）+ 产品 .ets→.ts 重放树",
+      "argv": [
+        "node",
+        "cases/data-d2-rule/src/prepare.mjs",
+        "--refs",
+        "${refs}"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "重放 7 场景（140 项：SearchRule 23 / ExploreRule 23 / BookInfoRule 23 / TocRule 23 / ContentRule 23 / ReviewRule 23 / BookListRule 2）",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/data-d2-rule/src/scenarios.ts"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（140/140 项、7/7 场景）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/data-d2-rule/golden.json",
+        "--actual",
+        "out/case/data-d2-rule/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "fidelityPct": 100,
+          "missingScenarios": 0,
+          "sameItems": 140,
+          "totalItems": 140
+        }
+      }
+    }
+  ],
+  "expected": {
+    "scenarios": 7,
+    "items": 140,
+    "note": "判据：verdict=PASS、fidelityPct=100、missingScenarios=0、totalItems=140；7 场景 / 140 项。"
+  }
+}

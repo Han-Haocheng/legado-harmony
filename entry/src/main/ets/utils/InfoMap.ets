@@ -49,9 +49,10 @@ export class InfoMap {
     if (cache === null) {
       return out;
     }
-    const result: GsonResult<Record<string, Object | null>> =
-      GSON.fromJsonObject<Record<string, Object | null>>(cache);
-    const parsed: Record<string, Object | null> | null = result.getOrNull();
+    const result: GsonResult = GSON.fromJsonObject(cache);
+    const raw: Object | null = result.getOrNull();
+    const parsed: Record<string, Object | null> | null =
+      raw === null ? null : raw as Record<string, Object | null>;
     if (parsed === null || parsed === undefined || typeof parsed !== 'object' || Array.isArray(parsed)) {
       return out;
     }
