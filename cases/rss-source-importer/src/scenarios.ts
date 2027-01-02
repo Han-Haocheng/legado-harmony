@@ -14,10 +14,12 @@ async function main(): Promise<void> {
   const STUBS = await import('file://' + TREE + '/entry/src/main/ets/stubs/KitCoreFile.ts');
   const HTTP = await import('file://' + TREE + '/entry/src/main/ets/stubs/HttpStub.ts');
   const KIT = await import('file://' + TREE + '/entry/src/main/ets/stubs/KitAbility.ts');
+  const SH = await import('file://' + TREE + '/entry/src/main/ets/help/source/SourceHelp.ts');
   const out: Scenario[] = [];
 
-  const mkImporter = (dao: unknown = { insert: async (_s: unknown) => void 0 }): IMPL.RssSourceImporter =>
-    new IMPL.RssSourceImporter(new KIT.UIAbilityContext(), dao as never);
+  // 上游 RssSourceImporter 只依赖 application/context（#759 起 save 委托 SourceHelp.insertRssSource，不再注入 DAO）
+  const mkImporter = (): IMPL.RssSourceImporter =>
+    new IMPL.RssSourceImporter(new KIT.UIAbilityContext());
 
   // 01 JSON 对象（无 sourceUrls）→ 单对象解析 + validate 通过
   {
@@ -102,16 +104,15 @@ async function main(): Promise<void> {
       { text: String(r) },
     ] });
   }
-  // 10 save → DAO 逐条 insert（假 DAO 记录调用序）
+  // 10 save → SourceHelp.insertRssSource 逐条 insert（边界替身记录调用序）
   {
-    const inserted: string[] = [];
-    const dao = { insert: async (s: { sourceUrl: string }) => { inserted.push(s.sourceUrl); } };
-    const imp = mkImporter(dao);
+    SH.sourceHelpLog.length = 0;
+    const imp = mkImporter();
     const s1 = { sourceUrl: 'https://x1', sourceName: 'x1' } as never;
     const s2 = { sourceUrl: 'https://x2', sourceName: 'x2' } as never;
     await imp.save([s1, s2]);
     out.push({ scenario: '10 save 逐条 insert 顺序', pages: [
-      { text: inserted.join(',') },
+      { text: SH.sourceHelpLog.join(',') },
     ] });
   }
 

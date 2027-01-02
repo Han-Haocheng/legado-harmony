@@ -9,8 +9,9 @@
  *    AppModule.bookSourceDao（BookSourceDao）、AppModule.rssSources（RssRepository，rssSourceDao 未单列）、
  *    AppModule.rssArticle（RssArticleDao）、AppModule.cache（CacheDao）；方法全改 async。
  *    rss 删源：上游 rssSourceDao.delete(key) + rssArticleDao.delete(key) + cacheDao.deleteSourceVariables(key)
- *    → AppModule.rssSources.deleteByIds([key])（内含 source+article+cache 的逐源事务）+ 再直接补
- *    rssArticle.delete(key) 与 cache.deleteSourceVariables(key)（源行缺失时的孤儿清理与上游同口径）。
+ *    → AppModule.rssSources.deleteSourceRow(key)（RssRepository 暴露的 DAO 级删源行端口，替代此前经 deleteByIds 的
+ *    回环路径：RssRepositoryImpl.deleteSources/deleteByIds 已委托本类，SourceHelp 不得再回调它）
+ *    + AppModule.rssArticle.delete(key) + AppModule.cache.deleteSourceVariables(key)。
  *  - appDb.runInTransaction { ... }（同步）→ AppDatabase.withTransaction(async fn)（产品事务入口，嵌套复用外层）。
  *  - ReadBook.bookSource / AudioPlay.bookSource 全局单例 → 可注入 current-source 钩子（configureCurrentSources）；
  *    产品无 ReadBook 全局、无 AudioPlay 单例实例 → 未注入时跳过这两条快路径，直接查库。
@@ -165,7 +166,9 @@ export class SourceHelp {
   }
 
   private static async deleteRssSourceInternal(key: string): Promise<void> {
-    await AppModule.rssSources.deleteByIds([key]);
+    // 上游直接 appDb.rssSourceDao.delete(key)；本端 AppModule 未单列 rssSourceDao 槽位，走 RssRepository 的
+    // DAO 级删源行端口（不能用 deleteByIds/deleteSources——它们委托本类，会回环）
+    await AppModule.rssSources.deleteSourceRow(key);
     await AppModule.rssArticle.delete(key);
     await AppModule.cache.deleteSourceVariables(key);
   }

@@ -4,6 +4,7 @@ import { RssSourceDao } from './dao/RssSourceDao';
 import { RssArticleDao } from './dao/RssArticleDao';
 import { CacheDao } from './dao/CacheDao';
 import { AppDatabase } from './AppDatabase';
+import { SourceHelp } from '../help/source/SourceHelp';
 
 /**
  * RssRepository 的存储实现 —— 上游 data/repository/RssRepository.kt 的 26 个方法逐个对应。
@@ -14,13 +15,11 @@ import { AppDatabase } from './AppDatabase';
  *   1) 上游用 `source.copy(customOrder = …)` / `copy(enabled = …)` 产生新实例再 update；
  *      本端实体没有 data class 的 copy，改为**原地**改 customOrder / enabled / sourceGroup 后整行 update。
  *      落库等价；副作用是「调用方若持有同一实例，其字段会同步变化」（本端仓储的持有者都是页面级临时对象）。
- *   2) 上游 delete 委托 SourceHelp.deleteRssSources（appDb.runInTransaction 包住 rssSourceDao.delete +
- *      rssArticleDao.delete + cacheDao.deleteSourceVariables，末尾 AppCacheManager.clearSourceVariables()）。
- *      本端 SourceHelp 尚未接入，故把这三步**内联**在本类私有方法里（顺序一致），并补注入两个 DAO；
- *      跨 DAO 事务入口本端已有（AppDatabase.withTransaction，按源一个事务）：改前「逐条执行、
- *      中途失败留下部分删除」的偏差已消除，见 deleteOneByKey。
- *      末尾的 clearSourceVariables 是全量清空（本端 help/http/MemoryCache.ets 只有 clear()，语义是全清，
- *      范围大于上游的「源变量」），故不调用。
+ *   2) 上游 delete 委托 SourceHelp.deleteRssSources：deleteSources 直接委托；deleteByIds 先按 ids 取行再委托。
+ *      旧内联删源路径（deleteOneByKey：逐源事务删源+文章+变量缓存）已删除（help 接线卡 issue #759）；
+ *      SourceHelp 逐源删源时反过来调本类的 DAO 级端口 deleteSourceRow（只删 rss_sources 行），不再经 deleteByIds 回环。
+ *      rssArticleDao / cacheDao 构造参数为 AppModule 既有装配形态保留（AppModule 当前不改）；删源不再直接使用它们。
+ *      AppCacheManager.clearSourceVariables() 由 SourceHelp 负责（全量清空口径见 help/CacheManager.ets）。
  *   3) 上游 minOrder / maxOrder 是 Room 的 `select min/max(customOrder)` 聚合查询（表空时为 null）；
  *      本端 DAO 未暴露这两个聚合，改为 flowAll() 后在内存里取最小 / 最大值，表空返回 0（不抛错）。
  *   4) 上游 `sourceGroup?.split(",")?.toHashSet()` 的 HashSet 无序，本端用 Set（保持插入顺序），
@@ -133,9 +132,7 @@ export class RssRepositoryImpl implements RssRepository {
   }
 
   async deleteSources(sources: RssSource[]): Promise<void> {
-    for (let i: number = 0; i < sources.length; i++) {
-      await this.deleteOneByKey(sources[i].sourceUrl);
-    }
+    await SourceHelp.deleteRssSources(sources);
   }
 
   async deleteByIds(ids: string[]): Promise<void> {
@@ -144,9 +141,12 @@ export class RssRepositoryImpl implements RssRepository {
       return;
     }
     const rows: RssSource[] = await this.rssSourceDao.getRssSources(ids);
-    for (let i: number = 0; i < rows.length; i++) {
-      await this.deleteOneByKey(rows[i].sourceUrl);
-    }
+    await SourceHelp.deleteRssSources(rows);
+  }
+
+  /** 上游 SourceHelp.deleteRssSourceInternal 的 `appDb.rssSourceDao.delete(key)` 落点（只删源行，不递归） */
+  async deleteSourceRow(sourceUrl: string): Promise<void> {
+    await this.rssSourceDao.deleteByUrl(sourceUrl);
   }
 
   async saveOrder(sources: RssSource[]): Promise<void> {
@@ -326,21 +326,6 @@ export class RssRepositoryImpl implements RssRepository {
   }
 
   // ---- 私有 -----------------------------------------------------------------
-
-  /**
-   * 上游 SourceHelp.deleteRssSourceInternal(key)：删源 + 删该源的文章 + 删该源的变量缓存。
-   * 上游用 appDb.runInTransaction 包住；本端同样包成**按源一个事务**（AppDatabase.withTransaction）。
-   *
-   * 为什么按源而不是按批：上游就是每个 key 一个事务；批内某个源失败时，已删的源保持已删、
-   * 失败的源整源回滚，不会留下「源没了、文章还在」或「源还在、文章没了」的半删除。
-   */
-  private async deleteOneByKey(sourceUrl: string): Promise<void> {
-    await AppDatabase.withTransaction(async (): Promise<void> => {
-      await this.rssSourceDao.deleteByUrl(sourceUrl);
-      await this.rssArticleDao.delete(sourceUrl);
-      await this.cacheDao.deleteSourceVariables(sourceUrl);
-    });
-  }
 
   /** 上游 `sources.sortedBy { it.customOrder }`（稳定排序；JS 的 Array#sort 自 ES2019 起也是稳定的） */
   private sortedByCustomOrder(sources: RssSource[]): RssSource[] {

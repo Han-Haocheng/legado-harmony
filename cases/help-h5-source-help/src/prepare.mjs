@@ -33,7 +33,7 @@ function fail(message) {
 }
 
 const PINS = [
-  ['entry/src/main/ets/help/source/SourceHelp.ets', '4ff05dbc46b57e9d778d899c7ee542202fae2b9b8583eaaadfb6f5596bb6112b'],
+  ['entry/src/main/ets/help/source/SourceHelp.ets', 'aa548fb88cf2e392d1810b7f62f7a7bd8cc873c3caa9530de630a59557bcdf6d'],
   ['entry/src/main/ets/help/source/SourceVerificationHelp.ets', 'ceb97594fd19dfcc92bc970ba41b9a6ebe3fface9ae8fc90b316f94b779cea6e'],
   ['entry/src/main/ets/help/source/BaseSourceExtensions.ets', '13ae62877c2092d2d51875aaa906020049e5afad9510fb53e2ff9c3b6988e6c1'],
   ['entry/src/main/ets/help/IntentData.ets', 'f5ece93791bcfc583dbb70ab156d18da2ab1546ced97e546b930dc9269619be3'],
@@ -139,6 +139,8 @@ STUBS.set('entry/src/main/ets/di/AppModule.ts', [
   '    deleteByIds: async (ids: string[]): Promise<void> => {',
   '      for (const id of ids) __state.deletedRssKeys.push(id);',
   '    },',
+  '    // issue #759：SourceHelp.deleteRssSourceInternal 改走 DAO 级删源行端口（不再经 deleteByIds 回环）',
+  '    deleteSourceRow: async (key: string): Promise<void> => { __state.deletedRssKeys.push(key); },',
   '    setEnabled: async (ids: string[], enable: boolean): Promise<void> => {',
   '      for (const id of ids) __state.enabledRss.push(id + ":" + enable);',
   '    },',
