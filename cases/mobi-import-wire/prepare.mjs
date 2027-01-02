@@ -19,7 +19,7 @@ const PRODUCT_PINS = [
     ['entry/src/main/ets/service/MobiBookParser.ets',
      '65dd3a13be8e749c05d690e22123960c4c075536321936ecbbf86bb93a91aef9'],
     ['entry/src/main/ets/di/AppModule.ets',
-     'e1378ed24abd5aafbafb66c8b1f35928b1813a415ab982e3afe3a7829ad20343'],
+     'e654200ade5a0af083dfdc76a3b232c13bc05e729faa902eaf692a6018dcf373'],
     ['entry/src/main/ets/service/localBook/import/ImportPlatform.ets',
      '35271040578b9f73db45dd573554146c8d8928b6bb3d4ea864c315097f0f9a9d'],
     ['entry/src/main/ets/help/book/BookExtensions.ets',
