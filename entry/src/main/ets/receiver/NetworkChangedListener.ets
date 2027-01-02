@@ -68,6 +68,26 @@ export interface NetworkChangedCallback {
   onLost(network: NetworkHandle): void;
 }
 
+/** 上游匿名 NetworkCallback 的显式类实现：仅 onAvailable 触发回调，onLost 为空实现。 */
+class NetworkChangedCallbackImpl implements NetworkChangedCallback {
+  private readonly owner: NetworkChangedListener;
+
+  constructor(owner: NetworkChangedListener) {
+    this.owner = owner;
+  }
+
+  onAvailable(network: NetworkHandle): void {
+    const changed: (() => void) | null = this.owner.onNetworkChanged;
+    if (changed !== null) {
+      changed();
+    }
+  }
+
+  /** 上游未重写 onLost（基类空实现）：不触发回调。 */
+  onLost(network: NetworkHandle): void {
+  }
+}
+
 /** 平台端口：上游 Context.registerReceiver/unregisterReceiver + ConnectivityManager 默认网络回调 + Build.VERSION.SDK_INT。 */
 export interface NetworkChangedHostPort {
   sdkInt(): number;
@@ -113,19 +133,7 @@ export class NetworkChangedListener {
     if (!this.callbackLazyReady) {
       this.callbackLazyReady = true;
       if (this.context.sdkInt() >= SDK_VERSION_N) {
-        const owner: NetworkChangedListener = this;
-        const callback: NetworkChangedCallback = {
-          onAvailable(network: NetworkHandle): void {
-            const changed: (() => void) | null = owner.onNetworkChanged;
-            if (changed !== null) {
-              changed();
-            }
-          },
-          /** 上游未重写 onLost（基类空实现）：不触发回调。 */
-          onLost(network: NetworkHandle): void {
-          }
-        };
-        this.callbackLazy = callback;
+        this.callbackLazy = new NetworkChangedCallbackImpl(this);
       }
     }
     return this.callbackLazy;
