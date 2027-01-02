@@ -4,10 +4,15 @@
  * 契约表（上游 pin `UPSTREAM.lock` = `2e2c63c`；形状取自 `docs/flutter-contract-requirements.md` §RSS 源/订阅/发现文章）：
  * | 方法 | 入参 | 出参 | canonical | 依据 |
  * |---|---|---|---|---|
- * | `rssSource.list` | `filter:{enabled?,group?,searchKey?}, limit?,cursor?` | `{items:[{sourceUrl,name,group,enabled}],total,nextCursor}` | `RssModule.sources`（RssSourceDao：flowAll/flowDisabled/flowSearch/flowGroupSearch/flowEnabled/flowEnabledSearch/flowEnabledByGroup；同 `RssSourceModel.ets` 注入的 dao） | doc §RSS + RssSourceModel.ets（dao.flowAll / flowGroupsUnProcessed） |
- * | `rssSource.get` | `sourceUrl:string` | `{sourceUrl,name,group,enabled}|null` | `AppModule.rssSources.getByKey()`（同 RssSourceDebugScreen.ets:69/83） | doc §RSS + RssSourceDebugScreen.ets:69/:83、RssSourceEditView.ets:100 |
+ * | `rssSource.list` | `filter:{enabled?,group?,searchKey?}, limit?,cursor?` | `{items:[RssSource row],total,nextCursor}`；行 = 实体 45 字段 + 兼容别名（47 键，见下） | `RssModule.sources`（RssSourceDao：flowAll/flowDisabled/flowSearch/flowGroupSearch/flowEnabled/flowEnabledSearch/flowEnabledByGroup；同 `RssSourceModel.ets` 注入的 dao） | doc §RSS + RssSourceModel.ets（dao.flowAll / flowGroupsUnProcessed） |
+ * | `rssSource.get` | `sourceUrl:string` | RssSource row（同上）或 `null` | `AppModule.rssSources.getByKey()`（同 RssSourceDebugScreen.ets:69/83） | doc §RSS + RssSourceDebugScreen.ets:69/:83、RssSourceEditView.ets:100 |
  * | `rssRuleSub.list` | `limit?,cursor?` | `{items:[{id,name,url,type,customOrder,autoUpdate,update}],total,nextCursor}` | `AppModule.ruleSubscriptionRepository.all()`（同 RuleSubScreen.ets:79） | doc §RSS + RuleSubScreen.ets:79 |
- * | `rss.article.listByOrigin` | `origin:string, sort?:string, limit?,cursor?` | `{items:[{origin,link,title,sort,order,pubDate,description,image,group,read}],total,nextCursor}` | `RssModule.articles.flowByOriginSort()`（`ui/rss/RssModule.ets:57`，与 GlobalSearchScreen.ets:265 同一入口） | doc §RSS + GlobalSearchScreen.ets:265 |
+ * | `rss.article.listByOrigin` | `origin:string, sort?:string, limit?,cursor?` | `{items:[RssArticle row],total,nextCursor}`；行 = 实体 14 字段全投影（含 content/type/variable/durPos，键名照实体，见下） | `RssModule.articles.flowByOriginSort()`（`ui/rss/RssModule.ets:57`，与 GlobalSearchScreen.ets:265 同一入口） | doc §RSS + GlobalSearchScreen.ets:265 |
+ *
+ * 行投影口径（issue #788 / #785-a；契约主源 `docs/flutter-contract-requirements.md` §RSS 源/订阅/发现文章）：
+ *  - `rssSource` 行 = `RssSource` 实体 45 个顶层字段全覆盖（键名照 `data/entities/RssSource.ets` / 上游 `RssSource.kt`），
+ *    并保留契约文档既有别名 `name`/`group`（与实体键 `sourceName`/`sourceGroup` 同值；`sourceUrl`/`enabled` 与实体同名）；
+ *  - `rssArticle` 行 = `RssArticle` + `BaseRssArticle` 的 14 个实体字段（新增 `content`/`type`/`variable`/`durPos`，键名照实体）。
  *
  * 纯投影：只读既有 DAO/仓储，不写任何数据；`filter.enabled=false` 走 `flowDisabled`/`flowSearch`/`flowGroupSearch` 再筛 disabled，不静默空表。
  *
@@ -37,10 +42,55 @@ import { filterBool, filterString, pagePayload, pageQueryOf, pageSlice, PageQuer
 
 function rssSourceRow(source: RssSource): BusMap {
   const row: BusMap = new Map<string, Object | null>();
+  // 契约文档既有 4 键（兼容旧消费方；sourceUrl/enabled 与实体同名）
   row.set('sourceUrl', source.sourceUrl);
   row.set('name', source.sourceName);
   row.set('group', source.sourceGroup);
   row.set('enabled', source.enabled);
+  // 实体顶层字段（键名照 RssSource.ets；name/group 为 sourceName/sourceGroup 的兼容别名）
+  row.set('sourceName', source.sourceName);
+  row.set('sourceIcon', source.sourceIcon);
+  row.set('sourceGroup', source.sourceGroup);
+  row.set('sourceComment', source.sourceComment);
+  row.set('variableComment', source.variableComment);
+  row.set('jsLib', source.jsLib);
+  row.set('enabledCookieJar', source.enabledCookieJar);
+  row.set('concurrentRate', source.concurrentRate);
+  row.set('header', source.header);
+  row.set('loginUrl', source.loginUrl);
+  row.set('loginUi', source.loginUi);
+  row.set('loginCheckJs', source.loginCheckJs);
+  row.set('coverDecodeJs', source.coverDecodeJs);
+  row.set('sortUrl', source.sortUrl);
+  row.set('singleUrl', source.singleUrl);
+  row.set('articleStyle', source.articleStyle);
+  row.set('ruleArticles', source.ruleArticles);
+  row.set('ruleNextPage', source.ruleNextPage);
+  row.set('ruleTitle', source.ruleTitle);
+  row.set('rulePubDate', source.rulePubDate);
+  row.set('ruleDescription', source.ruleDescription);
+  row.set('ruleImage', source.ruleImage);
+  row.set('ruleLink', source.ruleLink);
+  row.set('ruleContent', source.ruleContent);
+  row.set('contentWhitelist', source.contentWhitelist);
+  row.set('contentBlacklist', source.contentBlacklist);
+  row.set('shouldOverrideUrlLoading', source.shouldOverrideUrlLoading);
+  row.set('style', source.style);
+  row.set('enableJs', source.enableJs);
+  row.set('loadWithBaseUrl', source.loadWithBaseUrl);
+  row.set('injectJs', source.injectJs);
+  row.set('preloadJs', source.preloadJs);
+  row.set('startHtml', source.startHtml);
+  row.set('startStyle', source.startStyle);
+  row.set('startJs', source.startJs);
+  row.set('showWebLog', source.showWebLog);
+  row.set('lastUpdateTime', source.lastUpdateTime);
+  row.set('customOrder', source.customOrder);
+  row.set('type', source.type);
+  row.set('preload', source.preload);
+  row.set('cacheFirst', source.cacheFirst);
+  row.set('searchUrl', source.searchUrl);
+  row.set('redirectPolicy', source.redirectPolicy);
   return row;
 }
 
@@ -68,6 +118,11 @@ function rssArticleRow(article: RssArticle): BusMap {
   row.set('image', article.image);
   row.set('group', article.group);
   row.set('read', article.read);
+  // issue #788 补齐的 4 个实体字段（键名照 RssArticle.ets / BaseRssArticle.ets）
+  row.set('content', article.content);
+  row.set('type', article.type);
+  row.set('variable', article.variable);
+  row.set('durPos', article.durPos);
   return row;
 }
 
