@@ -50,7 +50,7 @@ node scripts/gate-harmony-slice.mjs --case cachebook-host-wire --no-cache --json
 | `entry/src/main/ets/pages/Index.ets` | `77738ab812277a18f308731a73b3a40c7207445d9661e97fade9cfcc1ceab0ef` |
 | `entry/src/main/resources/base/element/string.json` | `06839ea4ca975031fdba9f0c5d50c8cacaf7f860d801d73a3e00f177e4c42b12` |
 | `entry/src/main/module.json5` | `043778e69b5d31610b7df1fbe09a0ac3ebebdcc4b5d19e892f7f553d197ef772` |
-| `entry/src/main/ets/data/dao/BookChapterDao.ets` | `fbe61ea49f4c8c05c9bfae1fc119d8d369196cfa93845af4f5fa0fcee1e335dd` |
+| `entry/src/main/ets/data/dao/BookChapterDao.ets` | `76750ceb725e6428b0ae2102074e73ebd3945cf0e51d14fda9e0926e691321af` |
 | `entry/src/main/ets/data/dao/BookDao.ets` | `e576b4b446a8e5881fa2acc46ea7e52b9c5daaabdf2dad57d253ac98f616c65b` |
 | `entry/src/main/ets/data/entities/BookChapter.ets`（实体字段） | `97f6740671f8326c20e50cb6316784f8dc380e263619b5d7074d7e199cf52e80` |
 | `entry/src/main/ets/data/entities/Book.ets`（实体字段） | `a5a847b4596133f08fa0cd8ecd3897d47e1514a695619b40308fb3bdb11a3581` |
