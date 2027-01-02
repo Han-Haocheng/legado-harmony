@@ -1,8 +1,8 @@
 import { common } from '@kit.AbilityKit';
 import { fileIo } from '@kit.CoreFileKit';
 import { RssSource } from '../entities/RssSource';
-import { RssSourceDao } from '../dao/RssSourceDao';
 import { rssSourceFromJson } from './RssSourceJson';
+import { SourceHelp } from '../../help/source/SourceHelp';
 import { NoStackTraceException } from '../../exception/NoStackTraceException';
 import { HttpHelper } from '../../help/http/HttpHelper';
 import { newCallResponseBody, text, decompressed } from '../../help/http/OkHttpUtils';
@@ -16,11 +16,11 @@ import { isAbsUrl, isJsonArray, isJsonObject, isUri } from '../../utils/StringEx
  *
  * 1:1 口径：read 的分支顺序（JSON 对象 → JSON 数组 → 绝对 URL → Uri → 格式错误）、
  * validate（首元素 sourceUrl 为空抛格式错误）、readUrl（#requestWithoutUA 去尾 + UA 置 "null"、
- * 逐项校验 sourceUrl 键）、save（批量落库）逐条对齐。上游 save 委托
- * SourceHelp.insertRssSource（18+ 分组 toast + insert）；18PlusList.txt 资产本仓未携带
- * （上游 assets），按上游 catch 分支 = 空清单 = 全部 insert（known-deviations 平台替身：
- * 替身可证 = 清单空时放行；失效范围 = 清单非空时 18+ 拦截不生效）；toast 属 UI 副作用
- * （AppWebDav 同口径），后续接线时由 UI 层反馈。
+ * 逐项校验 sourceUrl 键）、save（批量落库）逐条对齐。上游 save 委托 canonical
+ * `help/source/SourceHelp.ets#SourceHelp.insertRssSource`（18+ 分组 toast + insert，已改引，旧逐条 DAO insert 已删除）；
+ * 18PlusList.txt 资产本仓未携带（上游 assets），按上游 catch 分支 = 空清单 = 全部 insert
+ * （known-deviations 平台替身：替身可证 = 清单空时放行；失效范围 = 清单非空时 18+ 拦截不生效）；
+ * toast 属 UI 副作用（AppWebDav 同口径），后续接线时由 UI 层反馈。
  *
  * 依赖落位（#550 盘点）：
  *  - 判别谓词：上游 StringExtensions.kt:32-67 是前缀/大括号判断，本文件内联同语义（全仓无既有导出，
@@ -36,11 +36,9 @@ import { isAbsUrl, isJsonArray, isJsonObject, isUri } from '../../utils/StringEx
  */
 export class RssSourceImporter {
   private readonly context: common.UIAbilityContext;
-  private readonly rssSourceDao: RssSourceDao;
 
-  constructor(context: common.UIAbilityContext, rssSourceDao: RssSourceDao) {
+  constructor(context: common.UIAbilityContext) {
     this.context = context;
-    this.rssSourceDao = rssSourceDao;
   }
 
   /** 上游 suspend fun read(input: String): List<RssSource>（when 分支顺序逐条对齐） */
@@ -79,11 +77,9 @@ export class RssSourceImporter {
     throw new NoStackTraceException(this.wrongFormat());
   }
 
-  /** 上游 suspend fun save(sources) = SourceHelp.insertRssSource(*sources)：逐条落库（18+ 拦截见头注） */
+  /** 上游 suspend fun save(sources) = SourceHelp.insertRssSource(*sources)：委托 canonical（18+ 拦截见头注） */
   async save(sources: RssSource[]): Promise<void> {
-    for (const source of sources) {
-      await this.rssSourceDao.insert(source);
-    }
+    await SourceHelp.insertRssSource(sources);
   }
 
   /** 上游 private fun List<RssSource>.validate()：首个元素 sourceUrl 为空即抛格式错误 */

@@ -3,15 +3,15 @@
  *
  * 平台边界（登记见 docs/known-deviations.md）：
  *  - appDb.bookSourceDao → AppModule.bookSources（getAll / getBookSource / upsert，Room 同步 → Promise）；
- *  - deleteSources 的 SourceHelp.deleteBookSources → 内联等价路径：delete(url) + cache.deleteSourceVariables(url)
- *    + AppCacheManager.clearSourceVariables()；上游 SourceConfig.removeSource(key) 本端未移植（B 档缺口登记）；
+ *  - deleteSources 委托 canonical `help/source/SourceHelp.ets#SourceHelp.deleteBookSources`（同一事务逐条删书源 +
+ *    变量缓存 + SourceConfig.removeSource，末尾清源变量缓存）；旧内联删源路径已删除（help 接线卡 issue #759）；
  *  - GSON.fromJsonObject/fromJsonArray → JSON.parse 形状校验 + BookSource.fromJsonArray（本端唯一解析面）；
  *  - TextUtils.isEmpty → length === 0；isNotBlank → utils/RegexDeadlineSequence#isNotBlank。
  */
 import { ReturnData } from '../ReturnData';
 import { BookSource } from '../../data/entities/BookSource';
 import { AppModule } from '../../di/AppModule';
-import { AppCacheManager } from '../../help/CacheManager';
+import { SourceHelp } from '../../help/source/SourceHelp';
 import { isNotBlank } from '../../utils/RegexDeadlineSequence';
 
 function parseBookSourceObject(postData: string): BookSource | null {
@@ -119,12 +119,7 @@ export class BookSourceController {
         throw new Error('expected array');
       }
       const sources: BookSource[] = BookSource.fromJsonArray(postData);
-      for (let i: number = 0; i < sources.length; i++) {
-        const key: string = sources[i].bookSourceUrl;
-        await AppModule.bookSources.delete(key);
-        await AppModule.cache.deleteSourceVariables(key);
-      }
-      AppCacheManager.clearSourceVariables();
+      await SourceHelp.deleteBookSources(sources);
     } catch (err) {
       const e: Error = err as Error;
       const message: string = e.message !== undefined && e.message !== null && e.message.length > 0

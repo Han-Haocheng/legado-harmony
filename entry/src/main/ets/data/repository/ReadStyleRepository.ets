@@ -3,6 +3,7 @@ import { ReadBookConfig } from '../../help/config/ReadBookConfig';
 import { DefaultData } from '../../help/DefaultData';
 import { FileUtils } from '../../utils/FileUtils';
 import { ZipUtils } from '../../utils/ZipUtils';
+import { fontDir as fontLoaderFontDir } from '../../help/FontLoader';
 
 /**
  * 上游 data/repository/ReadStyleRepository.kt（395 行）—— 排版配置的文件层。
@@ -422,8 +423,10 @@ export class ReadStyleRepository {
     return FileUtils.getPath(this.externalFilesDir, ['bg']);
   }
 
+  /** 上游 appCtx.externalFiles.getFile("font")：字体目录口径唯一真源是 help/FontLoader.ets#fontDir（改引） */
   private fontDir(): string {
-    return FileUtils.getPath(this.externalFilesDir, ['font']);
+    const dir: string | null = fontLoaderFontDir(this.externalFilesDir);
+    return dir === null ? FileUtils.getPath(this.externalFilesDir, ['font']) : dir;
   }
 
   private exportDir(): string {

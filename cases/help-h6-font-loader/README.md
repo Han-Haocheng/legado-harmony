@@ -13,7 +13,7 @@
 
 - `node scripts/find-reuse.mjs FontLoader` 未登记；产品 `help/` 无 FontLoader 实现；`ReadStyleRepository`/`HighlightRuleAssetTransfer` 的 fontDir 是各自内联路径（非同名能力复制，本批不强行改引）。
 - `FileDoc` 复用产品 `service/localBook/import/Models.ets#FileDoc`（唯一真源，不另定义）。
-- FontLoader 未接线（上游调用方 HighlightRuleAssetTransfer / ReadStyleRepository / ThemeConfigViewModel 均未改引）；用户可见入口待后续接线卡。
+- FontLoader 接线（issue #759）：`data/repository/ReadStyleRepository.ets#fontDir` 已改引 `FontLoader.fontDir`；`HighlightRuleAssetTransfer` 只接收 fontDir 参数、无 FontLoader 调用点（核对无改引必要）；`ThemeConfigViewModel` 与字体选择 UI（上游 FontSelectGrid/FontSelectSheet）未移植，用户可见入口待 UI 域接线。
 
 ## 判据读数（本分支实测）
 

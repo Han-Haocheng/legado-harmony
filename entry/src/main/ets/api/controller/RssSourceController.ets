@@ -5,11 +5,12 @@
  *  - appDb.rssSourceDao → AppModule.rssSources（flowAll / getByKey / insertSources / deleteSources，Room 同步 → Promise）；
  *  - GSON.fromJsonObject/fromJsonArray → JSON.parse 形状校验 + data/repository/RssSourceJson.ets 唯一解析面；
  *  - TextUtils.isEmpty → length === 0；isBlank → !utils/RegexDeadlineSequence#isNotBlank；
- *  - SourceHelp.deleteRssSources → AppModule.rssSources.deleteSources（删源 + 该源文章 + 变量缓存）。
+ *  - deleteSources 委托 canonical `help/source/SourceHelp.ets#SourceHelp.deleteRssSources`（同一事务逐条删源 +
+ *    该源文章 + 变量缓存，末尾清源变量缓存）；旧内联路径（AppModule.rssSources.deleteSources + 清缓存）已删除（help 接线卡 issue #759）。
  */
 import { ReturnData } from '../ReturnData';
 import { RssSource } from '../../data/entities/RssSource';
-import { AppCacheManager } from '../../help/CacheManager';
+import { SourceHelp } from '../../help/source/SourceHelp';
 import { rssSourceFromJson } from '../../data/repository/RssSourceJson';
 import { AppModule } from '../../di/AppModule';
 import { isNotBlank } from '../../utils/RegexDeadlineSequence';
@@ -128,8 +129,7 @@ export class RssSourceController {
     if (sources === null) {
       return new ReturnData().setErrorMsg('格式不对');
     }
-    await AppModule.rssSources.deleteSources(sources);
-    AppCacheManager.clearSourceVariables();
+    await SourceHelp.deleteRssSources(sources);
     return new ReturnData().setData('已执行');
   }
 }

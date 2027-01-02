@@ -32,8 +32,8 @@ const PINS = [
   ['entry/src/main/ets/api/ReturnData.ets', 'f8aae973d96310312566824e6e823ab5941b205e716869392b252b74ab5489e5'],
   ['entry/src/main/ets/api/ReaderWebChapter.ets', 'd7a16355455e67ad1d879d632fc8d916515da86da7c4974dfacbf2a8038731fc'],
   ['entry/src/main/ets/api/controller/ReplaceRuleController.ets', 'f566d297a0a37eb4cefee5c19425633447d0a7b050781dbb0a65f8d9889594c1'],
-  ['entry/src/main/ets/api/controller/BookSourceController.ets', 'f456db8e1235b908a7c3ae50c327726ca5c4f0a4166754b6e2486a05f58429e5'],
-  ['entry/src/main/ets/api/controller/RssSourceController.ets', '0e470248341365cb550aa0feedbf7a379f440e29759550f7ecaf9691a66bb00c'],
+  ['entry/src/main/ets/api/controller/BookSourceController.ets', '8624e2048927adad22e3e8193779f742222534ba87d9a5b3a0aafa6bca500c25'],
+  ['entry/src/main/ets/api/controller/RssSourceController.ets', '1870d19de9cca1ce9988f875d6d78005c45b6719021589624b56ded4830f33f1'],
   ['entry/src/main/ets/lib/jsoup/Dom.ets', 'e4e0a4776a4b0b2d583fd374944bcdc4758632082c4552f62be3fc5c8c56118b'],
   ['entry/src/main/ets/service/source/engine/Utils.ets', '3a099f5b40a57b30a7fb57aab254d3e54aece456f16d9d8964e2fbec05fbe8d9'],
   ['entry/src/main/ets/utils/ReplaceRuleEngine.ets', '4a9b427bdeee9c09b83b3344cf5092ad77a073026f39a035709598d9f6deda51'],
@@ -245,6 +245,25 @@ STUBS.set('entry/src/main/ets/lib/jsoup/lib/DomBridge.ts', [
   '}',
   'export function parseHtmlNative(_html: string): any { throw new Error("DomBridge stub: parse not used"); }',
   'export function selectAllNative(_selector: string, _nodes: any, _xmlMode: boolean): any[] { return []; }',
+].join('\n'));
+
+STUBS.set('entry/src/main/ets/help/source/SourceHelp.ts', [
+  '// case 替身：SourceHelp 边界（issue #759 接线后两控制器改走 SourceHelp；与 Kotlin harness 的 SourceHelp stub 同语义：删源 + 变量缓存 + clear 计数）',
+  "import { AppModule } from '../../di/AppModule.ts';",
+  "import { state } from '../../__replay__/state.ts';",
+  'export class SourceHelp {',
+  '  static async deleteBookSources(sources: any[]): Promise<void> {',
+  '    for (const s of sources) {',
+  '      await AppModule.bookSources.delete(s.bookSourceUrl);',
+  '      await AppModule.cache.deleteSourceVariables(s.bookSourceUrl);',
+  '    }',
+  '    state.cacheClearCount++;',
+  '  }',
+  '  static async deleteRssSources(sources: any[]): Promise<void> {',
+  '    await AppModule.rssSources.deleteSources(sources);',
+  '    state.cacheClearCount++;',
+  '  }',
+  '}',
 ].join('\n'));
 
 const written = [];
