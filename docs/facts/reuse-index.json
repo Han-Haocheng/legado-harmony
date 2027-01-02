@@ -4077,6 +4077,44 @@
       ],
       "enforceTargetCmd": null,
       "note": "2027-01-02 其余逻辑根批 M-5b-2（#768）登记：canonical 按上游路径落位 service/ExportBookService.ets（纯逻辑子集 + ExportBookPorts 端口注入，未注入 fail-closed）；epub 写出只走端口不证字节；旧 service/bookexport/BookExportService.ets 同 PR 改薄适配委托 canonical 保留公开 API（AppModule 本卡不碰）。"
+    },
+    {
+      "id": "remoteBookPlatform",
+      "capability": "远程书（WebDAV）平台端口实现：RemoteBookWebDavPlatform 7 方法 + RemoteBookShelfPort 1 方法（装配点 di/AppModule.init）",
+      "canonical": "entry/src/main/ets/service/remote/RemoteBookPlatform.ets#RemoteBookWebDavPlatformImpl",
+      "mergeTarget": "entry/src/main/ets/service/remote/RemoteBookPlatform.ets",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/model/remote/RemoteBookWebDav.kt（7 处平台边界）、RemoteBook.kt（isOnBookShelf）、LocalBook.kt:554-594（saveBookFile/isOnBookShelf）；pin 2e2c63c3；平台边界无 Kotlin 同形产物（C 类平台替身）",
+      "deletePlan": null,
+      "aliases": [
+        "RemoteBookWebDavPlatformImpl",
+        "RemoteBookShelfPortImpl",
+        "RemoteBookWebDavPlatform",
+        "RemoteBookShelfPort",
+        "远程书平台端口",
+        "remoteBookPlatform"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-03 issue #796 登记即声明唯一：唯一平台端口实现文件（两实现类同文件），存储口径为 C 类平台替身（沙箱 books 落盘，替身可证/失效范围见 docs/known-deviations.md「远程书导入平台端口（issue #796…）」）；改实现必须同步 cases/remote-book-wiring。"
+    },
+    {
+      "id": "remoteBookImportBridge",
+      "capability": "远程书导入落库桥：LocalBook.importFiles(uri) 端口真桥（prepare → importFiles → getBook 回读持久行）",
+      "canonical": "entry/src/main/ets/service/remote/RemoteBookImportBridge.ets#RemoteBookImportBridge",
+      "mergeTarget": "entry/src/main/ets/service/remote/RemoteBookImportBridge.ets",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/data/repository/RemoteBookRepository.kt:119-130（importRemoteBookToShelf 调 LocalBook.importFiles）；LocalBook.kt:410-446；pin 2e2c63c3；异步+回读持久行为本端平台差异（B 档）",
+      "deletePlan": null,
+      "aliases": [
+        "RemoteBookImportBridge",
+        "远程书落库桥",
+        "importFiles 端口",
+        "remoteBookImportBridge"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-03 issue #796 登记即声明唯一：RemoteBookRepositoryDeps.importFiles 端口唯一真桥；组合根注入点 di/AppModule.init，禁止再在 AppModule 内联第二份导入回读逻辑。"
     }
   ],
   "exempt": [
