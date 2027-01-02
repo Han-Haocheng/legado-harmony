@@ -3897,6 +3897,43 @@
       ],
       "enforceTargetCmd": null,
       "note": "2027-01-02 其余逻辑根批 M-5a（#749）登记：既有 canonical；同日 help 批 H6（#753）起 DirectLinkUploadRepository.upload 委托 help/DirectLinkUpload.upLoad（直链上传可用），BaseRuleViewModel 构造注入该接口，不另写上传实现。"
+    },
+    {
+      "id": "cacheBook",
+      "capability": "缓存书协调器（taskMap/explicitFifo/stateStore、调度循环、暂停/恢复/remove/close/shutdown、flows 投影与兼容读面）",
+      "canonical": "entry/src/main/ets/model/CacheBook.ets#CacheBook",
+      "mergeTarget": "entry/src/main/ets/model/CacheBook.ets",
+      "status": "canonical",
+      "callers": 7,
+      "upstream": "app/src/main/java/io/legado/app/model/CacheBook.kt（pin 2e2c63c3）；golden cases/misc-m5b1-cachebook s01–s12（协调器段，389 项中的协调器/状态面）",
+      "deletePlan": null,
+      "aliases": [
+        "cacheBook",
+        "CacheBook",
+        "CacheBookState",
+        "CacheQueueEntry",
+        "缓存书协调器"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 其余逻辑根批 M-5b-1（#757）登记：同 PR 以 canonical 1:1 实现替换旧 397 行波 3 薄适配 model/CacheBook.ets（旧 runQueue/runBook 简化下载循环与 install/WebBookContentPort/MaintenanceSavePort/sourceDaoGetter/chapterDaoGetter 装配面删除；改由 CacheBook.install + CacheBookServiceContext/CacheBookServiceHost 边界承载，登记见 docs/known-deviations.md）。既有调用点只走兼容投影面（CacheBookState/getState/getPendingAdmission/isDownloadRunning/startAll/onCacheSuccess/onQueueChanged/onStateChange），无第二套执行逻辑。"
+    },
+    {
+      "id": "cacheBookService",
+      "capability": "缓存书前台服务（Intent 重建、准入队列与 generation、flush/admit/drain、下载循环、通知与诊断）",
+      "canonical": "entry/src/main/ets/service/CacheBookService.ets#CacheBookService",
+      "mergeTarget": "entry/src/main/ets/service/CacheBookService.ets",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/service/CacheBookService.kt（pin 2e2c63c3）；golden cases/misc-m5b1-cachebook s01–s03、s10–s12（服务场景）",
+      "deletePlan": null,
+      "aliases": [
+        "cacheBookService",
+        "CacheBookService",
+        "CacheBookServiceIntent",
+        "缓存书服务"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 其余逻辑根批 M-5b-1（#757）登记：唯一缓存书前台服务实现；平台侧经 CacheBookServiceHost / CacheBookServiceContext / CacheBookServiceDataPort 注入（B 档四档登记见 docs/known-deviations.md「其余逻辑根批 M-5b-1 四档登记」）；产品前台服务宿主待接线（AppModule 仅装配 CacheBook.install，serviceContext 传 null → startCacheBookService fail-closed）。"
     }
   ],
   "exempt": [

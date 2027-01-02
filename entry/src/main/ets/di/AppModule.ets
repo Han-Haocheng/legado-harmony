@@ -158,7 +158,7 @@ import { CacheDaoImpl } from '../data/CacheDaoImpl';
 import { BookSourceDao } from '../data/dao/BookSourceDao';
 import { BookSource } from '../data/entities/BookSource';
 import { BookChapter } from '../data/entities/BookChapter';
-import { CacheBook, MaintenanceSavePort, WebBookContentPort } from '../model/CacheBook';
+import { CacheBook } from '../model/CacheBook';
 import { BookExportService } from '../service/bookexport/BookExportService';
 import { BookSourceDaoImpl } from '../data/BookSourceDaoImpl';
 import { GetChapterContentUseCase, WebBookPort } from '../domain/usecase/GetChapterContentUseCase';
@@ -737,11 +737,13 @@ export class AppModule {
       }, (oldBook: Book, newBook: Book): void => {
         AppModule.bookCacheMaintenanceRepository.moveBookCacheDir(oldBook, newBook);
       });
-      // 波 3（issue #140）：CacheBook 等价物装配（正文网络面走 WebBook.getContentAwait，落盘走维护仓储同布局）。
-      CacheBook.install(new WebBookContentPort(),
-        new MaintenanceSavePort(AppModule.bookCacheMaintenanceRepository));
-      CacheBook.sourceDaoGetter = (): BookSourceDao => AppModule.bookSourceDao;
-      CacheBook.chapterDaoGetter = (): BookChapterDao => AppModule.chapters;
+      // 1:1 协调器装配（issue #757，上游 model/CacheBook.kt）：DAO/设置网关 getter 闭包 + 前台服务上下文。
+      // CacheBookService 平台宿主（通知/前台/资源串）尚未落地 → 第五参传 null（startCacheBookService fail-closed；
+      // 失效范围与待接线卡见 docs/known-deviations.md「其余逻辑根批 M-5b-1」）。
+      CacheBook.install((): BookDao => AppModule.book, (): BookSourceDao => AppModule.bookSourceDao,
+        (): BookChapterDao => AppModule.chapters,
+        (): DownloadCacheSettingsRepository => AppModule.downloadCacheSettingsRepository,
+        null);
       // 导出执行面（issue #155）：与 CacheBook 同一函数注入惯用法（parserOf 静态方法、isLocalBook 用
       // 本组合根的判据），tempRoot 用 cacheDir（epub 打包中转，写完即删）。
       AppModule.bookExportServiceInstance = new BookExportService(AppModule.chapters,
