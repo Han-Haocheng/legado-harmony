@@ -219,15 +219,21 @@ extension BusClientTyped on BusClient {
   /// reader.progress.get  params=bookUrl:string  returns=object(bookUrl,durChapterIndex,durChapterPos,durChapterTitle,chapterCount)
   Future<Map<String, Object?>> readerProgressGet({String? bookUrl}) =>
       call("reader.progress.get", <String, Object?>{'bookUrl': bookUrl}).then((value) => BusClient.asMap(value));
-  /// reader.style.get  params=  returns=object(styleSelect,shareLayout,...typography)
+  /// reader.style.get  params=  returns=object(styleSelect,shareLayout,underline,underlineHeight,underlinePadding,underlineExtend,underlineColor,underlineColorNight,dottedLine,dottedBase,dottedRatio,bgAlpha,...typography)
   Future<Map<String, Object?>> readerStyleGet() =>
       call("reader.style.get", const <String, Object?>{}).then((value) => BusClient.asMap(value));
-  /// reader.style.set  params=patch:object  returns=object(styleSelect,shareLayout,...typography)
+  /// reader.style.set  params=patch:object  returns=object(styleSelect,shareLayout,underline,underlineHeight,underlinePadding,underlineExtend,underlineColor,underlineColorNight,dottedLine,dottedBase,dottedRatio,bgAlpha,...typography)
   Future<Map<String, Object?>> readerStyleSet({Map<String, Object?>? patch}) =>
       call("reader.style.set", <String, Object?>{'patch': patch}).then((value) => BusClient.asMap(value));
   /// reader.progress.up  params=bookUrl:string, chapterIndex:int, chapterPos:int, chapterTitle?:string, chapterCurrentPage?:int, chapterTotalPages?:int, percentage?:int  returns=object(bookUrl,chapterIndex,chapterPos,chapterTitle,chapterCurrentPage,chapterTotalPages,percentage,persisted,published)
   Future<Map<String, Object?>> readerProgressUp({String? bookUrl, int? chapterIndex, int? chapterPos, String? chapterTitle, int? chapterCurrentPage, int? chapterTotalPages, int? percentage}) =>
       call("reader.progress.up", <String, Object?>{'bookUrl': bookUrl, 'chapterIndex': chapterIndex, 'chapterPos': chapterPos, 'chapterTitle': chapterTitle, 'chapterCurrentPage': chapterCurrentPage, 'chapterTotalPages': chapterTotalPages, 'percentage': percentage}).then((value) => BusClient.asMap(value));
+  /// reader.highlightRules.list  params=configName?:string  returns=object(configName,count,rules:HighlightRuleRow[])
+  Future<Map<String, Object?>> readerHighlightRulesList({String? configName}) =>
+      call("reader.highlightRules.list", <String, Object?>{'configName': configName}).then((value) => BusClient.asMap(value));
+  /// reader.chapter.styles  params=bookUrl:string, index:int, densityPx?:number, scaledDensityPx?:number  returns=object(bookUrl,index,configName,titleText,bodyText,intervals:[{target,start,endExclusive,style}])
+  Future<Map<String, Object?>> readerChapterStyles({String? bookUrl, int? index, num? densityPx, num? scaledDensityPx}) =>
+      call("reader.chapter.styles", <String, Object?>{'bookUrl': bookUrl, 'index': index, 'densityPx': densityPx, 'scaledDensityPx': scaledDensityPx}).then((value) => BusClient.asMap(value));
   /// record.overview  params=range:object?, limit:int?, cursor:string?  returns=object(items:object(bookUrl,name,totalMs,lastRead)[],total,nextCursor)
   Future<Map<String, Object?>> recordOverview({Map<String, Object?>? range, int? limit, String? cursor}) =>
       call("record.overview", <String, Object?>{'range': range, 'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));

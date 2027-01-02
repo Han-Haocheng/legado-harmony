@@ -30,7 +30,7 @@ function fail(message) {
 
 const PRODUCT_PINS = [
   ['entry/src/main/ets/feature/reader/core/style/ReaderHighlightStyleMapper.ets', 'b97a9e6718ba4663733488317e2da5480358251e500ad640bd2f5bdf76cf5d8e'],
-  ['entry/src/main/ets/feature/reader/core/style/ReaderCharacterStyle.ets', 'ccf59b68cb8991a539330cc40b8b4e4a59e4e5e7e265d64debf0173282f1bfeb'],
+  ['entry/src/main/ets/feature/reader/core/style/ReaderCharacterStyle.ets', '7494de221153de3b2c94286423ced4425fb169365ba4943a1518062dc7311770'],
   ['entry/src/main/ets/feature/reader/core/style/ReaderBackgroundBounds.ets', 'd9bdbe48463a96c9cea675090b3bb5c7c7f47c28e859175fbc453e9ff00fd6fe'],
   ['entry/src/main/ets/feature/reader/core/style/ReaderPageUnderlineFactory.ets', 'fab6ed34d17252e484bf364b2caae1f17f7fa67102217186aa5edd301e56e294'],
   ['entry/src/main/ets/feature/reader/core/model/ReaderPage.ets', 'f3bf612177c5586a6a0c1fa282c32378edb6b37316f7e373d93738463be270fc'],

@@ -212,6 +212,30 @@ export class ReaderCharacterStyleResolver {
   }
 }
 
+/**
+ * 编译后单个逐字区间（鸿蒙投影补充，#793 / 784-b）：左闭右开 [start, endExclusive)，
+ * bodyStyle/titleStyle 分别是 compile 已 resolve 的正文/标题 winner（可空）。
+ * 只读视图，供 bridge 投影使用；不参与 compile/resolve 语义。
+ */
+export class ReaderCompiledStyleInterval {
+  readonly start: number;
+  readonly endExclusive: number;
+  readonly bodyStyle: ReaderCharacterStyle | null;
+  readonly titleStyle: ReaderCharacterStyle | null;
+
+  constructor(
+    start: number,
+    endExclusive: number,
+    bodyStyle: ReaderCharacterStyle | null,
+    titleStyle: ReaderCharacterStyle | null,
+  ) {
+    this.start = start;
+    this.endExclusive = endExclusive;
+    this.bodyStyle = bodyStyle;
+    this.titleStyle = titleStyle;
+  }
+}
+
 export class ReaderCompiledStyleRanges {
   private readonly boundaries: number[];
   private readonly bodyStyles: (ReaderCharacterStyle | null)[];
@@ -230,6 +254,24 @@ export class ReaderCompiledStyleRanges {
     this.boundaries = boundaries;
     this.bodyStyles = bodyStyles;
     this.titleStyles = titleStyles;
+  }
+
+  /**
+   * 鸿蒙投影补充（#793 / 784-b）：把 compile 产出的边界切分只读导出为区间列表。
+   * 不移动 cursor、不改 resolve 语义；相邻区间即便 winner 相同也照原样给出（不合并）。
+   */
+  intervals(): ReaderCompiledStyleInterval[] {
+    const result: ReaderCompiledStyleInterval[] = [];
+    const count: number = Math.max(this.boundaries.length - 1, 0);
+    for (let index = 0; index < count; index++) {
+      result.push(new ReaderCompiledStyleInterval(
+        this.boundaries[index],
+        this.boundaries[index + 1],
+        this.bodyStyles[index],
+        this.titleStyles[index],
+      ));
+    }
+    return result;
   }
 
   resolve(position: number, isTitle: boolean): ReaderCharacterStyle | null {

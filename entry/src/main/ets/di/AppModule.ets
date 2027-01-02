@@ -83,6 +83,7 @@ import { ChapterSpeechRepository } from '../data/repository/ChapterSpeechReposit
 import { CloudTtsEngineRepository } from '../data/repository/CloudTtsEngineRepository';
 import { CloudTtsCredentialCipher } from '../data/security/CloudTtsCredentialCipher';
 import { HighlightTagRuleRepository } from '../data/repository/HighlightTagRuleRepository';
+import { HighlightRuleRepository } from '../data/repository/HighlightRuleRepository';
 import { CastCapsuleStyleStore } from '../feature/reader/core/cast/CastCapsuleStyleStore';
 import { DictRuleRepository } from '../data/repository/DictRuleRepository';
 import { TxtTocRuleRepository } from '../data/repository/TxtTocRuleRepository';
@@ -397,6 +398,8 @@ export class AppModule {
   private static chapterSpeechRepositoryInstance: ChapterSpeechRepository | null = null;
   /** 上游 data/repository/HighlightTagRuleRepository.kt 的实现（data/repository/HighlightTagRuleRepository.ets） */
   private static highlightTagRuleRepositoryInstance: HighlightTagRuleRepository | null = null;
+  /** 上游 data/repository/HighlightRuleRepository.kt 的实现（#793 懒建单例；reader.highlightRules.list / reader.chapter.styles 消费） */
+  private static highlightRuleRepositoryInstance: HighlightRuleRepository | null = null;
   /** 上游 data/repository/DictRuleRepository.kt 的实现（data/repository/DictRuleRepository.ets） */
   private static dictRuleRepositoryInstance: DictRuleRepository | null = null;
   /** 上游 data/repository/TxtTocRuleRepository.kt 的实现（data/repository/TxtTocRuleRepository.ets） */
@@ -1560,6 +1563,14 @@ export class AppModule {
       throw new Error('AppModule not initialized');
     }
     return AppModule.highlightTagRuleRepositoryInstance;
+  }
+  /** 上游 HighlightRuleRepository（data/repository/HighlightRuleRepository.ets）；首次访问懒建单例，AppModule 未初始化时由依赖 getter 明确报错 */
+  static get highlightRuleRepository(): HighlightRuleRepository {
+    if (AppModule.highlightRuleRepositoryInstance === null) {
+      AppModule.highlightRuleRepositoryInstance = new HighlightRuleRepository(
+        AppModule.highlightRule, AppModule.castCharacters, AppModule.context);
+    }
+    return AppModule.highlightRuleRepositoryInstance;
   }
   /** 上游 DictRuleRepository（data/repository/DictRuleRepository.ets）；未初始化时明确报错，不返回空实现 */
   static get dictRuleRepository(): DictRuleRepository {
