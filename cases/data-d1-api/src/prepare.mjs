@@ -43,7 +43,7 @@ const PINS = [
   ['entry/src/main/ets/exception/RegexTimeoutException.ets', 'ef8bd2c7e8ac353b375db0ba19dc1899f7bb0e2208af7cda9e89e0344ca99f69'],
   ['entry/src/main/ets/help/http/IOException.ets', 'a4586c1280b74cc450a52f1dee79b4bf648ea8dead89016f15335c7bfffd1e73'],
   ['entry/src/main/ets/data/entities/ReplaceRule.ets', '15bbb3ab2f2853b58b353760f1de57804f8f88751c9693a7dcfe3a7f86249fe4'],
-  ['entry/src/main/ets/data/entities/BookSource.ets', '01c581cf6e23f9985bac52344fc717edfdc555dda29fe1b2bd6c7d5c6e62fd40'],
+  ['entry/src/main/ets/data/entities/BookSource.ets', 'f9de13613d6bbd6a622e86dec52aad8040d65471a4b20a179216f826b4180c6a'],
   ['entry/src/main/ets/data/entities/rule/RuleJson.ets', '69a65a224b6eee5eb68a805dd589abb4dadbbd9302f365510f0bc12b22259b73'],
   ['entry/src/main/ets/data/entities/rule/BookListRule.ets', 'e99b62d2128d829a0221cf1c4d60e3049b8cbdb872475860a2d6aff5135970b5'],
   ['entry/src/main/ets/data/entities/rule/SearchRule.ets', '3a0b655aa28eed68cccb6e81b63d64d8dbcc471102b396b9a4233f0810a2d274'],
@@ -207,6 +207,11 @@ STUBS.set('entry/src/main/ets/utils/AppLog.ts', [
   '  static info(_message: string): void {}',
   '  static debug(_message: string): void {}',
   '}',
+].join('\n'));
+STUBS.set('entry/src/main/ets/help/source/BookSourceExtensions.ts', [
+  '// case 替身：BookSource 静态加载依赖（BookSource 的 exploreKinds/clearExploreKindsCache 改委托 help/source/BookSourceExtensions；本案不触及 exploreKinds）。',
+  'export async function exploreKindsOf(_source: any): Promise<any[]> { return []; }',
+  'export function clearExploreKindsCacheOf(_source: any): void {}',
 ].join('\n'));
 STUBS.set('entry/src/main/ets/service/jsengine/SourceScopeBindings.ts', [
   '// case 替身：BookSource 静态加载依赖（本案不触及 exploreKinds）。',

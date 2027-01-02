@@ -1,0 +1,141 @@
+[
+  {
+    "scenario": "s1_not_video",
+    "pages": [
+      {
+        "text": "calls=getBook"
+      },
+      {
+        "text": "replace=0"
+      }
+    ]
+  },
+  {
+    "scenario": "s2_book_missing",
+    "pages": [
+      {
+        "text": "calls=getBook"
+      },
+      {
+        "text": "replace=0"
+      }
+    ]
+  },
+  {
+    "scenario": "s3_existing_chapters",
+    "pages": [
+      {
+        "text": "calls=getBook,getChapterList"
+      },
+      {
+        "text": "replace=0"
+      }
+    ]
+  },
+  {
+    "scenario": "s4_source_missing",
+    "pages": [
+      {
+        "text": "calls=getBook,getChapterList,getBookSource"
+      },
+      {
+        "text": "replace=0"
+      }
+    ]
+  },
+  {
+    "scenario": "s5_preload_flow",
+    "pages": [
+      {
+        "text": "calls=getBook,getChapterList,getBookSource,loadBookInfo,loadChapters,replaceChaptersAndUpdateBook"
+      },
+      {
+        "text": "info=1|chapters=1"
+      },
+      {
+        "text": "replace=1|old=v5|book=v5"
+      },
+      {
+        "text": "indices=0,1,2"
+      }
+    ]
+  },
+  {
+    "scenario": "s6_toc_present",
+    "pages": [
+      {
+        "text": "calls=getBook,getChapterList,getBookSource,loadChapters,replaceChaptersAndUpdateBook"
+      },
+      {
+        "text": "info=0|chapters=1"
+      },
+      {
+        "text": "indices=0,1"
+      }
+    ]
+  },
+  {
+    "scenario": "s7_empty_chapters",
+    "pages": [
+      {
+        "text": "calls=getBook,getChapterList,getBookSource,loadChapters"
+      },
+      {
+        "text": "replace=0"
+      }
+    ]
+  },
+  {
+    "scenario": "s8_dedup",
+    "pages": [
+      {
+        "text": "getBookCalls=1"
+      },
+      {
+        "text": "replaceAfterDup=1"
+      },
+      {
+        "text": "getBookAfterSecond=2|replaceAfterSecond=2"
+      }
+    ]
+  },
+  {
+    "scenario": "s9_failure_swallowed",
+    "pages": [
+      {
+        "text": "escaped="
+      },
+      {
+        "text": "getBookCalls=1|replace=0"
+      },
+      {
+        "text": "retryGetBookCalls=2|retryReplace=1"
+      }
+    ]
+  },
+  {
+    "scenario": "s10_load_failure",
+    "pages": [
+      {
+        "text": "escaped="
+      },
+      {
+        "text": "calls=getBook,getChapterList,getBookSource,loadChapters"
+      },
+      {
+        "text": "replace=0"
+      },
+      {
+        "text": "retryReplace=1"
+      }
+    ]
+  },
+  {
+    "scenario": "s11_old_book_url",
+    "pages": [
+      {
+        "text": "old=oldUrl|book=newUrl"
+      }
+    ]
+  }
+]

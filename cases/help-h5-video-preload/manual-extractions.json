@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "io.legado.app.data.entities.Book",
+    "io.legado.app.constant.BookType",
+    "io.legado.app.data.entities.BookChapter",
+    "io.legado.app.data.entities.BookSource",
+    "io.legado.app.data.appDb",
+    "io.legado.app.data.repository.VideoContentRepository",
+    "io.legado.app.data.repository.BookRepository",
+    "org.koin.core.context.GlobalContext",
+    "kotlinx.coroutines",
+    "kotlinx.coroutines.sync"
+  ],
+  "stubs": [
+    {
+      "symbol": "io.legado.app.data.entities.Book",
+      "path": "stubs/entities/Book.kt",
+      "content": "package io.legado.app.data.entities\n\nimport io.legado.app.constant.BookType\n\n/** 边界替身：闭包只用 bookUrl / tocUrl / origin / type / isVideo（上游 isVideo 是 BookExtensions.kt 扩展，按 isType(video) 建模）。 */\nclass Book {\n    var bookUrl: String = \"\"\n    var tocUrl: String = \"\"\n    var origin: String = \"\"\n    var type: Int = BookType.text\n    val isVideo: Boolean get() = (type and BookType.video) > 0\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.constant.BookType",
+      "path": "stubs/constant/BookType.kt",
+      "content": "package io.legado.app.constant\n\n/** 边界替身：只用到 video / text 两个类型位（数值照抄上游 BookType.kt）。 */\nobject BookType {\n    const val video = 0b100\n    const val text = 0b1000\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.data.entities.BookChapter",
+      "path": "stubs/entities/BookChapter.kt",
+      "content": "package io.legado.app.data.entities\n\n/** 边界替身：VideoBookPreloader 只写 chapter.index 并回传列表。 */\nclass BookChapter {\n    var index: Int = 0\n    var title: String = \"\"\n    var url: String = \"\"\n    var bookUrl: String = \"\"\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.data.entities.BookSource",
+      "path": "stubs/entities/BookSource.kt",
+      "content": "package io.legado.app.data.entities\n\n/** 边界替身：VideoBookPreloader 只把 source 透传给 VideoContentRepository。 */\nclass BookSource {\n    var bookSourceUrl: String = \"\"\n    var bookSourceName: String = \"\"\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.data.appDb",
+      "path": "stubs/appDb.kt",
+      "content": "package io.legado.app.data\n\nimport io.legado.app.data.entities.Book\nimport io.legado.app.data.entities.BookChapter\nimport io.legado.app.data.entities.BookSource\n\n/** 边界替身：闭包只调 bookDao.getBook / bookChapterDao.getChapterList / bookSourceDao.getBookSource。 */\ninterface BookDao {\n    suspend fun getBook(bookUrl: String): Book?\n}\n\ninterface BookChapterDao {\n    suspend fun getChapterList(bookUrl: String): List<BookChapter>\n}\n\ninterface BookSourceDao {\n    suspend fun getBookSource(key: String): BookSource?\n}\n\nclass AppDatabase {\n    private var book: BookDao? = null\n    private var chapter: BookChapterDao? = null\n    private var source: BookSourceDao? = null\n\n    var bookDao: BookDao\n        get() = book ?: error(\"stub: bookDao 未设置\")\n        set(value) { book = value }\n\n    var bookChapterDao: BookChapterDao\n        get() = chapter ?: error(\"stub: bookChapterDao 未设置\")\n        set(value) { chapter = value }\n\n    var bookSourceDao: BookSourceDao\n        get() = source ?: error(\"stub: bookSourceDao 未设置\")\n        set(value) { source = value }\n}\n\nobject AppDbHolder {\n    var current: AppDatabase? = null\n}\n\nval appDb: AppDatabase\n    get() = AppDbHolder.current ?: error(\"stub: appDb 未设置\")\n"
+    },
+    {
+      "symbol": "io.legado.app.data.repository.VideoContentRepository",
+      "path": "stubs/VideoContentRepository.kt",
+      "content": "package io.legado.app.data.repository\n\nimport io.legado.app.data.entities.Book\nimport io.legado.app.data.entities.BookChapter\nimport io.legado.app.data.entities.BookSource\n\n/** 边界替身：闭包只调 loadBookInfo / loadChapters（open class 供 harness 覆写记录调用）。 */\nopen class VideoContentRepository {\n    open suspend fun loadBookInfo(source: BookSource, book: Book) {}\n    open suspend fun loadChapters(source: BookSource, book: Book): List<BookChapter> = emptyList()\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.data.repository.BookRepository",
+      "path": "stubs/BookRepository.kt",
+      "content": "package io.legado.app.data.repository\n\nimport io.legado.app.data.entities.Book\nimport io.legado.app.data.entities.BookChapter\n\n/** 边界替身：闭包只调 replaceChaptersAndUpdateBook（open class 供 harness 覆写记录调用）。 */\nopen class BookRepository {\n    open suspend fun replaceChaptersAndUpdateBook(book: Book, chapters: List<BookChapter>, oldBookUrl: String = book.bookUrl) {}\n}\n"
+    },
+    {
+      "symbol": "org.koin.core.context.GlobalContext",
+      "path": "stubs/GlobalContext.kt",
+      "content": "package org.koin.core.context\n\n/** 边界替身：GlobalContext.get().get<T>() 按 Class 从注册表取单例。 */\nclass Koin {\n    val instances = HashMap<Class<*>, Any>()\n    fun <T : Any> register(clazz: Class<T>, instance: T) { instances[clazz] = instance }\n    @Suppress(\"UNCHECKED_CAST\")\n    inline fun <reified T : Any> get(): T = instances[T::class.java] as T\n}\n\nobject GlobalContext {\n    private val koin = Koin()\n    fun get(): Koin = koin\n}\n"
+    },
+    {
+      "symbol": "kotlinx.coroutines",
+      "path": "stubs/kotlinxCoroutines.kt",
+      "content": "package kotlinx.coroutines\n\nimport kotlin.coroutines.Continuation\nimport kotlin.coroutines.EmptyCoroutineContext\nimport kotlin.coroutines.startCoroutine\n\nclass CoroutineDispatcher\n\nclass SupervisorJob {\n    operator fun plus(other: CoroutineDispatcher): CoroutineDispatcher = other\n}\n\nobject Dispatchers {\n    val IO: CoroutineDispatcher = CoroutineDispatcher()\n    val Main: CoroutineDispatcher = CoroutineDispatcher()\n    val Default: CoroutineDispatcher = CoroutineDispatcher()\n}\n\nclass CoroutineScope(val context: CoroutineDispatcher)\n\n/** 边界替身：launch 入队，由 harness 显式 drain 同步执行块（不建模真实挂起/线程调度）。 */\nobject LaunchQueue {\n    private val queue = java.util.concurrent.ConcurrentLinkedQueue<suspend () -> Unit>()\n    fun enqueue(block: suspend () -> Unit) { queue.add(block) }\n    fun size(): Int = queue.size\n    fun drain(): Int {\n        var n = 0\n        while (true) {\n            val next = queue.poll() ?: break\n            var done = false\n            var failure: Throwable? = null\n            next.startCoroutine(Continuation<Unit>(EmptyCoroutineContext) { r -> done = true; failure = r.exceptionOrNull() })\n            if (!done) throw IllegalStateException(\"stub launch block suspended unexpectedly\")\n            failure?.let { throw it }\n            n++\n        }\n        return n\n    }\n}\n\nfun CoroutineScope.launch(block: suspend CoroutineScope.() -> Unit) {\n    val self = this\n    LaunchQueue.enqueue { block(self) }\n}\n"
+    },
+    {
+      "symbol": "kotlinx.coroutines.sync",
+      "path": "stubs/kotlinxCoroutinesSync.kt",
+      "content": "package kotlinx.coroutines.sync\n\n/** 边界替身：Semaphore(permits) + withPermit 直接执行块（并发限流由 harness/产品 replay 的计数语义覆盖）。 */\nclass Semaphore(val permits: Int = 0)\n\nsuspend inline fun <T> Semaphore.withPermit(action: () -> T): T = action()\n"
+    }
+  ]
+}

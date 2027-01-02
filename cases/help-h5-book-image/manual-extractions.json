@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "kotlinx.coroutines.sync.Mutex",
+    "kotlinx.coroutines.sync.withLock"
+  ],
+  "stubs": [
+    {
+      "symbol": "kotlinx.coroutines.sync.Mutex",
+      "path": "stubs/kotlinx/coroutines/sync/Mutex.kt",
+      "content": "package kotlinx.coroutines.sync\n\nimport java.util.concurrent.locks.ReentrantLock\n\n/** 边界替身：BookImageFileStore 只用到 Mutex.lock/unlock 与 withLock（上游 entry.mutex.withLock { block() }）。 */\nclass Mutex {\n    private val lock: ReentrantLock = ReentrantLock()\n    fun lock() { lock.lock() }\n    fun unlock() { lock.unlock() }\n}\n\nsuspend inline fun <T> Mutex.withLock(owner: Any? = null, action: () -> T): T {\n    lock()\n    try { return action() } finally { unlock() }\n}\n"
+    }
+  ]
+}
