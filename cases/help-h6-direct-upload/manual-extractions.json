@@ -1,0 +1,185 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "androidx.annotation.Keep",
+    "splitties.init",
+    "com.google.gson",
+    "io.legado.app.model.analyzeRule.AnalyzeRule",
+    "io.legado.app.model.analyzeRule.AnalyzeUrl",
+    "io.legado.app.utils.ACache",
+    "io.legado.app.utils.FileUtils",
+    "io.legado.app.utils.GSON",
+    "io.legado.app.utils.fromJsonArray",
+    "io.legado.app.utils.fromJsonObject",
+    "io.legado.app.utils.compress.ZipUtils",
+    "io.legado.app.utils.createFileReplace",
+    "io.legado.app.utils.externalCache"
+  ],
+  "stubs": [
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/Gson.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/Gson.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/GsonBuilder.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/GsonBuilder.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonArray.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonArray.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonCodec.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonCodec.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonDeserializationContext.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonDeserializationContext.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonDeserializer.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonDeserializer.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonElement.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonElement.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonIOException.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonIOException.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonNull.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonNull.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonObject.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonObject.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonParseException.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonParseException.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonParser.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonParser.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonPrimitive.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonPrimitive.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonSerializationContext.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonSerializationContext.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonSerializer.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonSerializer.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonSyntaxException.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonSyntaxException.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/internal/LazilyParsedNumber.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/internal/LazilyParsedNumber.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/internal/LinkedTreeMap.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/internal/LinkedTreeMap.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/reflect/TypeToken.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/reflect/TypeToken.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/reflect/TypeTokens.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/reflect/TypeTokens.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/SerializedName.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/SerializedName.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/stream/JsonWriter.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/stream/JsonWriter.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/Strictness.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/Strictness.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/ToNumberPolicy.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/ToNumberPolicy.java"
+    },
+    {
+      "symbol": "androidx.annotation.Keep",
+      "path": "stubs/androidx/Keep.kt",
+      "content": "package androidx.annotation\n\nannotation class Keep\n"
+    },
+    {
+      "symbol": "splitties.init",
+      "path": "stubs/splitties/Init.kt",
+      "content": "package splitties.init\n\nimport io.legado.app.utils.DirectLinkStubState\nimport java.io.File\nimport java.io.FileInputStream\nimport java.io.InputStream\n\nclass StubAssets {\n    fun open(name: String): InputStream = FileInputStream(File(DirectLinkStubState.assetsRoot, name))\n}\n\nclass StubAppCtx {\n    val assets: StubAssets = StubAssets()\n}\n\nval appCtx: StubAppCtx = StubAppCtx()\n"
+    },
+    {
+      "symbol": "io.legado.app.utils.DirectLinkStubState",
+      "path": "stubs/io/legado/app/utils/DirectLinkStubState.kt",
+      "content": "package io.legado.app.utils\n\nimport java.io.File\n\n/** 边界替身共享状态（非上游代码）：ACache 内容 / 临时目录 / ZipUtils·FileUtils 调用记录。 */\nobject DirectLinkStubState {\n    var assetsRoot: File = File(\".\")\n    var externalCacheDir: File = File(\".\")\n    val cache = LinkedHashMap<String, String>()\n    val zipByteCalls = mutableListOf<String>()\n    val zipFileCalls = mutableListOf<String>()\n    val createFileReplaceCalls = mutableListOf<String>()\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.utils.FileUtils",
+      "path": "stubs/io/legado/app/utils/FileUtilsStub.kt",
+      "content": "package io.legado.app.utils\n\nimport java.io.File\nimport splitties.init.StubAppCtx\n\n/** 边界替身：FileUtils.getPath（与上游同实现）+ appCtx.externalCache + File.createFileReplace。 */\nobject FileUtils {\n    fun getPath(rootPath: String, vararg subDirFiles: String): String {\n        val path = StringBuilder(rootPath)\n        subDirFiles.forEach {\n            if (it.isNotEmpty()) {\n                if (!path.endsWith(File.separator)) path.append(File.separator)\n                path.append(it)\n            }\n        }\n        return path.toString()\n    }\n\n    fun getPath(root: File, vararg subDirFiles: String): String {\n        val path = StringBuilder(root.absolutePath)\n        subDirFiles.forEach { if (it.isNotEmpty()) path.append(File.separator).append(it) }\n        return path.toString()\n    }\n}\n\nval StubAppCtx.externalCache: File\n    get() = DirectLinkStubState.externalCacheDir\n\nfun File.createFileReplace(): File {\n    DirectLinkStubState.createFileReplaceCalls.add(this.name)\n    if (!exists()) {\n        parent?.let { File(it).mkdirs() }\n        createNewFile()\n    } else {\n        delete()\n        createNewFile()\n    }\n    return this\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.utils.ACache",
+      "path": "stubs/io/legado/app/utils/ACacheStub.kt",
+      "content": "package io.legado.app.utils\n\n/** 边界替身：ACache.get(cacheDir = false) 走内存 map（上游 filesDir/ACache 文件段）。 */\nclass ACache {\n    fun getAsString(key: String): String? = DirectLinkStubState.cache[key]\n    fun put(key: String, value: String) { DirectLinkStubState.cache[key] = value }\n    fun remove(key: String) { DirectLinkStubState.cache.remove(key) }\n    companion object {\n        fun get(cacheName: String = \"ACache\", maxSize: Long = 0, maxCount: Int = 0, cacheDir: Boolean = true): ACache = ACache()\n    }\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.utils.compress.ZipUtils",
+      "path": "stubs/io/legado/app/utils/compress/ZipUtilsStub.kt",
+      "content": "package io.legado.app.utils.compress\n\nimport io.legado.app.utils.DirectLinkStubState\nimport java.io.File\n\n/** 边界替身：ZipUtils 返回确定性标记字节（真实压缩产物字节未对拍）。 */\nobject ZipUtils {\n    fun zipByteArray(byteArray: ByteArray, fileName: String): ByteArray {\n        val text = String(byteArray, Charsets.UTF_8)\n        DirectLinkStubState.zipByteCalls.add(fileName + \"|\" + text)\n        return (\"ZIP[\" + fileName + \"]\" + text).toByteArray(Charsets.UTF_8)\n    }\n\n    fun zipFile(srcFile: File?, zipFile: File?, comment: String? = null): Boolean {\n        if (srcFile == null || zipFile == null) return false\n        DirectLinkStubState.zipFileCalls.add(srcFile.name + \"->\" + zipFile.name)\n        zipFile.writeText(\"ZIPFILE[\" + srcFile.name + \"]\" + srcFile.readText())\n        return true\n    }\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.utils.GSON",
+      "path": "stubs/io/legado/app/utils/GsonStub.kt",
+      "content": "package io.legado.app.utils\n\nimport com.google.gson.Gson\nimport com.google.gson.GsonBuilder\nimport com.google.gson.JsonDeserializationContext\nimport com.google.gson.JsonDeserializer\nimport com.google.gson.JsonElement\nimport com.google.gson.JsonObject\nimport com.google.gson.JsonSerializationContext\nimport com.google.gson.JsonSerializer\nimport com.google.gson.JsonSyntaxException\nimport com.google.gson.ToNumberPolicy\nimport com.google.gson.reflect.TypeToken\nimport io.legado.app.help.DirectLinkUpload\nimport java.lang.reflect.Type\n\n/**\n * 边界替身：上游 utils/GsonExtensions.kt 的 GSON + fromJsonObject / fromJsonArray。\n * Rule 是 4 参 data class（无无参构造器，共享 Gson stub 反射绑定不支持）→ 注册 JsonSerializer/JsonDeserializer；\n * 字段缺失：字符串 \"\"、compress 默认 false；序列化按字段声明序（与 Gson 反射同序）。\n */\nval GSON: Gson = GsonBuilder()\n    .setObjectToNumberStrategy(ToNumberPolicy.LONG_OR_DOUBLE)\n    .disableHtmlEscaping()\n    .setPrettyPrinting()\n    .registerTypeAdapter(DirectLinkUpload.Rule::class.java,\n        object : JsonSerializer<DirectLinkUpload.Rule>, JsonDeserializer<DirectLinkUpload.Rule> {\n            override fun serialize(src: DirectLinkUpload.Rule, typeOfSrc: Type?, context: JsonSerializationContext?): JsonElement {\n                val o = JsonObject()\n                o.addProperty(\"uploadUrl\", src.uploadUrl)\n                o.addProperty(\"downloadUrlRule\", src.downloadUrlRule)\n                o.addProperty(\"summary\", src.summary)\n                o.addProperty(\"compress\", src.compress)\n                return o\n            }\n\n            override fun deserialize(json: JsonElement, typeOfT: Type?, context: JsonDeserializationContext?): DirectLinkUpload.Rule {\n                val o = json.asJsonObject\n                fun str(key: String): String {\n                    val v = o.get(key)\n                    return if (v == null || v.isJsonNull) \"\" else v.asString\n                }\n                fun boolOr(key: String, def: Boolean): Boolean {\n                    val v = o.get(key)\n                    return if (v == null || v.isJsonNull) def else v.asBoolean\n                }\n                return DirectLinkUpload.Rule(str(\"uploadUrl\"), str(\"downloadUrlRule\"), str(\"summary\"), boolOr(\"compress\", false))\n            }\n        })\n    .create()\n\ninline fun <reified T> genericType(): Type = object : TypeToken<T>() {}.type\n\ninline fun <reified T> Gson.fromJsonObject(json: String?): Result<T> {\n    return kotlin.runCatching {\n        if (json == null) throw JsonSyntaxException(\"解析字符串为空\")\n        fromJson(json, genericType<T>()) as T\n    }\n}\n\ninline fun <reified T> Gson.fromJsonArray(json: String?): Result<List<T>> {\n    return kotlin.runCatching {\n        if (json == null) throw JsonSyntaxException(\"解析字符串为空\")\n        val type = TypeToken.getParameterized(List::class.java, T::class.java).type\n        @Suppress(\"UNCHECKED_CAST\")\n        val list = fromJson(json, type) as List<T?>\n        list.filterNotNull()\n    }\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.model.analyzeRule.AnalyzeRule",
+      "path": "stubs/io/legado/app/model/analyzeRule/AnalyzeRuleStub.kt",
+      "content": "package io.legado.app.model.analyzeRule\n\nimport kotlin.coroutines.CoroutineContext\n\n/** 边界替身：analyzeRule 只保留 setContent / setCoroutineContext / getString 的脚本化面。 */\nobject DirectLinkAnalyzeRuleState {\n    var lastContent: String? = null\n    var lastBaseUrl: String? = null\n    var lastRule: String? = null\n    var result: String = \"\"\n    var contextSet: Boolean = false\n}\n\nclass AnalyzeRule {\n    fun setContent(content: Any?, baseUrl: String? = null): AnalyzeRule {\n        DirectLinkAnalyzeRuleState.lastContent = content as? String\n        DirectLinkAnalyzeRuleState.lastBaseUrl = baseUrl\n        return this\n    }\n\n    fun getString(ruleStr: String?): String {\n        DirectLinkAnalyzeRuleState.lastRule = ruleStr\n        return DirectLinkAnalyzeRuleState.result\n    }\n\n    companion object {\n        fun AnalyzeRule.setCoroutineContext(context: CoroutineContext): AnalyzeRule {\n            DirectLinkAnalyzeRuleState.contextSet = true\n            return this\n        }\n    }\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.model.analyzeRule.AnalyzeUrl",
+      "path": "stubs/io/legado/app/model/analyzeRule/AnalyzeUrlStub.kt",
+      "content": "package io.legado.app.model.analyzeRule\n\nimport com.google.gson.Gson\nimport java.io.File\n\nclass DirectLinkUploadResponse(val body: String?, val url: String)\n\n/** 边界替身：AnalyzeUrl(url).upload 的脚本化面（网络传输本体未进 golden）。 */\nobject DirectLinkAnalyzeUrlState {\n    var nextResponse: DirectLinkUploadResponse = DirectLinkUploadResponse(\"\", \"\")\n    var nextError: Throwable? = null\n    val requestedUrls = mutableListOf<String>()\n    val uploadedFileNames = mutableListOf<String>()\n    val uploadedContentTypes = mutableListOf<String>()\n    val uploadedFileKinds = mutableListOf<String>()\n    val uploadedFileContents = mutableListOf<String>()\n}\n\nclass AnalyzeUrl(url: String) {\n    init {\n        DirectLinkAnalyzeUrlState.requestedUrls.add(url)\n    }\n\n    fun upload(fileName: String, file: Any, contentType: String): DirectLinkUploadResponse {\n        val s = DirectLinkAnalyzeUrlState\n        s.uploadedFileNames.add(fileName)\n        s.uploadedContentTypes.add(contentType)\n        when (file) {\n            is File -> { s.uploadedFileKinds.add(\"file\"); s.uploadedFileContents.add(file.readText()) }\n            is ByteArray -> { s.uploadedFileKinds.add(\"bytes\"); s.uploadedFileContents.add(String(file, Charsets.UTF_8)) }\n            is String -> { s.uploadedFileKinds.add(\"string\"); s.uploadedFileContents.add(file) }\n            else -> { s.uploadedFileKinds.add(\"other\"); s.uploadedFileContents.add(Gson().toJson(file)) }\n        }\n        s.nextError?.let { throw it }\n        return s.nextResponse\n    }\n}\n"
+    }
+  ]
+}

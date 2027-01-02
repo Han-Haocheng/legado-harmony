@@ -4,6 +4,7 @@ import { SearchBook } from '../../data/entities/SearchBook';
 import { BookRepository } from '../../data/repository/BookRepository';
 import { removeType } from './ResolveBookshelfConflictUseCase';
 import { BookshelfConflict, ConflictBookSummary } from '../model/BookshelfConflict';
+import { VideoBookPreloader } from '../../help/book/VideoBookPreloader';
 
 /**
  * 上游 domain/usecase/AddToBookshelfUseCase.kt（41 行）的 1:1 落地。
@@ -12,7 +13,8 @@ import { BookshelfConflict, ConflictBookSummary } from '../model/BookshelfConfli
  *  1. ConflictBookSummary / BookshelfConflict 已归位到 domain/model/BookshelfConflict.ets（本文件 import）；
  *  2. 上游 domain/usecase/FindBookshelfConflictUseCase.kt 未移植（产品 ui/book/info/BookInfoViewModel.ets
  *     只有注释提到它）→ 这里按同名声明端口，只要 execute(book)。
- * 另：上游 `VideoBookPreloader.preload(bookUrl)` 未移植，execute 里的视频书预热被跳过（见方法内注释）。
+ * 视频书加入书架后调用上游 `help/book/VideoBookPreloader.preload(bookUrl)` 预热详情/目录；
+ * 其 deps 由组合根经 `VideoBookPreloader.configure(deps)` 注入（未注入时 preload 静默不预热，见 help/book/VideoBookPreloader.ets）。
  */
 
 /**
@@ -70,8 +72,8 @@ export class AddToBookshelfUseCase {
     }
     await this.bookRepository.insert(b);
     if (Book.isVideo(b)) {
-      // TODO(接入): 上游 help/book/VideoBookPreloader.preload(bookUrl) 未移植（产品树无视频书预加载器），
-      // 视频书加入书架后不会预热详情/目录，播放页打开时仍要现拉。
+      // 视频书加入书架后先把详情/目录补齐，播放页打开时就不必再等
+      VideoBookPreloader.preload(b.bookUrl);
     }
     return AddToBookshelfResult.added();
   }

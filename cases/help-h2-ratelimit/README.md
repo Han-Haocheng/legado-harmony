@@ -8,7 +8,7 @@
 | 上游文件 | 行 | 产品 .ets | 函数与行为 |
 |---|---:|---|---|
 | `ConcurrentRateLimiter.kt` | 140 | `help/ConcurrentRateLimiter.ets` | 并发率解析更新（`updateConcurrentRate`：次数/间隔、单值 1/N、非法保留旧记录）与访问判定（`fetchStart/getConcurrentRecord/getConcurrentRecordBlocking/withLimit/withLimitBlocking`） |
-| `exception/ConcurrentException.kt` | 8 | `help/ConcurrentRateLimiter.ets` 内承载 | `waitTime` + 无栈异常；待 exception 落点后改引 |
+| `exception/ConcurrentException.kt` | 8 | `exception/ConcurrentException.ets`（#727 落点；`help/ConcurrentRateLimiter.ets` 改引） | `waitTime` + 无栈异常（继承 `exception/NoStackTraceException.ets`） |
 | `model/analyzeRule/AnalyzeUrl.ConcurrentRecord` | 内嵌 | `help/ConcurrentRateLimiter.ets` 内承载 | 四字段 data class：time/accessLimit/interval/frequency；待 AnalyzeUrl 落点后改引 |
 
 ## 判据读数（本分支实测）
@@ -20,7 +20,7 @@
 | golden sha256 | `9484af26079fb65ae8ebf4f7e0f2a31502d4f67a40285af84e73792b0d7be8a7` |
 | fidelity | `verdict=PASS`、`fidelityPct=100`（13/13 项、13/13 场景）、`missingScenarios=0`、`totalItems=13` |
 | case | prepare / replay / fidelity 三 stage PASS |
-| 产品依赖钉 | `prepare.mjs` 1 条（ConcurrentRateLimiter.ets） |
+| 产品依赖钉 | `prepare.mjs` 3 条（ConcurrentRateLimiter.ets + exception/ConcurrentException.ets + exception/NoStackTraceException.ets） |
 
 ## 场景表（13 场景 / 13 项）
 
@@ -44,11 +44,11 @@
 
 - `kotlinx.coroutines.delay` → 可注入 `delayImpl`（默认 setTimeout；测试 `setDelayImpl` 注入 VirtualDelay）；`Thread.sleep` → `sleepBlocking` 忙等；`ConcurrentHashMap` → Map；`synchronized(record)` 去锁；`System.currentTimeMillis` → `Date.now`。
 - **golden 边界**：golden 由 pin `2e2c63c3` 的 3 个上游 Kotlin 文件经 kotlinc 编译执行；边界 stub 只在 `manual-extractions.json`（BaseSource / AnalyzeUrl.ConcurrentRecord / kotlinx.coroutines.delay）。**golden 基于 stub，不等于真实协程调度/Android 运行时等价。**
-- **replay 边界**：replay 跑产品 `.ets` 复制出的 `.ts`（Models/BaseSource 为同形边界替身），证明的是**本矩阵逐项同值**，**不是 ArkTS 运行时等价**。
+- **replay 边界**：replay 跑产品 `.ets` 复制出的 `.ts`（BaseSource 为同形边界替身；Models 替身已删，ConcurrentException / NoStackTraceException 走产品真身，2027-01-02 #727 收口），证明的是**本矩阵逐项同值**，**不是 ArkTS 运行时等价**。
 
 ## 转写面
 
-1/1 目标文件全部转写，无未转文件；两个上游依赖类型（ConcurrentRecord / ConcurrentException）先在上行文件内承载并导出。
+1/1 目标文件全部转写，无未转文件；ConcurrentRecord 仍先在本文件内承载并导出（待 AnalyzeUrl 落点）；ConcurrentException 已由 `exception/ConcurrentException.ets` 单源承载，本文件改引（#727 收口，`cases/concurrent-rate-limiter` 的独立 TS 参考实现不受影响）。
 
 ## 复现
 
@@ -62,9 +62,9 @@ apk2hap verify-fidelity --golden cases/help-h2-ratelimit/golden.json --actual ou
 
 | 文件 | sha256 |
 |---|---|
-| `entry/src/main/ets/help/ConcurrentRateLimiter.ets` | `a979080dbb2cda47ddff3b222bfd30a4b0d6e3e071fe1f34eb1822bc4fe137e4` |
+| `entry/src/main/ets/help/ConcurrentRateLimiter.ets` | `afe45d6289bf3349de7bcc571f9c34f5a3b6f6a515cee7ba1085f4e03e1ba9f3` |
 | `cases/help-h2-ratelimit/golden.json` | `9484af26079fb65ae8ebf4f7e0f2a31502d4f67a40285af84e73792b0d7be8a7` |
 | `cases/help-h2-ratelimit/actual.json` | `a03604d017de84b98e3bc3f435d395e265eda0da99b3627815c9a372814ccbac` |
 | `cases/help-h2-ratelimit/harness/Main.kt` | `f368a7ac50702023e5b015ea9c15f6248775ec18d252a6e963f75dece5eebfb8` |
-| `cases/help-h2-ratelimit/src/scenarios.ts` | `05eb6c72126c5f453314d4ad7b4f00dd79028045fced7415b76508b3288f1d4e` |
-| `cases/help-h2-ratelimit/src/prepare.mjs` | `3911248b07d8f200a087f2597bfa43cda028567ba6df56cbc1a2a7e9c05c2f0f` |
+| `cases/help-h2-ratelimit/src/scenarios.ts` | `7ffbf6cf6da21c5046cbdecb153f897140dd092bedb75abf0fcecd709d0e4dc1` |
+| `cases/help-h2-ratelimit/src/prepare.mjs` | `f6347aafcf32859478520e0a3101fe9c6beeb4e44f412cebe6c19f050d8605e1` |

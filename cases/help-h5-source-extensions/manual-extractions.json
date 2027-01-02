@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "com.script.rhino.runScriptWithContext",
+    "io.legado.app.data.entities.BookSource",
+    "io.legado.app.data.entities.BookSourcePart",
+    "io.legado.app.utils.ACache",
+    "io.legado.app.utils.InfoMap",
+    "cn.hutool.core.codec.Base64",
+    "kotlinx.coroutines",
+    "kotlinx.coroutines.sync",
+    "io.legado.app.constant.BookSourceType",
+    "io.legado.app.constant.BookType",
+    "io.legado.app.data.entities.rule.ExploreKind",
+    "androidx.collection.LruCache",
+    "io.legado.app.utils.GSON"
+  ],
+  "stubs": [
+    {
+      "symbol": "com.script.rhino.runScriptWithContext",
+      "path": "stubs/rhinoRunScript.kt",
+      "content": "package com.script.rhino\n\n/** 边界替身：BookSourceExtensions 只用 runScriptWithContext { evalJS(...) }；替身直接执行块（不建模 Rhino 上下文）。 */\nsuspend inline fun <T> runScriptWithContext(block: () -> T): T = block()\n"
+    },
+    {
+      "symbol": "io.legado.app.data.entities.BookSource",
+      "path": "stubs/BookSource.kt",
+      "content": "package io.legado.app.data.entities\n\nimport io.legado.app.utils.InfoMap\n\n/** 边界替身：BookSourceExtensions 只读 bookSourceUrl / exploreUrl / bookSourceType / jsLib / bookSourceName 并调 evalJS。 */\nclass ScriptBindings {\n    val values = LinkedHashMap<String, Any?>()\n    fun put(key: String, value: Any?) { values[key] = value }\n}\n\nobject EvalJsStub {\n    var result: Any? = null\n    var failure: Throwable? = null\n    val calls = mutableListOf<Pair<String, InfoMap?>>()\n    fun reset() { result = null; failure = null; calls.clear() }\n}\n\nclass BookSource {\n    var bookSourceUrl: String = \"\"\n    var bookSourceName: String = \"\"\n    var exploreUrl: String? = null\n    var bookSourceType: Int = 0\n    var jsLib: String? = null\n    fun evalJS(jsStr: String, bindingsConfig: ScriptBindings.() -> Unit = {}): Any? {\n        val bindings = ScriptBindings()\n        bindings.bindingsConfig()\n        EvalJsStub.calls.add(jsStr to (bindings.values[\"infoMap\"] as? InfoMap))\n        EvalJsStub.failure?.let { throw it }\n        return EvalJsStub.result\n    }\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.data.entities.BookSourcePart",
+      "path": "stubs/BookSourcePart.kt",
+      "content": "package io.legado.app.data.entities\n\n/** 边界替身：BookSourcePart.getBookSource()（上游走 appDb）→ 由 harness 注入 source。 */\nclass BookSourcePart {\n    var bookSourceUrl: String = \"\"\n    var source: BookSource? = null\n    fun getBookSource(): BookSource? = source\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.utils.ACache",
+      "path": "stubs/ACache.kt",
+      "content": "package io.legado.app.utils\n\n/** 边界替身：ACache.get(\"explore\") 的内存 map（getAsString / put / remove）。 */\nclass ACache private constructor(val name: String) {\n    private val map = HashMap<String, String>()\n    fun getAsString(key: String): String? = map[key]\n    fun put(key: String, value: String) { map[key] = value }\n    fun remove(key: String) { map.remove(key) }\n    companion object {\n        private val instances = HashMap<String, ACache>()\n        fun get(name: String): ACache = instances.getOrPut(name) { ACache(name) }\n        fun reset() { instances.clear() }\n    }\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.utils.InfoMap",
+      "path": "stubs/InfoMap.kt",
+      "content": "package io.legado.app.utils\n\n/** 边界替身：只保留 BookSourceExtensions 用到的 sourceUrl / put / get / actualMap。 */\nclass InfoMap(val sourceUrl: String) {\n    val actualMap = LinkedHashMap<String, String>()\n    fun put(key: String, value: String): String? = actualMap.put(key, value)\n    fun get(key: String): String? = actualMap[key]\n}\n"
+    },
+    {
+      "symbol": "cn.hutool.core.codec.Base64",
+      "path": "stubs/hutool.kt",
+      "content": "package cn.hutool.core.codec\n\n/** 边界替身：CryptoUtils.base64ToByteArray 调 cn.hutool Base64.decode（BookSourceExtensions 未直接使用）。 */\nobject Base64 {\n    fun decode(text: String): ByteArray = java.util.Base64.getDecoder().decode(text)\n}\n"
+    },
+    {
+      "symbol": "kotlinx.coroutines",
+      "path": "stubs/kotlinxCoroutines.kt",
+      "content": "package kotlinx.coroutines\n\nclass CoroutineDispatcher\n\nobject Dispatchers {\n    val IO: CoroutineDispatcher = CoroutineDispatcher()\n    val Default: CoroutineDispatcher = CoroutineDispatcher()\n    val Main: CoroutineDispatcher = CoroutineDispatcher()\n}\n\nsuspend fun <T> withContext(context: CoroutineDispatcher, block: suspend () -> T): T = block()\n"
+    },
+    {
+      "symbol": "kotlinx.coroutines.sync",
+      "path": "stubs/kotlinxCoroutinesSync.kt",
+      "content": "package kotlinx.coroutines.sync\n\nimport java.util.concurrent.locks.ReentrantLock\n\n/** 边界替身：Mutex.lock/unlock + withLock（inline，允许非局部 return 与挂起调用）。 */\nclass Mutex {\n    private val lock: ReentrantLock = ReentrantLock()\n    fun lock() { lock.lock() }\n    fun unlock() { lock.unlock() }\n}\n\nsuspend inline fun <T> Mutex.withLock(owner: Any? = null, action: () -> T): T {\n    lock()\n    try { return action() } finally { unlock() }\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.constant.BookSourceType",
+      "path": "stubs/BookSourceType.kt",
+      "content": "package io.legado.app.constant\n\nobject BookSourceType {\n    const val default = 0\n    const val audio = 1\n    const val image = 2\n    const val file = 3\n    const val video = 4\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.constant.BookType",
+      "path": "stubs/BookType.kt",
+      "content": "package io.legado.app.constant\n\nobject BookType {\n    const val video = 0b100\n    const val text = 0b1000\n    const val updateError = 0b10000\n    const val audio = 0b100000\n    const val image = 0b1000000\n    const val webFile = 0b10000000\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.data.entities.rule.ExploreKind",
+      "path": "stubs/rule/ExploreKind.kt",
+      "content": "package io.legado.app.data.entities.rule\n\n/** 边界替身：BookSourceExtensions 只构造 ExploreKind(title, url)；JSON 解析替身只取 title/url。 */\ndata class ExploreKind(val title: String = \"\", val url: String? = null)\n"
+    },
+    {
+      "symbol": "androidx.collection.LruCache",
+      "path": "stubs/androidx/collection/LruCache.kt",
+      "content": "package androidx.collection\n\n/** 边界替身：androidx.collection.LruCache（accessOrder LinkedHashMap；put 超容量淘汰最旧）。 */\nclass LruCache<K, V>(val maxSize: Int) {\n    private val map = LinkedHashMap<K, V>(16, 0.75f, true)\n    operator fun get(key: K): V? = map[key]\n    fun put(key: K, value: V): V? {\n        val previous = map.put(key, value)\n        if (map.size > maxSize) {\n            val it2 = map.entries.iterator()\n            if (it2.hasNext()) { it2.next(); it2.remove() }\n        }\n        return previous\n    }\n    fun remove(key: K): V? = map.remove(key)\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.utils.GSON",
+      "path": "stubs/GsonUtils.kt",
+      "content": "package io.legado.app.utils\n\nimport io.legado.app.data.entities.rule.ExploreKind\n\n/** 边界替身：GSON.fromJsonArray 仅解析 ExploreKind 的 title/url（足够覆盖 BookSourceExtensions 的 JSON 分支）。 */\nobject GSON\n\ninline fun <reified T> GSON.fromJsonArray(json: String?): Result<List<T>> {\n    if (json == null) return Result.failure(IllegalArgumentException(\"json is null\"))\n    val text = json.trim()\n    if (!text.startsWith(\"[\") || !text.endsWith(\"]\")) return Result.failure(IllegalArgumentException(\"not a json array\"))\n    val body = text.substring(1, text.length - 1).trim()\n    val out = ArrayList<T>()\n    if (body.isNotEmpty()) {\n        val objRegex = Regex(\"\\\\{[^}]*\\\\}\")\n        for (m in objRegex.findAll(body)) {\n            val part = m.value\n            val title = Regex(\"\\\"title\\\"\\\\s*:\\\\s*\\\"([^\\\"]*)\\\"\").find(part)?.groupValues?.get(1) ?: \"\"\n            val url = Regex(\"\\\"url\\\"\\\\s*:\\\\s*\\\"([^\\\"]*)\\\"\").find(part)?.groupValues?.get(1)\n            @Suppress(\"UNCHECKED_CAST\")\n            out.add(ExploreKind(title, url) as T)\n        }\n    }\n    return Result.success(out)\n}\n\nfun String?.isJsonArray(): Boolean {\n    val t = this?.trim() ?: return false\n    return t.startsWith(\"[\") && t.endsWith(\"]\")\n}\n\nfun Throwable.printOnDebug() {}\n"
+    }
+  ]
+}

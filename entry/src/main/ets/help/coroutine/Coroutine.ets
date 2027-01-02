@@ -167,7 +167,7 @@ export function advanceTimeBy(scope: CoroutineScope, millis: number): Promise<vo
       RUNTIME.nowMillis += millis;
       const last: Deadline | null = RUNTIME.deadlines.length > 0 ? RUNTIME.deadlines[RUNTIME.deadlines.length - 1] : null;
       if (last !== null && RUNTIME.nowMillis > last.at) {
-        reject(new TimeoutCancellationException('Timed out waiting for ' + String(last.label) + ' ms'));
+        reject(new TimeoutCancellationException('Timed out waiting for ' + String(last.label) + ' ms') as Error);
       } else {
         resolve();
       }
@@ -240,7 +240,7 @@ export class Job {
     if (this.completed) {
       return false;
     }
-    const effective: Error = cause === null ? new CancellationException('Job was cancelled') : cause;
+    const effective: Error = cause === null ? (new CancellationException('Job was cancelled') as Error) : cause;
     this.cancelled = true;
     if (this.cause === null) {
       this.cause = effective;
@@ -441,7 +441,7 @@ export class Coroutine<T> {
   /** 取消当前任务 */
   cancel(cause: ActivelyCancelException | null = null): void {
     if (!this.job.isCancelled) {
-      this.job.cancel(cause === null ? new ActivelyCancelException() : cause);
+      this.job.cancel(cause === null ? (new ActivelyCancelException() as Error) : cause);
     }
     if (this.cancelCallback !== null) {
       this.dispatchCancelCallback();

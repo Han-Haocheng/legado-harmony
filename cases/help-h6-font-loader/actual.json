@@ -1,0 +1,255 @@
+[
+  {
+    "scenario": "s01_is_font_name",
+    "pages": [
+      {
+        "text": "count=14"
+      },
+      {
+        "text": "is(.ttf)=true"
+      },
+      {
+        "text": "is(.otf)=true"
+      },
+      {
+        "text": "is(a.ttf)=true"
+      },
+      {
+        "text": "is(a.OTF)=true"
+      },
+      {
+        "text": "is(a.Ttf)=true"
+      },
+      {
+        "text": "is(a.woff)=false"
+      },
+      {
+        "text": "is(a.ttf.txt)=false"
+      },
+      {
+        "text": "is(ttf)=false"
+      },
+      {
+        "text": "is(a.otf1)=false"
+      },
+      {
+        "text": "is(a.ttf/)=false"
+      },
+      {
+        "text": "is(a\n.ttf)=false"
+      },
+      {
+        "text": "is(  .ttf)=true"
+      },
+      {
+        "text": "is(a.)=false"
+      },
+      {
+        "text": "is(x.oTf)=true"
+      }
+    ]
+  },
+  {
+    "scenario": "s02_list_dir",
+    "pages": [
+      {
+        "text": "dir=a.otf,b.ttf,d.TTF"
+      },
+      {
+        "text": "missing=null"
+      },
+      {
+        "text": "file=null"
+      },
+      {
+        "text": "empty=size=0"
+      }
+    ]
+  },
+  {
+    "scenario": "s03_scan_null_folder",
+    "pages": [
+      {
+        "text": "fontDir=font"
+      },
+      {
+        "text": "fontDir.null=null"
+      },
+      {
+        "text": "folder=NotConfigured"
+      },
+      {
+        "text": "fonts=priv1.ttf:false,priv2.otf:false,sub.ttf:true"
+      },
+      {
+        "text": "logs="
+      }
+    ]
+  },
+  {
+    "scenario": "s04_scan_file_folder",
+    "pages": [
+      {
+        "text": "folder=Loaded"
+      },
+      {
+        "text": "fonts=X.TTF:false,extra.otf:false,priv1.ttf:false,priv2.otf:false"
+      },
+      {
+        "text": "priv1Size=5"
+      },
+      {
+        "text": "logs="
+      }
+    ]
+  },
+  {
+    "scenario": "s05_unreadable",
+    "pages": [
+      {
+        "text": "missing.folder=Unreadable"
+      },
+      {
+        "text": "missing.fonts=priv.ttf:false"
+      },
+      {
+        "text": "missing.logs=字体文件夹不可访问: file:///no/such/dir"
+      },
+      {
+        "text": "notDir.folder=Unreadable"
+      },
+      {
+        "text": "notDir.fonts=priv.ttf:false"
+      },
+      {
+        "text": "notDir.logs=字体文件夹不可访问: file://<ROOT>/not-a-dir.txt"
+      }
+    ]
+  },
+  {
+    "scenario": "s06_empty_folder",
+    "pages": [
+      {
+        "text": "folder=Loaded"
+      },
+      {
+        "text": "fonts=priv.otf:false"
+      },
+      {
+        "text": "logs="
+      }
+    ]
+  },
+  {
+    "scenario": "s07_content_tree",
+    "pages": [
+      {
+        "text": "A.folder=Loaded"
+      },
+      {
+        "text": "A.fonts=b.OTF:false,priv.ttf:false,张.ttf:false"
+      },
+      {
+        "text": "A.docIds=doc-1"
+      },
+      {
+        "text": "A.docFileUris="
+      },
+      {
+        "text": "A.logs="
+      },
+      {
+        "text": "B.folder=Loaded"
+      },
+      {
+        "text": "B.fonts=doc.ttf:false,priv.ttf:false"
+      },
+      {
+        "text": "B.docIds=doc-1,tree-1"
+      },
+      {
+        "text": "B.logs=读取字体文件夹失败[documentId]: content://provider/tree/root"
+      },
+      {
+        "text": "C.folder=Empty"
+      },
+      {
+        "text": "C.fonts=priv.ttf:false"
+      },
+      {
+        "text": "C.docFileUris=content://provider/tree/root"
+      },
+      {
+        "text": "C.logs=读取字体文件夹失败[documentId]: content://provider/tree/root||读取字体文件夹失败[treeDocumentId]: content://provider/tree/root||字体文件夹查不到任何条目, 可能是系统文件选择器不支持: content://provider/tree/root"
+      },
+      {
+        "text": "D.folder=Unreadable"
+      },
+      {
+        "text": "D.fonts=priv.ttf:false"
+      },
+      {
+        "text": "D.docFileUris=content://provider/tree/root"
+      },
+      {
+        "text": "D.logs=读取字体文件夹失败[documentId]: content://provider/tree/root||读取字体文件夹失败[treeDocumentId]: content://provider/tree/root||读取字体文件夹失败[documentFile]: content://provider/tree/root||字体文件夹不可访问: content://provider/tree/root"
+      },
+      {
+        "text": "E.folder=Loaded"
+      },
+      {
+        "text": "E.fonts=e.otf:false,priv.ttf:false"
+      },
+      {
+        "text": "E.docIds=doc-1,tree-1"
+      },
+      {
+        "text": "E.logs="
+      }
+    ]
+  },
+  {
+    "scenario": "s08_import_fonts",
+    "pages": [
+      {
+        "text": "imported=4"
+      },
+      {
+        "text": "dirExists=true"
+      },
+      {
+        "text": "files=a.ttf,e.ttf,f.TTF,z.ttf"
+      },
+      {
+        "text": "content.a.ttf=AAAA"
+      },
+      {
+        "text": "content.e.ttf=EEEE"
+      },
+      {
+        "text": "content.f.TTF=FFFF"
+      },
+      {
+        "text": "content.z.ttf=ZZZZ"
+      },
+      {
+        "text": "logs=导入字体失败: content://p/b.otf||忽略非字体文件: content://p/c.txt||忽略非字体文件: content://p/d.ttf"
+      },
+      {
+        "text": "opened=content://p/a.ttf,content://p/b.otf,content://p/sub/e.ttf,content://p/f.TTF,content://p/z.ttf"
+      },
+      {
+        "text": "mkdirFail=0"
+      },
+      {
+        "text": "mkdirFail.logs=创建字体目录失败: <ROOT>/notadir/font"
+      },
+      {
+        "text": "noDir=0"
+      },
+      {
+        "text": "noDir.logs="
+      }
+    ]
+  }
+]

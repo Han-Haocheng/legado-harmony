@@ -1,7 +1,8 @@
 import { AppModule } from '../di/AppModule';
 import { Book } from '../data/entities/Book';
 import { BookChapter } from '../data/entities/BookChapter';
-import { ReadBookConfig, ReadTipType } from '../help/config/ReadBookConfig';
+import { ReadBookConfig } from '../help/config/ReadBookConfig';
+import { ReadTipType } from '../constant/ReadTipType';
 import { Logger } from '../utils/AppLog';
 import { ColorUtils } from '../ui/common/theme/ColorUtils';
 import { ReadTheme } from '../common/Constants';

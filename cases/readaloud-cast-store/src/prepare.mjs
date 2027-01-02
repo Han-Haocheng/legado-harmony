@@ -16,7 +16,9 @@ function sha256(text) { return createHash('sha256').update(text, 'utf8').digest(
 
 // 产品钉（字面量 sha，动态计算会被 pin-drift 判 dep-unpinned）
 const PRODUCT_PIN_SHA = [
-  ['entry/src/main/ets/data/entities/BookSource.ets', '01c581cf6e23f9985bac52344fc717edfdc555dda29fe1b2bd6c7d5c6e62fd40'],
+  ['entry/src/main/ets/data/entities/Book.ets', 'a5a847b4596133f08fa0cd8ecd3897d47e1514a695619b40308fb3bdb11a3581'],
+  ['entry/src/main/ets/constant/PageAnim.ets', '0b557b05864d8915f71362067bd2f5df6a6a2c315ee1fe3272dff243cb7e3f40'],
+  ['entry/src/main/ets/data/entities/BookSource.ets', 'f9de13613d6bbd6a622e86dec52aad8040d65471a4b20a179216f826b4180c6a'],
   ['entry/src/main/ets/help/readaloud/cast/CastMemoryMirror.ets', '5ef23d7b86159e159e86b5f3076bad9792bfbec7cb31a7462ab158cf12f0fbb8'],
   ['entry/src/main/ets/help/readaloud/cast/AiCastPresetStore.ets', 'eb291ba543a1ef9387f2f8c7e2166ab6b265e6a77ec74aaa7483604c5e15bbf3'],
   ['entry/src/main/ets/help/readaloud/cast/CastVoicePicker.ets', 'cb17c0cac4957ed02e18d313ce93abbe3748b08f3fdb145c56dae3512a75d8cc'],
@@ -76,6 +78,7 @@ const COPY_SET = [
   ['entry/src/main/ets/data/entities/CacheableBook.ets', 'entry/src/main/ets/data/entities/CacheableBook.ts'],
   ['entry/src/main/ets/data/entities/BookVoiceBindingEntity.ets', 'entry/src/main/ets/data/entities/BookVoiceBindingEntity.ts'],
   ['entry/src/main/ets/data/entities/Book.ets', 'entry/src/main/ets/data/entities/Book.ts'],
+  ['entry/src/main/ets/constant/PageAnim.ets', 'entry/src/main/ets/constant/PageAnim.ts'],
   ['entry/src/main/ets/data/entities/BookChapter.ets', 'entry/src/main/ets/data/entities/BookChapter.ts'],
   ['entry/src/main/ets/help/config/settings/SettingsEnums.ets', 'entry/src/main/ets/help/config/settings/SettingsEnums.ts'],
   ['entry/src/main/ets/common/Constants.ets', 'entry/src/main/ets/common/Constants.ts'],

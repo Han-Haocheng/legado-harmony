@@ -211,7 +211,7 @@
         "book-source-import"
       ],
       "enforceTargetCmd": null,
-      "note": "2026-12-14 issue #296 登记：四路径导入入口（发现页 ⋮ → BookSourceImportSheet）唯一出口即本文件；Restore.ets / WebApi 既有调用点不变；导入预览与保留三开关不在最小链内（#295 裁决 b) 另立卡）"
+      "note": "2026-12-14 issue #296 登记：四路径导入入口（发现页 ⋮ → BookSourceImportSheet）唯一出口即本文件；Restore.ets 等既有调用点不变；导入预览与保留三开关不在最小链内（#295 裁决 b) 另立卡）"
     },
     {
       "id": "debugInterface",
@@ -1089,27 +1089,6 @@
       ],
       "enforceTargetCmd": null,
       "note": "2026-12-15 卡 #331 登记：本仓「按 GitHub 事实调度（Goal 卡 → Project #3 板 → dispatch.mjs → 收口）」的流程说明只此一份；Status 判据主源是 CONTRIBUTING.md §17，本族只登记操作步骤面，不复制判据（§5.1 单源）。登记口径为「并入既有 lead-workflow 技能」（2026-12-15 裁决：Lead 生命周期同域，不新建独立技能目录，避免两套流程口径）；支撑件落在该技能 references/ 下：backfill-board-items.md（回填与校准命令清单）、subissue-graphql.md（只作指针，模板单源在 docs/facts/subissue-migration.md）。"
-    },
-    {
-      "id": "mobiImportReject",
-      "capability": "MOBI/AZW3 导入闸口（#345：识别面保留、导入面显式拒绝；本端无 lib/mobi，唯一出口）",
-      "canonical": "entry/src/main/ets/service/ImportService.ets",
-      "mergeTarget": "entry/src/main/ets/service/ImportService.ets",
-      "status": "canonical",
-      "callers": 1,
-      "upstream": "上游 lib/mobi/** 整层未移植（docs/facts/gap-logic-layer.md §2.1 #2，34 文件 / 1650 行；MobiBook/KF8Book/MobiReader…）；上游对应面 LocalBook.getBook 的 isMobi→MobiFile 一支 + MobiFile.kt:23,113,203（真解析另开卡），本端无逐字对拍面",
-      "deletePlan": null,
-      "aliases": [
-        "mobi",
-        "azw3",
-        "MOBI",
-        "AZW3",
-        "mobiImportReject",
-        "暂不支持 MOBI/AZW3",
-        "不支持的导入格式"
-      ],
-      "enforceTargetCmd": null,
-      "note": "2026-12-15 issue #345 登记：mobi/azw3/azw 导入拒绝的唯一出口 = ImportService.collectUnsupportedMobiNames + UNSUPPORTED_MOBI_MESSAGE + parseChaptersFor 的 isMobi 早返回；文件名判据复用 help/book/BookExtensions.ets#isMobiFileName（禁再抄后缀表）。"
     },
     {
       "id": "webdav",
@@ -2782,17 +2761,15 @@
       "capability": "HTTP API 返回信封（isSuccess / errorMsg / data + setErrorMsg/setData 链式 setter）：全仓唯一出口",
       "canonical": "entry/src/main/ets/api/ReturnData.ets#ReturnData",
       "mergeTarget": "entry/src/main/ets/api/ReturnData.ets#ReturnData",
-      "status": "migrating",
+      "status": "canonical",
       "callers": 1,
       "upstream": "app/src/main/java/io/legado/app/api/ReturnData.kt（pin 2e2c63c3）；golden cases/data-d1-api s01（4 项）",
-      "deletePlan": "entry/src/main/ets/service/web/WebApi.ets:75 ApiResult 与 :251-265 okJson/failJson 改走 api/ReturnData.ets#ReturnData（service/web 不在 #682 写域，另开卡同 PR 删除 ApiResult）",
+      "deletePlan": null,
       "aliases": [
-        "ReturnData",
-        "ApiResult",
-        "WebApi 返回信封"
+        "ReturnData"
       ],
       "enforceTargetCmd": null,
-      "note": "2027-01-02 issue #682 data 层批 D1 登记：api/ReturnData.ets 为上游 1:1 真源（golden cases/data-d1-api）；service/web/WebApi.ets:75 的 ApiResult 是既有异名等价物，本 PR 写域不含 service/web，按迁移期登记，后续同 PR 删除 ApiResult 并把 okJson/failJson 改走 ReturnData。"
+      "note": "2027-01-02 issue #682 data 层批 D1 登记 api/ReturnData.ets 为上游 1:1 真源（golden cases/data-d1-api）；2027-01-02 M-4（#741）同 PR 删除 service/web/WebApi.ets（含 ApiResult 与 okJson/failJson），返回信封唯一出口 = api/ReturnData.ets。"
     },
     {
       "id": "networkUtils",
@@ -2964,6 +2941,89 @@
       "note": "2027-01-02 issue #686 utils 批 U6 登记。依赖 utils/Debounce.ets，平台替身同 Debounce（HandlerUtils）。"
     },
     {
+      "id": "eventBusConstants",
+      "capability": "EventBus 事件名常量表（上游 constant/EventBus.kt 37 个常量）：全仓唯一常量源；事件总线实现仍是既有 utils/AppEventBus.ets",
+      "canonical": "entry/src/main/ets/constant/EventBus.ets#EventBus",
+      "mergeTarget": "entry/src/main/ets/constant/EventBus.ets#EventBus",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/constant/EventBus.kt:1-44（pin 2e2c63c3）；golden 见 cases/misc-m1-constants",
+      "deletePlan": "",
+      "aliases": [
+        "EventBus",
+        "EventBus.kt",
+        "APP_EVENT_*"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #709 其余逻辑根批 M-1 登记。同 PR 删除旧副本 constant/AppEvent.ets（14 常量子集）；utils/AppEventBus.ets 保留 14 个 APP_EVENT_* 兼容别名并重导出（bridge/** 禁碰，bridge/BusSubscriptions.ets 仍按旧名导入），字面量单源在 constant/EventBus.ets。总线实现仍是既有同步投递替身（docs/known-deviations.md 产品树 C 类）。"
+    },
+    {
+      "id": "intentAction",
+      "capability": "IntentAction 服务/播放器 action 字符串常量表（上游 constant/IntentAction.kt 28 个常量）：全仓唯一常量源",
+      "canonical": "entry/src/main/ets/constant/IntentAction.ets#IntentAction",
+      "mergeTarget": "entry/src/main/ets/constant/IntentAction.ets#IntentAction",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/constant/IntentAction.kt:5-42（pin 2e2c63c3）；golden 见 cases/misc-m1-constants",
+      "deletePlan": "",
+      "aliases": [
+        "IntentAction",
+        "IntentAction.kt"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #709 其余逻辑根批 M-1 登记。同 PR 删除 model/SourceCallBack.ets 的 28 项注释对照表（改指针）；值==常量名，控制层直调方法，暂无常量调用点。"
+    },
+    {
+      "id": "notificationId",
+      "capability": "NotificationId 通知 ID 统一分配表（上游 constant/NotificationId.kt 11 个常量）：全仓唯一常量源",
+      "canonical": "entry/src/main/ets/constant/NotificationId.ets#NotificationId",
+      "mergeTarget": "entry/src/main/ets/constant/NotificationId.ets#NotificationId",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/constant/NotificationId.kt:1-22（pin 2e2c63c3）；golden 见 cases/misc-m1-constants",
+      "deletePlan": "",
+      "aliases": [
+        "NotificationId",
+        "NotificationId.kt"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #709 其余逻辑根批 M-1 登记。上游 11 项全量 1:1（101..109、10000、201）；本端暂无通知 ID 消费点（通知面见 docs/known-deviations.md C 类）。"
+    },
+    {
+      "id": "status",
+      "capability": "播放状态常量 STOP=0 / PLAY=1 / PAUSE=3（上游 constant/Status.kt）：全仓唯一常量源",
+      "canonical": "entry/src/main/ets/constant/Status.ets#Status",
+      "mergeTarget": "entry/src/main/ets/constant/Status.ets#Status",
+      "status": "canonical",
+      "callers": 5,
+      "upstream": "app/src/main/java/io/legado/app/constant/Status.kt:1-6（pin 2e2c63c3）；golden 见 cases/misc-m1-constants",
+      "deletePlan": "",
+      "aliases": [
+        "Status",
+        "Status.kt",
+        "AudioPlayStatus"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #709 其余逻辑根批 M-1 登记。同 PR 删除 service/audio/AudioPlayService.ets 内联 AudioPlayStatus 类；消费点（AudioPlayService/AudioPlayCoordinator/AudioPlay/AudioPlayContract/AudioPlayBackgroundTask）改引本文件，内联 0/1/3 字面量一并收口。"
+    },
+    {
+      "id": "pageAnim",
+      "capability": "PageAnim 翻页动画模式常量 0..8（上游 constant/PageAnim.kt）：全仓唯一常量源",
+      "canonical": "entry/src/main/ets/constant/PageAnim.ets#PageAnim",
+      "mergeTarget": "entry/src/main/ets/constant/PageAnim.ets#PageAnim",
+      "status": "canonical",
+      "callers": 2,
+      "upstream": "app/src/main/java/io/legado/app/constant/PageAnim.kt:1-37（pin 2e2c63c3）；golden 见 cases/misc-m1-constants",
+      "deletePlan": "",
+      "aliases": [
+        "PageAnim",
+        "PageAnim.kt",
+        "AnimOption"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #709 其余逻辑根批 M-1 登记。同 PR 收口 data/entities/Book.ets#getPageAnim 内联 3（scroll）与 view/SettingsSheet.ets 翻页选项字面量 0..8；上游仅 lint 用的 @IntDef Anim 注解不落（ArkTS 无注解约束）。"
+    },
+    {
       "id": "helpCoroutine",
       "capability": "链式协程 Coroutine<T>（onStart/onSuccess/onError/onFinally/onCancel/timeout/onErrorReturn/cancel/start/invokeOnCompletion 与确定性运行时）：全仓唯一出口",
       "canonical": "entry/src/main/ets/help/coroutine/Coroutine.ets#Coroutine",
@@ -3010,7 +3070,7 @@
         "updateConcurrentRate"
       ],
       "enforceTargetCmd": "",
-      "note": "2027-01-02 issue #715 help 批 H2 登记。上游 AnalyzeUrl.ConcurrentRecord 与 exception.ConcurrentException 尚未各自落点，按 H1 的 TagColorPair 先例在本文件承载并导出，待对应文件落地改引。"
+      "note": "2027-01-02 issue #715 help 批 H2 登记；2027-01-02 issue #727 M-2 更新：exception/ConcurrentException 已落点 exception/ConcurrentException.ets（本文件改 import，不再承载 ConcurrentException 副本）；上游 AnalyzeUrl.ConcurrentRecord 仍在文件内承载待改引。"
     },
     {
       "id": "ruleBigDataHelp",
@@ -3048,6 +3108,955 @@
       ],
       "enforceTargetCmd": "",
       "note": "2027-01-02 issue #715 help 批 H2 登记。上游 variableMap['danmaku'] → 解析产品 BookChapter.variable JSON 区分 null/空串，保证空串命中不回落。"
+    },
+    {
+      "id": "customTipPlaceholder",
+      "capability": "页眉/页脚自定义模板占位符表与校验（CustomTipPlaceholder token/key/label + extractPlaceholders/isValid）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/help/config/CustomTipPlaceholder.ets#CustomTipPlaceholder",
+      "mergeTarget": "entry/src/main/ets/help/config/CustomTipPlaceholder.ets#CustomTipPlaceholder",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/help/config/CustomTipPlaceholder.kt:1-70（pin 2e2c63c3）；golden 见 cases/help-h3-tip-source",
+      "deletePlan": "",
+      "aliases": [
+        "CustomTipPlaceholder",
+        "extractPlaceholders",
+        "isValid"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #728 help 批 H3 登记。enum class 带属性 → 类 + 静态常量实例；labelRes → Resource（$r('app.string.placeholder_*')）。"
+    },
+    {
+      "id": "sourceConfig",
+      "capability": "书源评分配置 SourceConfig（setBookScore 差量更新/getBookScore/getSourceScore/removeSource 前缀删除）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/help/config/SourceConfig.ets#SourceConfig",
+      "mergeTarget": "entry/src/main/ets/help/config/SourceConfig.ets#SourceConfig",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/help/config/SourceConfig.kt:1-44（pin 2e2c63c3）；golden 见 cases/help-h3-tip-source",
+      "deletePlan": "",
+      "aliases": [
+        "SourceConfig",
+        "setBookScore",
+        "getSourceScore",
+        "removeSource"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #728 help 批 H3 登记。统一 AppConfigStore 键加 SourceConfig: 前缀复现独立 SP 隔离；removeSource 只删该前缀下 origin 前缀键。"
+    },
+    {
+      "id": "localConfig",
+      "capability": "本地配置 LocalConfig（SharedPreferences 委托面 + password/lastBackup/privacyPolicyOk + 帮助版本标记 + 默认数据版本门控 needUp*/mark*UpToDate）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/help/config/LocalConfig.ets#LocalConfig",
+      "mergeTarget": "entry/src/main/ets/help/config/LocalConfig.ets#LocalConfig",
+      "status": "canonical",
+      "callers": 2,
+      "upstream": "app/src/main/java/io/legado/app/help/config/LocalConfig.kt:1-179（pin 2e2c63c3）；golden 见 cases/help-h3-localconfig",
+      "deletePlan": "",
+      "aliases": [
+        "LocalConfig",
+        "needUpHttpTTS",
+        "needUpTxtTocRule",
+        "needUpRssSources",
+        "needUpDictRule",
+        "lastBackup"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #728 help 批 H3 登记。同 PR 删除 help/DefaultData.ets 内联版本门控（改引 LocalConfig.needUp*/mark*）；help/storage/Backup.ets 的 readLastBackup/writeLastBackup 改走 LocalConfig.lastBackup + awaitPendingWrites。"
+    },
+    {
+      "id": "themeConfigStore",
+      "capability": "主题配置状态与切换事务 ThemeConfigStore（isNightTheme/getTheme/applyDayNight*/initNightMode/getBgImage/upConfig/save/addConfig/getConfigs/clearBg/getDurConfig + Config eq/hashCode/toMap）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/help/config/ThemeConfigStore.ets#ThemeConfigStore",
+      "mergeTarget": "entry/src/main/ets/help/config/ThemeConfigStore.ets#ThemeConfigStore",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/help/config/ThemeConfigStore.kt:1-308（pin 2e2c63c3）；golden 见 cases/help-h3-themeconfig",
+      "deletePlan": "",
+      "aliases": [
+        "ThemeConfigStore",
+        "ThemeConfigStoreConfig",
+        "applyDayNight",
+        "getDurConfig"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #728 help 批 H3 登记。嵌套 Config → 顶层 ThemeConfigStoreConfig.ets（避 DefaultData↔ThemeConfigStore 循环 import）；DefaultData.themeConfigs 内联重建 4 份预设；AppCompatDelegate/ReadConfigUpdateBus 走可注入替身。"
+    },
+    {
+      "id": "readStyleResolver",
+      "capability": "阅读样式解析 ReadStyleResolver（currentMode/isNightTheme/withCurrentBackground/currentBackground/backgroundPath/currentBackgroundDrawable + resolveReadStyleMode）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/help/config/ReadStyleResolver.ets#ReadStyleResolver",
+      "mergeTarget": "entry/src/main/ets/help/config/ReadStyleResolver.ets#ReadStyleResolver",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/help/config/ReadStyleResolver.kt:1-199（pin 2e2c63c3）；golden 见 cases/help-h3-style-svg",
+      "deletePlan": "",
+      "aliases": [
+        "ReadStyleResolver",
+        "ReadStyleMode",
+        "ReadBackground",
+        "resolveReadStyleMode",
+        "withCurrentBackground"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #728 help 批 H3 登记。同 PR 删除 help/config/ReadBookConfig.ets 的 withCurBg 手写三态分支（改调 ReadStyleResolver.withCurrentBackground）；isNightTheme 转发本类；compat 判定唯一实现仍在 model/ReadSessionState.ets。"
+    },
+    {
+      "id": "packageSvgResourceResolver",
+      "capability": "包内 SVG 资源引用解析 PackageSvgResourceResolver（resolveImage 递归守卫+降采样 / resolveFont 包内字体→fallback→字体名 / isFormatSupported）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/help/config/PackageSvgResourceResolver.ets#PackageSvgResourceResolver",
+      "mergeTarget": "entry/src/main/ets/help/config/PackageSvgResourceResolver.ets#PackageSvgResourceResolver",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/help/config/PackageSvgResourceResolver.kt:1-101（pin 2e2c63c3）；golden 见 cases/help-h3-style-svg",
+      "deletePlan": "",
+      "aliases": [
+        "PackageSvgResourceResolver",
+        "resolveImage",
+        "resolveFont",
+        "isFormatSupported"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #728 help 批 H3 登记。依赖既有 help/config/PackageResource.ets（PackageResourcePolicy），不重写寻址；Bitmap/Typeface/SvgUtils/BitmapFactory 走可注入 PackageSvgPlatformPort。"
+    },
+    {
+      "id": "readTipType",
+      "capability": "页眉/页脚信息类型常量表 ReadTipType（上游 constant/ReadTipType.kt 21 个 Int 常量 0..20）：全仓唯一常量源",
+      "canonical": "entry/src/main/ets/constant/ReadTipType.ets#ReadTipType",
+      "mergeTarget": "entry/src/main/ets/constant/ReadTipType.ets#ReadTipType",
+      "status": "canonical",
+      "callers": 2,
+      "upstream": "app/src/main/java/io/legado/app/constant/ReadTipType.kt:1-36（pin 2e2c63c3）；golden 见 cases/misc-m2-logic-roots",
+      "deletePlan": "",
+      "aliases": [
+        "ReadTipType",
+        "ReadTipType.kt",
+        "tipHeaderLeft",
+        "tipFooterRight"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #727 其余逻辑根批 M-2 登记。同 PR 删除 help/config/ReadBookConfig.ets 内联 ReadTipType 类（原 :6-32），ReadBookConfig 与 view/ReaderView.ets 改引本文件。"
+    },
+    {
+      "id": "sourceType",
+      "capability": "源类型常量表 SourceType（上游 constant/SourceType.kt：book=0 / rss=1；@IntDef Type 注解不落）：全仓唯一常量源",
+      "canonical": "entry/src/main/ets/constant/SourceType.ets#SourceType",
+      "mergeTarget": "entry/src/main/ets/constant/SourceType.ets#SourceType",
+      "status": "canonical",
+      "callers": 3,
+      "upstream": "app/src/main/java/io/legado/app/constant/SourceType.kt:1-16（pin 2e2c63c3）；golden 见 cases/misc-m2-logic-roots",
+      "deletePlan": "",
+      "aliases": [
+        "SourceType",
+        "SourceType.kt",
+        "SOURCE_TYPE_BOOK",
+        "SOURCE_TYPE_RSS"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #727 其余逻辑根批 M-2 登记。同 PR 删除 help/source/BaseSourceExtensions.ets 的 SOURCE_TYPE_BOOK/RSS 内联常量与 data/repository/manga/{MangaReaderDataRepository,MangaReaderActionRepository}.ets 的内联 SOURCE_TYPE_BOOK，统一引用本文件。"
+    },
+    {
+      "id": "themeEnum",
+      "capability": "应用主题枚举 Theme（上游 constant/Theme.kt：Dark/Light/Auto，ordinal 0/1/2）：全仓唯一枚举源（与 view/Theme.ets 同名异物无关）",
+      "canonical": "entry/src/main/ets/constant/Theme.ets#Theme",
+      "mergeTarget": "entry/src/main/ets/constant/Theme.ets#Theme",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/constant/Theme.kt:1-4（pin 2e2c63c3）；golden 见 cases/misc-m2-logic-roots",
+      "deletePlan": "",
+      "aliases": [
+        "Theme",
+        "constant/Theme",
+        "Theme.kt"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #727 其余逻辑根批 M-2 登记。同名异物纠正：view/Theme.ets 是本端主题色板类（AppTheme/ThemeColors），不是上游 constant/Theme.kt；本文件只承载 Kotlin enum Theme（Dark/Light/Auto），当前暂无消费点。"
+    },
+    {
+      "id": "legacyUiConfiguration",
+      "capability": "旧版 UI 配置策略枚举 LegacyUiConfigurationPolicy + hasPlatformNightModeChanged 夜间模式位掩码判定：全仓唯一出口",
+      "canonical": "entry/src/main/ets/base/LegacyUiConfiguration.ets#hasPlatformNightModeChanged",
+      "mergeTarget": "entry/src/main/ets/base/LegacyUiConfiguration.ets",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/base/LegacyUiConfiguration.kt:1-18（pin 2e2c63c3）；golden 见 cases/misc-m2-logic-roots",
+      "deletePlan": "",
+      "aliases": [
+        "LegacyUiConfiguration",
+        "LegacyUiConfigurationPolicy",
+        "hasPlatformNightModeChanged"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #727 其余逻辑根批 M-2 登记。android.content.res.Configuration.UI_MODE_NIGHT_MASK 复用 canonical utils/ConfigurationExtensions.ets#UI_MODE_NIGHT_MASK，不另写第二份常量。"
+    },
+    {
+      "id": "noStackTraceException",
+      "capability": "不录堆栈异常基类 NoStackTraceException（message + 空 stack + fillInStackTrace 返回 this）：全仓唯一异常基类",
+      "canonical": "entry/src/main/ets/exception/NoStackTraceException.ets#NoStackTraceException",
+      "mergeTarget": "entry/src/main/ets/exception/NoStackTraceException.ets",
+      "status": "canonical",
+      "callers": 24,
+      "upstream": "app/src/main/java/io/legado/app/exception/NoStackTraceException.kt:1-16（pin 2e2c63c3）；golden 见 cases/misc-m2-logic-roots",
+      "deletePlan": "",
+      "aliases": [
+        "NoStackTraceException",
+        "NoStackTraceException.kt",
+        "fillInStackTrace"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #727 其余逻辑根批 M-2 登记。同 PR 删除 service/localBook/import/Models.ets 内联副本（原 NoStackTraceException/EmptyFileException 两段）与 service/localBook/Utils.ets 内联 EmptyFileException，全仓 import 改指 exception/。平台替身口径（Error 基类 + stack='' + 同名 fillInStackTrace 方法）见文件头注；四档登记待 d-deviation 车道补 known-deviations。"
+    },
+    {
+      "id": "emptyFileException",
+      "capability": "文件为空异常 EmptyFileException（继承 NoStackTraceException）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/exception/EmptyFileException.ets#EmptyFileException",
+      "mergeTarget": "entry/src/main/ets/exception/EmptyFileException.ets",
+      "status": "canonical",
+      "callers": 2,
+      "upstream": "app/src/main/java/io/legado/app/exception/EmptyFileException.kt:1-5（pin 2e2c63c3）；golden 见 cases/misc-m2-logic-roots",
+      "deletePlan": "",
+      "aliases": [
+        "EmptyFileException",
+        "EmptyFileException.kt"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #727 其余逻辑根批 M-2 登记。同 PR 删除 service/localBook/import/Models.ets 与 service/localBook/Utils.ets 两处内联副本，model/localBook/{LocalBook,TextFile}.ets 改引本文件。"
+    },
+    {
+      "id": "invalidBooksDirException",
+      "capability": "无效书籍目录异常 InvalidBooksDirException（继承 NoStackTraceException）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/exception/InvalidBooksDirException.ets#InvalidBooksDirException",
+      "mergeTarget": "entry/src/main/ets/exception/InvalidBooksDirException.ets",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/exception/InvalidBooksDirException.kt:1-3（pin 2e2c63c3）；golden 见 cases/misc-m2-logic-roots",
+      "deletePlan": "",
+      "aliases": [
+        "InvalidBooksDirException",
+        "InvalidBooksDirException.kt"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #727 其余逻辑根批 M-2 登记。产品树此前 grep 0 命中，新落点暂无消费点。"
+    },
+    {
+      "id": "concurrentException",
+      "capability": "并发限流异常 ConcurrentException（msg + waitTime，继承 NoStackTraceException）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/exception/ConcurrentException.ets#ConcurrentException",
+      "mergeTarget": "entry/src/main/ets/exception/ConcurrentException.ets",
+      "status": "canonical",
+      "callers": 2,
+      "upstream": "app/src/main/java/io/legado/app/exception/ConcurrentException.kt:1-7（pin 2e2c63c3）；golden 见 cases/misc-m2-logic-roots",
+      "deletePlan": "",
+      "aliases": [
+        "ConcurrentException",
+        "ConcurrentException.kt",
+        "waitTime"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #727 其余逻辑根批 M-2 登记。同 PR 删除 help/ConcurrentRateLimiter.ets 内联 ConcurrentException 类，model/CacheBookModel.ets 的 error.name 判定改 instanceof 本类；help 批 H2 的 concurrentRateLimiter 族只保留 ConcurrentRateLimiter 本体。"
+    },
+    {
+      "id": "cryptoUtils",
+      "capability": "加解密工具 CryptoUtils（toHexString/hexToByteArray/toBase64/base64ToByteArray/digest/hmac）：全仓唯一通用摘要/HMAC/hex/Base64 出口",
+      "canonical": "entry/src/main/ets/help/crypto/CryptoUtils.ets",
+      "mergeTarget": "entry/src/main/ets/help/crypto/CryptoUtils.ets",
+      "status": "canonical",
+      "callers": 4,
+      "upstream": "app/src/main/java/io/legado/app/help/crypto/CryptoUtils.kt:1-55（pin 2e2c63c3）；golden 见 cases/help-h4-crypto（场景 cryptoUtils）",
+      "deletePlan": "utils/Crypto.ets 内联 SHA-256 实现已在本 PR 删除，sha256/sha256Bytes 改委托本文件 digest + utils/Charsets.ets#utf8Encode",
+      "aliases": [
+        "CryptoUtils",
+        "toHexString",
+        "hexToByteArray",
+        "toBase64",
+        "base64ToByteArray",
+        "digest",
+        "hmac"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #736 help 批 H4 登记。JCA MessageDigest/Mac → @kit.CryptoArchitectureKit 同步接口；Base64 编码复用 utils/EncoderUtils.ets，Hutool 宽容解码按 Base64Decoder 语义清洗后复用 EncoderUtils.base64DecodeToByteArray；utils/Crypto.ets 收口为委托（旧内联实现同 PR 删除）。"
+    },
+    {
+      "id": "symmetricCryptoAndroid",
+      "capability": "对称加解密基类 SymmetricCryptoAndroid（setIv/encrypt/decrypt/encryptBase64/decryptStr/encryptHex/decryptHex/decryptBase64/encryptStr）：全仓唯一对称加解密出口",
+      "canonical": "entry/src/main/ets/help/crypto/SymmetricCryptoAndroid.ets#SymmetricCryptoAndroid",
+      "mergeTarget": "entry/src/main/ets/help/crypto/SymmetricCryptoAndroid.ets#SymmetricCryptoAndroid",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/help/crypto/SymmetricCryptoAndroid.kt:1-109（pin 2e2c63c3）；golden 见 cases/help-h4-crypto（场景 symmetric）",
+      "deletePlan": "",
+      "aliases": [
+        "SymmetricCryptoAndroid",
+        "setIv",
+        "encryptBase64",
+        "encryptHex",
+        "decryptHex",
+        "decryptBase64",
+        "encryptStr"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #736 help 批 H4 登记。JCA Cipher/KeyGenerator/SecretKeySpec/IvParameterSpec → @kit.CryptoArchitectureKit 同步接口；JCA 变换串映射鸿蒙规格串（AES/DES/DESede/SM4 | ECB/CBC/CTR/OFB/CFB | PKCS5/PKCS7/NoPadding）；Kotlin 重载合并联合入参、InputStream 折叠 Uint8Array。"
+    },
+    {
+      "id": "asymmetricCrypto",
+      "capability": "非对称加解密 AsymmetricCrypto（setPrivateKey/setPublicKey/encrypt/decrypt/encryptHex/encryptBase64/decryptHex/decryptBase64/decryptStr）：全仓唯一非对称加解密出口",
+      "canonical": "entry/src/main/ets/help/crypto/AsymmetricCrypto.ets#AsymmetricCrypto",
+      "mergeTarget": "entry/src/main/ets/help/crypto/AsymmetricCrypto.ets#AsymmetricCrypto",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/help/crypto/AsymmetricCrypto.kt:1-135（pin 2e2c63c3）；golden 见 cases/help-h4-crypto（场景 asymmetric）",
+      "deletePlan": "",
+      "aliases": [
+        "AsymmetricCrypto",
+        "setPrivateKey",
+        "setPublicKey",
+        "encryptBase64",
+        "decryptStr",
+        "rsaEncryptBlockSize"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #736 help 批 H4 登记。JCA KeyFactory/KeyPairGenerator/Cipher → @kit.CryptoArchitectureKit；DER 解析密钥位数/曲线走 CryptoKeySupport.ets；RSA 分块与 hex-or-base64 decode 照抄；构造器缺省密钥对延迟到首次缺省密钥使用时生成。"
+    },
+    {
+      "id": "sign",
+      "capability": "签名验签 Sign（setPrivateKey/setPublicKey/sign/signHex/verify）：全仓唯一签名验签出口",
+      "canonical": "entry/src/main/ets/help/crypto/Sign.ets#Sign",
+      "mergeTarget": "entry/src/main/ets/help/crypto/Sign.ets#Sign",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/help/crypto/Sign.kt:1-70（pin 2e2c63c3）；golden 见 cases/help-h4-crypto（场景 sign）",
+      "deletePlan": "",
+      "aliases": [
+        "Sign",
+        "signHex",
+        "verify"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #736 help 批 H4 登记。JCA Signature → @kit.CryptoArchitectureKit createSign/createVerify；`<md>withRSA` → RSA<bits>|PKCS1|<md>、`<md>withECDSA` → ECC<bits>|<md>；错误文案照抄 requireNotNull。"
+    },
+    {
+      "id": "backupAes",
+      "capability": "备份加密器 BackupAES（继承 SymmetricCryptoAndroid，密钥=MD5(本地密码) hex 前 16 字节 UTF-8）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/help/storage/BackupAES.ets#BackupAES",
+      "mergeTarget": "entry/src/main/ets/help/storage/BackupAES.ets#BackupAES",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/help/storage/BackupAES.kt:1-10（pin 2e2c63c3）；golden 见 cases/help-h4-crypto（场景 backupAes）",
+      "deletePlan": "",
+      "aliases": [
+        "BackupAES",
+        "deriveBackupKey"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #736 help 批 H4 登记。复用 help/config/LocalConfig.ets#password（H3 落地）+ utils/MD5Utils.ets#md5Encode + utils/Charsets.ets#utf8Encode，不另写第二份。"
+    },
+    {
+      "id": "cryptoKeySupport",
+      "capability": "非对称密钥 DER 解析 helper CryptoKeySupport（parseAsymKey/deriveKeyAlgorithm/defaultAsyKeyGenerator/isRsaKeyAlgorithm）：AsymmetricCrypto/Sign 共用的唯一密钥规格推导出口",
+      "canonical": "entry/src/main/ets/help/crypto/CryptoKeySupport.ets",
+      "mergeTarget": "entry/src/main/ets/help/crypto/CryptoKeySupport.ets",
+      "status": "canonical",
+      "callers": 2,
+      "upstream": "非上游文件（本地 helper）：支撑 help/crypto/AsymmetricCrypto.kt:19-22 与 Sign.kt:16-20 的 keyAlgorithm 派生，以及鸿蒙 AsyKeyGenerator 规格名推导（PKCS#8/X.509 DER 解析）",
+      "deletePlan": "",
+      "aliases": [
+        "CryptoKeySupport",
+        "parseAsymKey",
+        "deriveKeyAlgorithm",
+        "defaultAsyKeyGenerator",
+        "AsymmetricKeyInfo"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #736 help 批 H4 登记。RSA 模数位数 / EC 曲线 OID → RSA<bits>/ECC<bits>；RSA/EC 以外抛不支持；DER 畸形抛错。"
+    },
+    {
+      "id": "appConst",
+      "capability": "全局常量与平台派生值 AppConst（APP_TAG/channelId*/UA_NAME/MAX_THREAD/DEFAULT_WEBDAV_ID/三个时间格式/imagePathKey/menuViewNames/charsets/authority/AppInfo/AppVariant）：全仓唯一常量聚合",
+      "canonical": "entry/src/main/ets/constant/AppConst.ets#AppConst",
+      "mergeTarget": "entry/src/main/ets/constant/AppConst.ets#AppConst",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/constant/AppConst.kt:1-107（pin 2e2c63c3）；golden 见 cases/misc-m3-logic-roots",
+      "deletePlan": "",
+      "aliases": [
+        "AppConst",
+        "AppConst.kt",
+        "AppInfo",
+        "AppVariant",
+        "FastDateFormat"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #734 其余逻辑根批 M-3 登记。UA_NAME 不落第二份字面量：字面量仍单源在 help/http/HttpClientInterceptors.ets#UA_NAME（help/** 不在本卡写域），AppConst 转出并同 golden 对拍 'User-Agent'；ui/main/bookshelf/BookshelfViewModel.ets:37 的 REFRESH_TOC_MAX_THREAD=9 是 MAX_THREAD 既有内联副本，待 ui 车道改引本文件。AppVariant 上游声明 help/update/AppReleaseInfo.kt:19-25（help 批 H6 未移植），本卡先落最小枚举；androidId/appInfo/FastDateFormat 平台替身口径见 docs/known-deviations.md「其余逻辑根批 M-3」。"
+    },
+    {
+      "id": "systemTtsSpeechWindow",
+      "capability": "系统 TTS 排队窗口 SystemTtsSpeechWindow（SPEECH_WINDOW_DEPTH=3 / CueSpeechState / canSpeakInSameEngineState / 队列会话与容量）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/service/SystemTtsSpeechWindow.ets#SystemTtsSpeechWindow",
+      "mergeTarget": "entry/src/main/ets/service/SystemTtsSpeechWindow.ets",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/service/SystemTtsSpeechWindow.kt:1-85（pin 2e2c63c3）；golden 见 cases/misc-m3-logic-roots",
+      "deletePlan": "",
+      "aliases": [
+        "SystemTtsSpeechWindow",
+        "SystemTtsSpeechWindow.kt",
+        "CueSpeechState",
+        "canSpeakInSameEngineState",
+        "SPEECH_WINDOW_DEPTH"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #734 其余逻辑根批 M-3 登记。产品暂无调用点（service/audio/TTSReadAloudService.ets 头部「未搬」列 speechWindow 预取窗口）；@Synchronized→无锁、Float→Math.fround、data class→类+clone 的形态口径见 docs/known-deviations.md「其余逻辑根批 M-3」。"
+    },
+    {
+      "id": "noBooksDirException",
+      "capability": "无书籍目录异常 NoBooksDirException（继承 NoStackTraceException，默认消息取 no_books_dir 资源）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/exception/NoBooksDirException.ets#NoBooksDirException",
+      "mergeTarget": "entry/src/main/ets/exception/NoBooksDirException.ets",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/exception/NoBooksDirException.kt:1-5（pin 2e2c63c3）；golden 见 cases/misc-m3-logic-roots",
+      "deletePlan": "",
+      "aliases": [
+        "NoBooksDirException",
+        "NoBooksDirException.kt",
+        "no_books_dir",
+        "registerNoBooksDirMessageProvider"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #734 其余逻辑根批 M-3 登记。默认消息取上游 values/strings.xml:1572 英文串；宿主注入 registerNoBooksDirMessageProvider 可读本端三语 string.json:11432 的 no_books_dir；口径见 docs/known-deviations.md「其余逻辑根批 M-3」。"
+    },
+    {
+      "id": "networkChangedListener",
+      "capability": "网络变化监听 NetworkChangedListener（默认网络回调/旧版广播双分支、register/unRegister 幂等门）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/receiver/NetworkChangedListener.ets#NetworkChangedListener",
+      "mergeTarget": "entry/src/main/ets/receiver/NetworkChangedListener.ets",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/receiver/NetworkChangedListener.kt:1-81（pin 2e2c63c3）；golden 见 cases/misc-m3-logic-roots",
+      "deletePlan": "",
+      "aliases": [
+        "NetworkChangedListener",
+        "NetworkChangedListener.kt",
+        "NetworkChangedHostPort",
+        "onNetworkChanged",
+        "CONNECTIVITY_ACTION"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #734 其余逻辑根批 M-3 登记。Context/ConnectivityManager/Build.SDK_INT 并入构造注入的 NetworkChangedHostPort；未绑定鸿蒙真实系统回调、产品暂无调用点，口径见 docs/known-deviations.md「其余逻辑根批 M-3」。"
+    },
+    {
+      "id": "timeBatteryReceiver",
+      "capability": "时间/电量广播接收器 TimeBatteryReceiver（TIME_TICK→timeChanged 空串；BATTERY_CHANGED→level 缺省 -1）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/receiver/TimeBatteryReceiver.ets#TimeBatteryReceiver",
+      "mergeTarget": "entry/src/main/ets/receiver/TimeBatteryReceiver.ets",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/receiver/TimeBatteryReceiver.kt:1-30（pin 2e2c63c3）；golden 见 cases/misc-m3-logic-roots",
+      "deletePlan": "",
+      "aliases": [
+        "TimeBatteryReceiver",
+        "TimeBatteryReceiver.kt",
+        "TimeBatteryIntent",
+        "TimeBatteryIntentFilter",
+        "TIME_TICK_ACTION",
+        "BATTERY_CHANGED_ACTION",
+        "EXTRA_LEVEL"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #734 其余逻辑根批 M-3 登记。事件投递走 utils/AppEventBus.ets 的 TimeChangedEvent/BatteryChangedEvent（现有事件通道，不另造）；BroadcastReceiver/IntentFilter/Intent/BatteryManager 的平台替身口径与未绑定鸿蒙公共事件（usual.event.TIME_TICK/BATTERY_CHANGED、电量键 soc）见 docs/known-deviations.md「其余逻辑根批 M-3」。"
+    },
+    {
+      "id": "bookImageFileStore",
+      "capability": "书图文件发布边界 BookImageFileStore（pin 租约 / .online 在线标记 / .downloads 显式下载索引 / trimOnlineCache 预算淘汰 / 同目录临时文件原子替换）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/help/book/BookImageFileStore.ets#BookImageFileStore",
+      "mergeTarget": "entry/src/main/ets/help/book/BookImageFileStore.ets#BookImageFileStore",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/help/book/BookImageFileStore.kt:1-223（pin 2e2c63c3）；golden 见 cases/help-h5-book-image",
+      "deletePlan": "",
+      "aliases": [
+        "BookImageFileStore",
+        "PinLease",
+        "trimOnlineCache",
+        "retainDownload",
+        "withFileLock"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #746 help 批 H5 登记。java.io.File → 路径 string + @kit.CoreFileKit fileIo；Properties/Mutex/Closeable/InputStream 平台替身见 docs/known-deviations.md「help 批 H5 四档登记」。"
+    },
+    {
+      "id": "videoBookPreloader",
+      "capability": "视频书加入书架后预加载详情与目录 VideoBookPreloader（preload 幂等 + 并发上限 4 + 失败吞掉可重试）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/help/book/VideoBookPreloader.ets#VideoBookPreloader",
+      "mergeTarget": "entry/src/main/ets/help/book/VideoBookPreloader.ets#VideoBookPreloader",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/help/book/VideoBookPreloader.kt:1-60（pin 2e2c63c3）；golden 见 cases/help-h5-video-preload",
+      "deletePlan": "",
+      "aliases": [
+        "VideoBookPreloader",
+        "whenIdle",
+        "VideoBookPreloaderDeps"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #746 help 批 H5 登记。Koin/appDb/协程/Semaphore 平台替身（configure(deps) 注入，未注入不预热）见 docs/known-deviations.md「help 批 H5 四档登记」。"
+    },
+    {
+      "id": "bookSourceExtensions",
+      "capability": "书源发现分类 BookSourceExtensions（getExploreInfoMap LruCache(99) / exploreKinds 三级缓存与 JS 求值 / clearExploreKindsCache / exploreKindsJson / getBookType）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/help/source/BookSourceExtensions.ets#exploreKindsOf",
+      "mergeTarget": "entry/src/main/ets/help/source/BookSourceExtensions.ets",
+      "status": "canonical",
+      "callers": 3,
+      "upstream": "app/src/main/java/io/legado/app/help/source/BookSourceExtensions.kt:1-136（pin 2e2c63c3）；golden 见 cases/help-h5-source-extensions",
+      "deletePlan": "",
+      "aliases": [
+        "BookSourceExtensions",
+        "exploreKindsOf",
+        "getExploreInfoMap",
+        "exploreKindsJsonOf",
+        "getBookTypeOf",
+        "clearExploreKindsCacheOf"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #746 help 批 H5 登记。同 PR 收口旧内联：data/entities/BookSource.ets 的 exploreKinds/clearExploreKindsCache 内联与解析 helper 删除改委托；model/webBook/WebBook.ets 与 BookList.ets 的 getBookType 私有副本删除改引 getBookTypeOf；ExploreRepository.refreshSourceExploreKinds 补清缓存。与 jsHostSourceScope（SourceScopeBindings 键形/JS 绑定）分工：本族管发现分类业务，键与 JS 绑定仍归 SourceScopeBindings。"
+    },
+    {
+      "id": "sourceHelp",
+      "capability": "源管理 SourceHelp（getSource/deleteSource/deleteBookSource(s)/deleteBookSourceParts/deleteRssSource(s)/enableSource/insertBookSource/insertRssSource/adjustSortNumber）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/help/source/SourceHelp.ets#SourceHelp",
+      "mergeTarget": "entry/src/main/ets/help/source/SourceHelp.ets#SourceHelp",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/help/source/SourceHelp.kt:1-175（pin 2e2c63c3）；golden 见 cases/help-h5-source-help",
+      "deletePlan": "",
+      "aliases": [
+        "SourceHelp",
+        "deleteBookSource",
+        "deleteBookSourceParts",
+        "deleteRssSources",
+        "insertBookSource",
+        "adjustSortNumber"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #746 help 批 H5 登记。ExploreRepository.deleteSource 改引 SourceHelp.deleteBookSource；BookSourceController / RssRepositoryImpl 的内联删源路径与本批共存（后续接线卡改引，见 known-deviations）；AppModule 可直接用的 DAO 槽位（bookSourceDao/rssArticle/cache/rssSources）为主，rssSourceDao 未单列走 AppModule.rssSources。"
+    },
+    {
+      "id": "sourceVerificationHelp",
+      "capability": "源验证 SourceVerificationHelp（getVerificationResult / startBrowser / checkResult / setResult / getResult / clearResult）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/help/source/SourceVerificationHelp.ets#SourceVerificationHelp",
+      "mergeTarget": "entry/src/main/ets/help/source/SourceVerificationHelp.ets#SourceVerificationHelp",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/help/source/SourceVerificationHelp.kt:1-144（pin 2e2c63c3）；golden 见 cases/help-h5-source-help",
+      "deletePlan": "",
+      "aliases": [
+        "SourceVerificationHelp",
+        "getVerificationResult",
+        "startBrowser",
+        "checkResult",
+        "SourceVerificationRouter",
+        "VerificationStartParams"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #746 help 批 H5 登记。LockSupport 阻塞 + Thread 暂存 → VerificationWaiter(Promise)；页面跳转走可注入 SourceVerificationRouter（未接线为 LoggingRouter）；结果 Pair 以 JSON [url,result] 存 CacheManager 内存段。"
+    },
+    {
+      "id": "assetsWeb",
+      "capability": "静态资源路径规整（root + 路径折叠/前导斜杠剥离）+ MIME 映射（7 分支 + 默认 text/html）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/web/utils/AssetsWeb.ets#AssetsWeb",
+      "mergeTarget": "entry/src/main/ets/web/utils/AssetsWeb.ets",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/web/utils/AssetsWeb.kt（pin 2e2c63c3）；golden cases/misc-m4-web s01（24 项）",
+      "deletePlan": null,
+      "aliases": [
+        "assetsWeb",
+        "AssetsWeb",
+        "MIME 映射",
+        "静态资源 MIME",
+        "getMimeType"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 其余逻辑根批 M-4（#741）登记：旧 service/web/WebApi.ets#mimeOf 与 readRaw 同 PR 删除；KtorServer 静态兜底与 /cover 代理均走本类（MIME 唯一出口）。"
+    },
+    {
+      "id": "ktorServer",
+      "capability": "内嵌 Web 服务路由面（HTTP POST/GET 路由 → api controller + 静态兜底 + 3 个 WebSocket 路由注册）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/web/KtorServer.ets#KtorServer",
+      "mergeTarget": "entry/src/main/ets/web/KtorServer.ets",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/web/KtorServer.kt（pin 2e2c63c3）；golden cases/misc-m4-web s08–s10（38 项）",
+      "deletePlan": null,
+      "aliases": [
+        "ktorServer",
+        "KtorServer",
+        "Web 路由",
+        "web 服务路由",
+        "/getBookshelf"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 其余逻辑根批 M-4（#741）登记：旧 service/web/WebApi.ets 同 PR 删除（含未消费的 /api/* 与旧路由/mimeOf/cover 代理）；/cover?path= 沙箱代理并入 KtorServer.serveCover；/addLocalBook 委托 BookController.addLocalBook。"
+    },
+    {
+      "id": "httpServer",
+      "capability": "极简 HTTP/1.1 服务端 + RFC 6455 WebSocket 升级（TCP 承载/请求解析/响应写回/WS 帧路由 registerWebSocket）",
+      "canonical": "entry/src/main/ets/web/HttpServer.ets#HttpServer",
+      "mergeTarget": "entry/src/main/ets/web/HttpServer.ets",
+      "status": "canonical",
+      "callers": 2,
+      "upstream": null,
+      "deletePlan": null,
+      "aliases": [
+        "httpServer",
+        "HttpServer",
+        "WebSocket 升级",
+        "TCPSocketServer"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 其余逻辑根批 M-4（#741）登记：鸿蒙侧 TCP 承载（上游 Ktor CIO 引擎的替身）；M-4 在写域内补 WebSocket 升级层（101 握手/帧编解码/分片/ping→pong），协议纯逻辑在 web/socket/WebSocketProtocol.ets；无上游对照，golden 由独立 RFC 参考对拍。"
+    },
+    {
+      "id": "webSocketProtocol",
+      "capability": "RFC 6455 WebSocket 协议层（Sec-WebSocket-Accept/101 响应/帧编解码/关闭负载/SHA-1）",
+      "canonical": "entry/src/main/ets/web/socket/WebSocketProtocol.ets",
+      "mergeTarget": "entry/src/main/ets/web/socket/WebSocketProtocol.ets",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": null,
+      "deletePlan": null,
+      "aliases": [
+        "webSocketProtocol",
+        "WebSocketProtocol",
+        "RFC6455",
+        "websocketAcceptKey",
+        "encodeWebSocketFrame"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 其余逻辑根批 M-4（#741）登记：Ktor WebSockets 插件的平台替身（本端自实现）；base64 复用 utils/EncoderUtils.ets、UTF-8 复用 utils/Charsets.ets，不另写；golden cases/misc-m4-web s11（15 项）对拍独立 RFC 参考。"
+    },
+    {
+      "id": "webSocketSession",
+      "capability": "WebSocket 服务端会话边界类型（CloseReason/Codes 1000·1011、WebSocketFrame、WebSocketIncoming、WebSocketServerSession）+ Gson Map 解析/资源串辅助",
+      "canonical": "entry/src/main/ets/web/socket/WebSocketSession.ets#WebSocketServerSession",
+      "mergeTarget": "entry/src/main/ets/web/socket/WebSocketSession.ets",
+      "status": "canonical",
+      "callers": 4,
+      "upstream": "Ktor DefaultWebSocketServerSession 在 app/src/main/java/io/legado/app/web/socket/*.kt 的使用面（pin 2e2c63c3）",
+      "deletePlan": null,
+      "aliases": [
+        "webSocketSession",
+        "WebSocketSession",
+        "WebSocketServerSession",
+        "CloseReason",
+        "asGsonStringMap"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 其余逻辑根批 M-4（#741）登记：三个 socket 与 HttpServer/KtorServer 共用的唯一会话边界；asGsonStringMap 复刻 Gson fromJsonObject<Map<String,String>> 语义。"
+    },
+    {
+      "id": "bookSourceDebugWebSocket",
+      "capability": "书源调试 WebSocket 帧处理（非 JSON/空字段错误串 + Debug.startDebugBook 事件流推送/关闭/取消）",
+      "canonical": "entry/src/main/ets/web/socket/BookSourceDebugWebSocket.ets#BookSourceDebugWebSocket",
+      "mergeTarget": "entry/src/main/ets/web/socket/BookSourceDebugWebSocket.ets",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/web/socket/BookSourceDebugWebSocket.kt（pin 2e2c63c3）；golden cases/misc-m4-web s02–s04（16 项）",
+      "deletePlan": null,
+      "aliases": [
+        "bookSourceDebugWebSocket",
+        "BookSourceDebugWebSocket",
+        "书源调试 WebSocket"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 其余逻辑根批 M-4（#741）登记：唯一书源调试 WS 处理面；KtorServer.startWebSocket 的 /bookSourceDebug 路由调用。"
+    },
+    {
+      "id": "rssSourceDebugWebSocket",
+      "capability": "订阅源调试 WebSocket 帧处理（非 JSON/空 tag 错误串 + Debug.startDebugRss 事件流推送/关闭/取消）",
+      "canonical": "entry/src/main/ets/web/socket/RssSourceDebugWebSocket.ets#RssSourceDebugWebSocket",
+      "mergeTarget": "entry/src/main/ets/web/socket/RssSourceDebugWebSocket.ets",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/web/socket/RssSourceDebugWebSocket.kt（pin 2e2c63c3）；golden cases/misc-m4-web s05（6 项）",
+      "deletePlan": null,
+      "aliases": [
+        "rssSourceDebugWebSocket",
+        "RssSourceDebugWebSocket",
+        "订阅源调试 WebSocket"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 其余逻辑根批 M-4（#741）登记：唯一订阅源调试 WS 处理面；KtorServer.startWebSocket 的 /rssSourceDebug 路由调用。"
+    },
+    {
+      "id": "bookSearchWebSocket",
+      "capability": "全局搜索 WebSocket 帧处理（JSON/key 校验 + SearchBooksUseCase 启动/取消/去重逐条推送/GSON 序列化/关闭）",
+      "canonical": "entry/src/main/ets/web/socket/BookSearchWebSocket.ets#BookSearchWebSocket",
+      "mergeTarget": "entry/src/main/ets/web/socket/BookSearchWebSocket.ets",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/web/socket/BookSearchWebSocket.kt（pin 2e2c63c3）；golden cases/misc-m4-web s06–s07（14 项）",
+      "deletePlan": null,
+      "aliases": [
+        "bookSearchWebSocket",
+        "BookSearchWebSocket",
+        "搜索 WebSocket",
+        "Search finish"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 其余逻辑根批 M-4（#741）登记：唯一全局搜索 WS 处理面；KtorServer.startWebSocket 的 /searchBook 路由调用；依赖经静态 configure(useCase, cacheGateway, prefs) 注入（Koin 替身）。"
+    },
+    {
+      "id": "directLinkUpload",
+      "capability": "直链上传（DirectLinkUpload：upLoad 校验/压缩分支/传输/下载地址规则解析 + 内置规则 + ACache 配置读写；含 Rule 数据类）",
+      "canonical": "entry/src/main/ets/help/DirectLinkUpload.ets#DirectLinkUpload",
+      "mergeTarget": "entry/src/main/ets/help/DirectLinkUpload.ets",
+      "status": "canonical",
+      "callers": 3,
+      "upstream": "app/src/main/java/io/legado/app/help/DirectLinkUpload.kt（pin 2e2c63c3）；golden cases/help-h6-direct-upload（11 场景 / 79 项）；默认传输在 help/DirectLinkUploadTransport.ets（平台替身）",
+      "deletePlan": null,
+      "aliases": [
+        "directLinkUpload",
+        "DirectLinkUpload",
+        "DirectLinkUploadRule",
+        "DirectLinkUploadTransport",
+        "UploadLocalFile",
+        "直链上传"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 help 批 H6（#753）登记：全仓唯一直链上传实现；data/repository/UploadRepository.ets（DirectLinkUploadRepository.upload）与 OtherConfigAuxiliaryRepositories.ets（DirectLinkSettingsRepository 四方法）同 PR 由 TODO 改引本文件。"
+    },
+    {
+      "id": "fontLoader",
+      "capability": "字体扫描/导入（isFontFileName / listFontFilesInDir / fontDir / FontFolderRead / FontScanResult / scanFontFiles / importFontFiles；SAF 经可注入 FontPlatform 端口）",
+      "canonical": "entry/src/main/ets/help/FontLoader.ets#FontLoader",
+      "mergeTarget": "entry/src/main/ets/help/FontLoader.ets",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/help/FontLoader.kt（pin 2e2c63c3）；golden cases/help-h6-font-loader（8 场景 / 71 项）",
+      "deletePlan": null,
+      "aliases": [
+        "fontLoader",
+        "FontLoader",
+        "FontFolderRead",
+        "FontScanResult",
+        "scanFontFiles",
+        "importFontFiles",
+        "字体加载"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 help 批 H6（#753）登记：全仓唯一字体扫描/导入实现；FileDoc 复用 service/localBook/import/Models.ets#FileDoc；尚未被 UI/仓储调用点接线。"
+    },
+    {
+      "id": "appReleaseInfo",
+      "capability": "更新 Release 解析与资产选择（AppReleaseInfo / AppVariant / AppProduct / GithubRelease / Asset / selectCompatibleAssets / gitReleaseToAppReleaseInfo / assetToAppReleaseInfo）",
+      "canonical": "entry/src/main/ets/help/update/AppReleaseInfo.ets#AppReleaseInfo",
+      "mergeTarget": "entry/src/main/ets/help/update/AppReleaseInfo.ets",
+      "status": "canonical",
+      "callers": 3,
+      "upstream": "app/src/main/java/io/legado/app/help/update/AppReleaseInfo.kt（pin 2e2c63c3）；golden cases/help-h6-update s01–s08",
+      "deletePlan": null,
+      "aliases": [
+        "appReleaseInfo",
+        "AppReleaseInfo",
+        "AppVariant",
+        "AppProduct",
+        "GithubRelease",
+        "Asset",
+        "selectCompatibleAssets"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 help 批 H6（#753）登记：AppVariant 的 canonical 唯一真源在本文件（constant/AppConst.ets 的 M-3 最小枚举同 PR 删除并改 import + re-export）；AppProduct 为类 + 静态常量实例（Kotlin enum 带 tag）。"
+    },
+    {
+      "id": "appUpdate",
+      "capability": "更新接口与模型（AppUpdate.gitHubUpdate / AppUpdateInterface / UpdateInfo→顶层 AppUpdateUpdateInfo）",
+      "canonical": "entry/src/main/ets/help/update/AppUpdate.ets#AppUpdate",
+      "mergeTarget": "entry/src/main/ets/help/update/AppUpdate.ets",
+      "status": "canonical",
+      "callers": 2,
+      "upstream": "app/src/main/java/io/legado/app/help/update/AppUpdate.kt（pin 2e2c63c3）；golden cases/help-h6-update s14",
+      "deletePlan": null,
+      "aliases": [
+        "appUpdate",
+        "AppUpdate",
+        "AppUpdateInterface",
+        "AppUpdateUpdateInfo",
+        "UpdateInfo"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 help 批 H6（#753）登记：gitHubUpdate 静态 getter 惰性返回 AppUpdateGitHub.INSTANCE（避免模块初始化环）；嵌套 UpdateInfo 打平为顶层 AppUpdateUpdateInfo。"
+    },
+    {
+      "id": "appUpdateGitHub",
+      "capability": "GitHub/镜像更新清单拉取与选择（AppUpdateGitHub：清单优先/镜像前缀/API 回落/tag 反查/SemVer/versionCompare/githubApiException）",
+      "canonical": "entry/src/main/ets/help/update/AppUpdateGitHub.ets#AppUpdateGitHub",
+      "mergeTarget": "entry/src/main/ets/help/update/AppUpdateGitHub.ets",
+      "status": "canonical",
+      "callers": 2,
+      "upstream": "app/src/main/java/io/legado/app/help/update/AppUpdateGitHub.kt（pin 2e2c63c3）；golden cases/help-h6-update s09–s14",
+      "deletePlan": null,
+      "aliases": [
+        "appUpdateGitHub",
+        "AppUpdateGitHub",
+        "SemVer",
+        "versionCompare",
+        "githubApiException"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 help 批 H6（#753）登记：全仓唯一更新清单/API 实现；object + AppUpdateInterface → 静态方法类 + INSTANCE 适配单例；HTTP 走 help/http 同栈（OkHttpUtils.newCallResponse + HttpHelper.okHttpClient）；githubApiException 的 ZoneId 参数为固定偏移分钟。"
+    },
+    {
+      "id": "bookSourceCheckService",
+      "capability": "书源校验前台服务（start/stop 入口、通知/唤醒锁/前台生命周期、StartBookSourceCheckUseCase 驱动、完成/取消通知文案）",
+      "canonical": "entry/src/main/ets/service/BookSourceCheckService.ets#BookSourceCheckService",
+      "mergeTarget": "entry/src/main/ets/service/BookSourceCheckService.ets",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/service/BookSourceCheckService.kt（pin 2e2c63c3）；golden cases/misc-m5a-logic-roots s01–s08（47 项）",
+      "deletePlan": null,
+      "aliases": [
+        "bookSourceCheckService",
+        "BookSourceCheckService",
+        "书源校验服务",
+        "bookSourceCheckRequestKey"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 其余逻辑根批 M-5a（#749）登记：唯一书源校验服务实现；平台侧经 BookSourceCheckServiceHost/BookSourceCheckServiceContext 端口注入（B 档四档登记见 docs/known-deviations.md）。当前无产品调用点（死码，待接线卡；不碰 di/AppModule.ets）。"
+    },
+    {
+      "id": "playbackCapsuleGateway",
+      "capability": "播放胶囊网关（state 投影 + setSessionAvailable/prepareAudioBook/clearPreparedAudioBook/togglePause/stop）",
+      "canonical": "entry/src/main/ets/service/playback/PlaybackCapsuleGatewayAdapter.ets#PlaybackCapsuleGatewayAdapter",
+      "mergeTarget": "entry/src/main/ets/service/playback/PlaybackCapsuleGatewayAdapter.ets",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/service/playback/PlaybackCapsuleGatewayAdapter.kt + domain/gateway/PlaybackCapsuleGateway.kt（pin 2e2c63c3）；golden cases/misc-m5a-logic-roots s09–s13（44 项）",
+      "deletePlan": null,
+      "aliases": [
+        "playbackCapsuleGateway",
+        "PlaybackCapsuleGateway",
+        "PlaybackCapsuleGatewayAdapter",
+        "播放胶囊",
+        "胶囊投影"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 其余逻辑根批 M-5a（#749）登记：同 PR 删除旧日志替身 service/audio/PlaybackCapsuleGateway.ets，feature/audio/AudioPlayCoordinator.ets 改引本类并注入 readAloudSessionStore；域接口 domain/gateway/PlaybackCapsuleGateway.ets 保持契约声明。"
+    },
+    {
+      "id": "baseRuleViewModel",
+      "capability": "规则导入/导出 ViewModel 基类（过滤/搜索/分组/多选/导入状态机/导出到 Uri/上传/事件队列）",
+      "canonical": "entry/src/main/ets/base/BaseRuleViewModel.ets#BaseRuleViewModel",
+      "mergeTarget": "entry/src/main/ets/base/BaseRuleViewModel.ets",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/base/BaseRuleViewModel.kt（pin 2e2c63c3）；golden cases/misc-m5a-logic-roots s14–s16（67 项）",
+      "deletePlan": null,
+      "aliases": [
+        "baseRuleViewModel",
+        "BaseRuleViewModel",
+        "BaseRuleEvent",
+        "规则导入状态机",
+        "规则导出"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 其余逻辑根批 M-5a（#749）登记：规则类 ViewModel 的唯一基类（ArkTS 平台边界：RuleViewModelPlatform 与 UploadRepository 注入；上游 7 个子类规则 VM 尚未接线，按死码登记）。"
+    },
+    {
+      "id": "baseImportUiState",
+      "capability": "规则导入 UI 状态（ImportItemWrapper / ImportStatus / BaseImportUiState Idle·Loading·Error·Success）",
+      "canonical": "entry/src/main/ets/ui/widget/components/importComponents/ImportState.ets#BaseImportUiState",
+      "mergeTarget": "entry/src/main/ets/ui/widget/components/importComponents/ImportState.ets",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/ui/widget/components/importComponents/ImportState.kt（pin 2e2c63c3）；golden cases/misc-m5a-logic-roots s15（24 项）",
+      "deletePlan": null,
+      "aliases": [
+        "ImportState",
+        "BaseImportUiState",
+        "ImportItemWrapper",
+        "ImportStatus"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 其余逻辑根批 M-5a（#749）登记：sealed interface → 单类 + kind 标签（Idle/Loading/Error/Success）+ copyWith*；RssSourceModel 的计数摘要 RssImportResult 是页级投影，不属本类型。"
+    },
+    {
+      "id": "uploadRepository",
+      "capability": "规则上传仓库接口（upload(fileName, file, contentType)）",
+      "canonical": "entry/src/main/ets/data/repository/UploadRepository.ets#UploadRepository",
+      "mergeTarget": "entry/src/main/ets/data/repository/UploadRepository.ets",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/data/repository/UploadRepository.kt（pin 2e2c63c3）；BaseRuleViewModel.uploadSelectedRules 调用面",
+      "deletePlan": null,
+      "aliases": [
+        "uploadRepository",
+        "UploadRepository",
+        "DirectLinkUploadRepository"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 其余逻辑根批 M-5a（#749）登记：既有 canonical；同日 help 批 H6（#753）起 DirectLinkUploadRepository.upload 委托 help/DirectLinkUpload.upLoad（直链上传可用），BaseRuleViewModel 构造注入该接口，不另写上传实现。"
+    },
+    {
+      "id": "cacheBook",
+      "capability": "缓存书协调器（taskMap/explicitFifo/stateStore、调度循环、暂停/恢复/remove/close/shutdown、flows 投影与兼容读面）",
+      "canonical": "entry/src/main/ets/model/CacheBook.ets#CacheBook",
+      "mergeTarget": "entry/src/main/ets/model/CacheBook.ets",
+      "status": "canonical",
+      "callers": 7,
+      "upstream": "app/src/main/java/io/legado/app/model/CacheBook.kt（pin 2e2c63c3）；golden cases/misc-m5b1-cachebook s01–s12（协调器段，389 项中的协调器/状态面）",
+      "deletePlan": null,
+      "aliases": [
+        "cacheBook",
+        "CacheBook",
+        "CacheBookState",
+        "CacheQueueEntry",
+        "缓存书协调器"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 其余逻辑根批 M-5b-1（#757）登记：同 PR 以 canonical 1:1 实现替换旧 397 行波 3 薄适配 model/CacheBook.ets（旧 runQueue/runBook 简化下载循环与 install/WebBookContentPort/MaintenanceSavePort/sourceDaoGetter/chapterDaoGetter 装配面删除；改由 CacheBook.install + CacheBookServiceContext/CacheBookServiceHost 边界承载，登记见 docs/known-deviations.md）。既有调用点只走兼容投影面（CacheBookState/getState/getPendingAdmission/isDownloadRunning/startAll/onCacheSuccess/onQueueChanged/onStateChange），无第二套执行逻辑。"
+    },
+    {
+      "id": "cacheBookService",
+      "capability": "缓存书前台服务（Intent 重建、准入队列与 generation、flush/admit/drain、下载循环、通知与诊断）",
+      "canonical": "entry/src/main/ets/service/CacheBookService.ets#CacheBookService",
+      "mergeTarget": "entry/src/main/ets/service/CacheBookService.ets",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/service/CacheBookService.kt（pin 2e2c63c3）；golden cases/misc-m5b1-cachebook s01–s03、s10–s12（服务场景）",
+      "deletePlan": null,
+      "aliases": [
+        "cacheBookService",
+        "CacheBookService",
+        "CacheBookServiceIntent",
+        "缓存书服务"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 其余逻辑根批 M-5b-1（#757）登记：唯一缓存书前台服务实现；平台侧经 CacheBookServiceHost / CacheBookServiceContext / CacheBookServiceDataPort 注入（B 档四档登记见 docs/known-deviations.md「其余逻辑根批 M-5b-1 四档登记」）；产品前台服务宿主待接线（AppModule 仅装配 CacheBook.install，serviceContext 传 null → startCacheBookService fail-closed）。"
+    },
+    {
+      "id": "exportBookService",
+      "capability": "导出书籍服务（导出队列编排 / 导出计划与文件名 / txt 组装 / epub 组装编排 / CustomExporter 范围分片与进度 / 失败回滚；平台边界走端口注入）",
+      "canonical": "entry/src/main/ets/service/ExportBookService.ets#ExportBookService",
+      "mergeTarget": "entry/src/main/ets/service/ExportBookService.ets",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/service/ExportBookService.kt（pin 2e2c63c3）+ help/book/BookExtensions.kt:635-707 getExportFileName；golden cases/misc-m5b2-export s01–s11（534 项）",
+      "deletePlan": "旧 service/bookexport/BookExportService.ets 为公开 API 薄适配（planExport/assembleTxt/assembleEpub/setTempRoot 委托 canonical，端口实现暂留），待接线卡改 AppModule/BookMethods/BookshelfManageController 调用点后删除；登记见 docs/facts/no-dup-migration.md 与 docs/known-deviations.md",
+      "aliases": [
+        "exportBookService",
+        "ExportBookService",
+        "BookExportService",
+        "bookExport",
+        "bookexport",
+        "CustomExporter",
+        "getExportFileName",
+        "getTranslatedFileName",
+        "导出书服务"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 其余逻辑根批 M-5b-2（#768）登记：canonical 按上游路径落位 service/ExportBookService.ets（纯逻辑子集 + ExportBookPorts 端口注入，未注入 fail-closed）；epub 写出只走端口不证字节；旧 service/bookexport/BookExportService.ets 同 PR 改薄适配委托 canonical 保留公开 API（AppModule 本卡不碰）。"
     }
   ],
   "exempt": [

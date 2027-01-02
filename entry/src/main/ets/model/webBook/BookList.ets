@@ -16,7 +16,7 @@ import { Book } from '../../data/entities/Book';
 import { BookSource } from '../../data/entities/BookSource';
 import { BookListRule } from '../../data/entities/rule/BookListRule';
 import { SearchBook } from '../../data/entities/SearchBook';
-import { NoStackTraceException } from '../../service/localBook/import/Models';
+import { NoStackTraceException } from '../../exception/NoStackTraceException';
 import { AnalyzeUrl } from '../analyzeRule/AnalyzeUrl';
 import { AnalyzeRule, SourceRule } from '../analyzeRule/AnalyzeRule';
 import { RuleData } from '../analyzeRule/RuleData';
@@ -26,7 +26,7 @@ import { BookHelp } from '../../help/book/BookHelp';
 import { format as formatHtml } from '../../utils/HtmlFormatter';
 import { StringUtils } from '../../utils/StringUtils';
 import { getAbsoluteURL } from '../../utils/NetworkUtils';
-import { BookType } from '../../constant/BookType';
+import { getBookTypeOf } from '../../help/source/BookSourceExtensions';
 
 /** 获取书籍列表（上游 BookList.analyzeBookList 的逐块对应） */
 export class BookList {
@@ -147,7 +147,7 @@ export class BookList {
     book.origin = bookSource.bookSourceUrl;
     book.originName = bookSource.bookSourceName;
     book.originOrder = bookSource.customOrder;
-    book.type = BookList.bookTypeOf(bookSource);
+    book.type = getBookTypeOf(bookSource);
     analyzeRule.setRuleData(ruleDataOf(variable));
     BookInfo.analyzeBookInfoOf(book, body, analyzeRule, bookSource, baseUrl, baseUrl, false);
     if (filter !== null && !filter(book.name, book.author, book.kind)) {
@@ -168,7 +168,7 @@ export class BookList {
     ruleWordCount: SourceRule[]): Promise<SearchBook | null> {
     const searchBook: SearchBook = new SearchBook();
     searchBook.variable = variable;
-    searchBook.type = BookList.bookTypeOf(bookSource);
+    searchBook.type = getBookTypeOf(bookSource);
     searchBook.origin = bookSource.bookSourceUrl;
     searchBook.originName = bookSource.bookSourceName;
     searchBook.originOrder = bookSource.customOrder;
@@ -274,27 +274,6 @@ export class BookList {
     searchBook.infoHtml = book.infoHtml;
     searchBook.tocHtml = book.tocHtml;
     return searchBook;
-  }
-
-  /**
-   * 上游 help/source/BookSourceExtensions.getBookType(source)：按书源 type 位推书籍类型。
-   * 与 WebBook 内的同名私有实现同源；help/source 落地后两边合并成一份（避免 BookList -> WebBook 的循环导入）。
-   */
-  private static bookTypeOf(source: BookSource): number {
-    const type: number = source.bookSourceType;
-    if (type === 3) {
-      return BookType.text | BookType.webFile;
-    }
-    if (type === 2) {
-      return BookType.image;
-    }
-    if (type === 1) {
-      return BookType.audio;
-    }
-    if (type === 4) {
-      return BookType.video;
-    }
-    return BookType.text;
   }
 
   /** Kotlin String.matches(regex)：整串匹配；非法正则按「不匹配」处理 */

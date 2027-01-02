@@ -62,9 +62,9 @@ const PRODUCTS = [
   ['entry/src/main/ets/ui/book/readaloud/config/ReadAloudConfigContent.ets',
    '46030ab2eb447ebc5ea4f8faf97c6e7a8c8169366bdf72dd73c0ca02bf544f84'],
   ['entry/src/main/ets/view/ReaderView.ets',
-   '7d503cb669570b97f5c2110257b5d36632e926e2f6959732408761ad92b8a1f6'],
+   '6438f2d6c15ef7d0d3a5590bfe01696bcfb98a9fb384cec275d8637407297d7e'],
   ['entry/src/main/ets/di/AppModule.ets',
-   'dac446d7fa07c6a2fd2befdc488d303d59066fb88a449d645801849cf76a3c3c'],
+   'e654200ade5a0af083dfdc76a3b232c13bc05e729faa902eaf692a6018dcf373'],
   ['entry/src/main/ets/data/BookDaoImpl.ets',
    'c2ad2f772c01f348460b60aa9002013e89a23fa0daed29a060659f24c34d3c11'],
 ];

@@ -1,6 +1,7 @@
 import { Book } from '../../data/entities/Book';
 import { BookChapter } from '../../data/entities/BookChapter';
 import { BookSource } from '../../data/entities/BookSource';
+import { Status } from '../../constant/Status';
 
 /**
  * 听书队列（数据面 1:1）—— 上游 model/AudioPlay.kt(481 行)，pin 2e2c63c3。
@@ -113,8 +114,8 @@ export class AudioPlay {
   playMode: PlayMode = PlayMode.LIST_END_STOP;
   /** 上游 :60 speed = 1f（进程内记忆，AUDIO_SPEED 事件回写） */
   speed: number = 1;
-  /** 上游 :61 status = Status.STOP；本端 constant/Status 缺失，暂用 0 = STOP（见 README 缺口清单） */
-  status: number = 0;
+  /** 上游 :61 status = Status.STOP（constant/Status.ets 单源） */
+  status: number = Status.STOP;
   book: Book | null = null;
   chapterSize: number = 0;
   simulatedChapterSize: number = 0;

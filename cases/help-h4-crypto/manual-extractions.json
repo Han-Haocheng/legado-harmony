@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "androidx.annotation.Keep",
+    "cn.hutool.core.codec.Base64",
+    "io.legado.app.utils.isHex",
+    "io.legado.app.help.config.LocalConfig"
+  ],
+  "stubs": [
+    {
+      "symbol": "androidx.annotation.Keep",
+      "path": "stubs/androidx/annotation/Keep.kt",
+      "stub": "../_shared-stubs/help-h4/androidx_annotation.kt"
+    },
+    {
+      "symbol": "cn.hutool.core.codec.Base64",
+      "path": "stubs-hutool/cn/hutool/core/codec/Base64.java",
+      "stub": "../_shared-stubs/hutool/cn/hutool/core/codec/Base64.java"
+    },
+    {
+      "symbol": "io.legado.app.utils.isHex",
+      "path": "stubs/io/legado/app/utils/StringExtensionsStub.kt",
+      "stub": "../_shared-stubs/help-h4/string_ext_is_hex_stub.kt"
+    },
+    {
+      "symbol": "io.legado.app.help.config.LocalConfig",
+      "path": "stubs/io/legado/app/help/config/LocalConfigStub.kt",
+      "stub": "../_shared-stubs/help-h4/local_config_stub.kt"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "androidx.annotation.IntDef",
+    "android.content.res.Configuration"
+  ],
+  "stubs": [
+    {
+      "symbol": "androidx.annotation.IntDef",
+      "path": "stubs/androidx/annotation/IntDef.java",
+      "content": "package androidx.annotation;\n\n/** 边界替身：androidx.annotation.IntDef（SourceType.kt 只用于 @IntDef 注解声明，无运行语义）。 */\npublic @interface IntDef {\n    int[] value() default {};\n    boolean flag() default false;\n}\n"
+    },
+    {
+      "symbol": "android.content.res.Configuration",
+      "path": "stubs/android/content/res/Configuration.java",
+      "content": "package android.content.res;\n\n/** 最小替身（stub）：android.content.res.Configuration 只承载 UI_MODE_NIGHT_MASK（0x30，与 Android SDK 一致）。 */\npublic class Configuration {\n    public static final int UI_MODE_NIGHT_MASK = 0x30;\n}\n"
+    }
+  ]
+}

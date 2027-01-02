@@ -17,9 +17,9 @@
 | 缺口 | 状态 | 指针 |
 |---|---|---|
 | PDF 封面回填（#388）：落点 / 挂载点 / 失败分支三处形态差异 | 已实现（#388，**不是缺口**） | 登记：`docs/known-deviations.md`「PDF 封面回填」；证据：`cases/pdf-book-parser/README.md` §5.1（结构断言 17 项，非 golden）；**未验证**：设备侧首页字节落盘读数 |
-| MOBI/AZW3（`.mobi/.azw3/.azw`）：上游 `lib/mobi/**`（34 文件 / 1,650 行）整层未移植 | 已按 issue #345 **fail-closed**：入库前整批拒绝 + 解析链兜底；**真解析另开卡**（对齐上游 `MobiFile.kt`） | 登记：`docs/known-deviations.md`「MOBI/AZW3 导入显式拒绝（issue #345）」；缺口读数：`docs/facts/gap-logic-layer.md` §2.1 #2；代码：`service/ImportService.ets`（`collectUnsupportedMobiNames` / `parseChaptersFor`）与 `help/book/BookExtensions.ets#isMobiFileName`；**残留**：压缩包内嵌 `.mobi` 条目仍落 `books` 行（解析已兜底拒绝，需另开闸） |
+| MOBI/AZW3（`.mobi/.azw3/.azw`）：上游 `lib/mobi/**`（34 文件 / 1,650 行）已落 `model/localBook/MobiFile.ets`（M-3 / #664） | 已接线（#345 收口）：导入放行 → `MobiBookParser` → `MobiFile`（目录/正文/`upBookInfo`）；**图片通道缺口**：`ReaderView` 的 `imageParser` 联合类型未含 `MobiBookParser`，正文 `recindex:` 图片降级占位（另开卡） | 证据：`cases/mobi-import-wire/README.md`（0 真实样本，验证接线与合成 PDB 解析 smoke）；代码：`service/MobiBookParser.ets`、`service/ImportService.ets`（解析分派）、`di/AppModule.ets#parserOf`、`service/localBook/import/ImportPlatform.ets`（`mobiUpBookInfo`）；缺口读数：`docs/facts/gap-logic-layer.md` §2.1 #2 |
 
 ## 3. 证据
 
 - 真书导入的设备读数（TXT/EPUB/PDF 三例、PDF 1334 章缺陷与根因）：`docs/facts/ui-import-real-books.md`。
-- 本模块的等价性/验收口径按 `AGENTS.md` §4：导入规划属**逻辑层 1:1 面**，判据是 golden / 与上游可 diff；本卡改的是**平台缺口拒绝**（C 类替身），不产 golden。
+- 本模块的等价性/验收口径按 `AGENTS.md` §4：导入规划属**逻辑层 1:1 面**，判据是 golden / 与上游可 diff；MOBI 导入接线证据见 `cases/mobi-import-wire/README.md`（接线行为 + 合成 PDB 解析 smoke，0 真实样本）。

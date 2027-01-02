@@ -11,7 +11,7 @@
 //   umdUpBookInfo        → lib/umd/UmdBookParser.upBookInfo（同步：写封面 + name/author/kind，失败置 intro）
 //   pdfUpBookInfo        → PdfBookParser.upBookInfo（同步：真页数不可得→0 章 + intro=书籍导入异常；
 //                          封面回填因首页字节是异步的，改挂解析入口 parseChapters，见该文件 issue #388 注释）
-//   mobiUpBookInfo       → 空实现
+//   mobiUpBookInfo       → MobiBookParser.upBookInfo（同步：metadata → name/author/intro + 封面落点，失败置 intro=书籍导入异常）
 //   deleteFile           → fileIo.unlinkSync（失败忽略）
 //   onRemoveLocalUriCache→ 空实现（鸿蒙端没有 uri 缓存）
 //   BookHelp sinks       → 由 di/AppModule.init 注入（本类不再注册，见构造函数的说明）：
@@ -24,8 +24,10 @@ import { Constants } from '../../../common/Constants';
 import { Logger } from '../../../utils/AppLog';
 import { EpubBookParser } from '../../EpubBookParser';
 import { PdfBookParser } from '../../PdfBookParser';
+import { MobiBookParser } from '../../MobiBookParser';
 import { Book } from '../../../data/entities/Book';
-import { FileDoc, NoStackTraceException } from './Models';
+import { FileDoc } from './Models';
+import { NoStackTraceException } from '../../../exception/NoStackTraceException';
 import type { ExtractedFile } from './Models';
 import { LocalBook, setAppLogSink } from '../../../model/localBook/LocalBook';
 import type { CloseableLike, LocalBookDeps } from '../../../model/localBook/LocalBook';
@@ -111,8 +113,8 @@ export class ImportPlatform {
       // PdfBookParser.parseChapters 的 await 点（本钩子是同步 void）；未接入：kit 的内嵌 PdfView 组件。
       // 语义现状：upBookInfo 只做真页数判定与错误路径（0 章 + intro=书籍导入异常）。
       pdfUpBookInfo: (book: Book): void => PdfBookParser.upBookInfo(book),
-      mobiUpBookInfo: (_book: Book): void => {
-      },
+      // MOBI 的 upBookInfo 是同步的（上游 MobiFile.upBookInfo 读 metadata + 写封面落点）
+      mobiUpBookInfo: (book: Book): void => MobiBookParser.upBookInfo(book),
       deleteFile: (path: string): void => this.deleteFile(path),
       onRemoveLocalUriCache: (_book: Book): void => {
       },

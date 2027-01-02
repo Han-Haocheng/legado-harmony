@@ -19,6 +19,8 @@ import { BackupRestoreLock } from './BackupRestoreLock';
 import { BackupSettings } from '../config/settings/BackupSettings';
 import { AppWebDav } from '../AppWebDav';
 import { LocalPreferenceKeys } from '../../constant/LocalPreferenceKeys';
+import { LocalConfig } from '../config/LocalConfig';
+import { AppConfigStore } from '../config/AppConfigStore';
 import { backupZipFileName, backupModeTargets, BackupModeTargets } from './BackupNaming';
 
 /**
@@ -584,14 +586,15 @@ export class Backup {
     return context.cacheDir + '/' + TEMP_ZIP_NAME;
   }
 
-  /** 上游 LocalConfig.lastBackup getter（LocalConfig.kt:50-53，后端 localPreferencesRepository） */
+  /** 上游 LocalConfig.lastBackup getter（LocalConfig.kt:50-53；canonical 已落 help/config/LocalConfig.ets） */
   static async readLastBackup(): Promise<number> {
-    return AppModule.settingsRepository.getLong(LocalPreferenceKeys.LAST_BACKUP, 0);
+    return LocalConfig.lastBackup;
   }
 
-  /** 上游 LocalConfig.lastBackup setter（LocalConfig.kt:54-58） */
+  /** 上游 LocalConfig.lastBackup setter（LocalConfig.kt:54-58）：上游 runBlocking updatePreference 会等到落盘，写后等队列 */
   static async writeLastBackup(value: number): Promise<void> {
-    await AppModule.settingsRepository.putLong(LocalPreferenceKeys.LAST_BACKUP, value);
+    LocalConfig.lastBackup = value;
+    await AppConfigStore.awaitPendingWrites();
   }
 
   /**

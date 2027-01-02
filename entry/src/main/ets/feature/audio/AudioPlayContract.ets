@@ -14,6 +14,7 @@
  *   - 仓里已有 feature/reader 作为「控制层 + 页面状态」的先例，命名与依赖方向一致（feature → service/model，不反向）。
  */
 import { PlayMode } from '../../model/audio/AudioPlay';
+import { Status } from '../../constant/Status';
 
 /** 上游 AudioPlayContract.kt:59-84 的 26 个 Intent（顺序与上游一致） */
 export enum AudioPlayIntentType {
@@ -226,7 +227,7 @@ export class AudioPlayUiState {
   chapterTitle: string = '';
   chapters: AudioPlayChapterUi[] = [];
   lyricLines: AudioLyricLine[] = [];
-  status: number = 0;
+  status: number = Status.STOP;
   isLoading: boolean = false;
   position: number = 0;
   duration: number = 0;
@@ -247,7 +248,7 @@ export class AudioPlayUiState {
 
   /** 上游 :42 val isPlaying: Boolean get() = status == Status.PLAY */
   isPlaying(): boolean {
-    return this.status === 1;
+    return this.status === Status.PLAY;
   }
 }
 /**
@@ -264,7 +265,7 @@ export class AudioPlayCoordinatorState {
   chapterTitle: string = '';
   chapters: AudioPlayChapterUi[] = [];
   lyric: string | null = null;
-  status: number = 0;
+  status: number = Status.STOP;
   isLoading: boolean = false;
   position: number = 0;
   duration: number = 0;

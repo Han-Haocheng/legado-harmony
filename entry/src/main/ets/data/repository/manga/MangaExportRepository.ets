@@ -7,7 +7,7 @@ import { BookChapterDao } from '../../dao/BookChapterDao';
 import { isImage, isLocal } from '../../../help/book/BookExtensions';
 import { MangaExportGateway } from '../../../domain/gateway/MangaExportGateway';
 import { MangaExportFormat } from '../../../domain/model/manga/MangaExportFormat';
-import { NoStackTraceException } from '../../../service/localBook/import/Models';
+import { NoStackTraceException } from '../../../exception/NoStackTraceException';
 import { MangaExportNaming } from '../../../utils/MangaExportNaming';
 import { MangaExportPage, MangaExportPageException, MangaExportWriter,
   PreparedMangaExportPage } from './MangaExportWriter';
