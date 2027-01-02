@@ -81,6 +81,7 @@ const PINS = [
   ['entry/src/main/ets/constant/IntentAction.ets', '0deb55cd0980cd0ff72c3c8b3404d667171bca58d46555d3c295c34dd7cd5d87'],
   ['entry/src/main/ets/constant/NotificationId.ets', 'd1867622cd139822db5d0501e58e083e15b1432471b52df0a8f03cb21ace7ea8'],
   ['entry/src/main/ets/constant/AppConst.ets', 'ece16d693acbde3647a59ef9587b3d77ac4f935bcfbd34e4521544097791797b'],
+  ['entry/src/main/ets/help/update/AppReleaseInfo.ets', 'ee4e94989c56d2453b84956cb2826a139c03a2fb16c535191e209302b34b1fae'],
 ];
 
 assertProductPins({ selfRoot: SELF_ROOT, caseDir: CASE_DIR, fail, pins: PINS });
@@ -110,6 +111,8 @@ rmSync(resolve(CASE_DIR, '.tmp'), { recursive: true, force: true });
 const ETS_PREFIX = 'entry/src/main/ets/';
 const stubsDir = resolve(tree, ETS_PREFIX, '__stubs');
 mkdirSync(stubsDir, { recursive: true });
+// help 批 H6：AppConst 改引 canonical help/update/AppReleaseInfo.ets#AppVariant → 重放树补其依赖的 deviceInfo 同形替身。
+writeFileSync(resolve(stubsDir, '__device_info.ts'), "const deviceInfo = { abiList: 'arm64-v8a' };\nexport default deviceInfo;\n", 'utf8');
 
 // ---- 字符串资源口径：与产品 string.json 的英文资源值一致性校验，生成 __strings.ts ----
 const STRING_KEYS = {
@@ -155,6 +158,8 @@ const REAL_FILES = [
   'constant/IntentAction.ets',
   'constant/NotificationId.ets',
   'constant/AppConst.ets',
+  'help/update/AppReleaseInfo.ets',
+  'exception/NoStackTraceException.ets',
 ];
 /** node strip-types 要求类型导入带 type 标记：接口名在运行时不存在，重放树里拆成 type-only import */
 const TYPE_ONLY_FIXES = new Map([]);
@@ -164,7 +169,9 @@ function rewriteImports(text, fileRel) {
   return text.replace(/(^|\n)(import\s+[\s\S]*?from\s+)(['"])([^'"]+)\3;/g, (full, lead, head, q, spec) => {
     if (/^import\s+type\s/.test(head)) return full;
     let target;
-    if (spec.startsWith('.')) {
+    if (spec === '@ohos.deviceInfo') {
+      target = ETS_PREFIX + '__stubs/__device_info.ts';
+    } else if (spec.startsWith('.')) {
       const resolved = posix.normalize(posix.join(fileDir, spec));
       if (!resolved.startsWith(ETS_PREFIX)) fail('相对 import 越出 ets 根: ' + spec + ' in ' + fileRel);
       const relEts = resolved.slice(ETS_PREFIX.length);
