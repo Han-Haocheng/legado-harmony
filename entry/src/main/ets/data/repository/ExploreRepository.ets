@@ -10,6 +10,7 @@ import { RuleData } from '../../model/analyzeRule/RuleData';
 import { WebBook } from '../../model/webBook/WebBook';
 import { ExploreBooksGateway } from '../../domain/gateway/ExploreBooksGateway';
 import { ExploreBooksSourceGateway } from '../../domain/usecase/ExploreBooksUseCase';
+import { SourceHelp } from '../../help/source/SourceHelp';
 
 /**
  * 发现/探索仓储。上游：`app/src/main/java/io/legado/app/data/repository/ExploreRepository.kt`（117 行）。
@@ -27,13 +28,8 @@ import { ExploreBooksSourceGateway } from '../../domain/usecase/ExploreBooksUseC
  * TODO(依赖缺口·两处显式失败，不造替身)：
  *   1. `exploreBooks` 已接 `WebBook.exploreBookSuspend`（WebBook 已落地）；WebBook 内部遇到
  *      loginCheckJs / @js: / <js> / @webjs: / @XPath: 仍显式抛错，错误原文上抛给页面显示；
- *   2. `deleteSource` 依赖 `SourceHelp.deleteBookSource`（help 层未移植，且它会连带清书/分组）→ 抛错；
- *   3. `refreshSourceExploreKinds` 上游先 `clearExploreKindsCache()` 再解析；产品 BaseSource 只有
- *      `refreshExplore()` 接口声明、没有缓存清理实现 → 这里只重新解析并留 TODO（**缓存未清，可能与上游结果不同**）。
- *
- * ⚠️ 行为差异（类头重复一次，避免扫读漏看）：`refreshSourceExploreKinds` **没有清发现缓存**——
- *   产品的 BaseSource 只有 refreshExplore() 接口声明、无 clearExploreKindsCache 实现，
- *   因此刷新后仍可能读到旧缓存结果（与上游不等价，等 cache 层落地后补一行）。
+ *   2. `deleteSource` 已改引 `help/source/SourceHelp.ets#deleteBookSource`（help 批 H5 落 canonical）；
+ *   3. `refreshSourceExploreKinds` 已按上游先 `source.clearExploreKindsCache()` 再解析（同批收口）。
  *
  * TODO(映射差异)：上游 `book.isNotShelf` 过滤；产品 `BookShelfItem` 投影没有该列，
  *   且 `BookShelfItem.type` 是 number（上游 Book.type 是 String）→ 映射按数值直传，等投影补列后校正。
@@ -150,7 +146,7 @@ export class ExploreRepositoryImpl implements ExploreRepository, ExploreBooksGat
   async refreshSourceExploreKinds(sourceUrl: string): Promise<ExploreKind[]> {
     const source: BookSource | null = await this.bookSourceDao.getBookSource(sourceUrl);
     if (source === null) return [];
-    // TODO：上游先 source.clearExploreKindsCache()（产品无该实现，见文件头第 3 条）
+    source.clearExploreKindsCache();
     return await source.exploreKinds();
   }
 
@@ -161,8 +157,8 @@ export class ExploreRepositoryImpl implements ExploreRepository, ExploreBooksGat
     await this.bookSourceDao.moveToTop(bookSource.bookSourceUrl);
   }
 
-  /** 上游 override suspend fun deleteSource(sourceUrl)：依赖 SourceHelp（见文件头 TODO） */
+  /** 上游 override suspend fun deleteSource(sourceUrl) = SourceHelp.deleteBookSource(sourceUrl) */
   async deleteSource(sourceUrl: string): Promise<void> {
-    throw new Error('ExploreRepositoryImpl.deleteSource: SourceHelp.deleteBookSource 未转写');
+    await SourceHelp.deleteBookSource(sourceUrl);
   }
 }

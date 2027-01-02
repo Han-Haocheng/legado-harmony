@@ -16,7 +16,7 @@
  */
 import { RssArticle } from '../../data/entities/RssArticle';
 import { RssSource } from '../../data/entities/RssSource';
-import { NoStackTraceException } from '../../service/localBook/import/Models';
+import { NoStackTraceException } from '../../exception/NoStackTraceException';
 import { getAbsoluteURL } from '../../utils/NetworkUtils';
 import { AnalyzeRule, SourceRule } from '../analyzeRule/AnalyzeRule';
 import { RuleData } from '../analyzeRule/RuleData';

@@ -15,6 +15,8 @@ const TREE = join(HERE, '..', '.tmp', 'tree');
 function sha256(text) { return createHash('sha256').update(text, 'utf8').digest('hex'); }
 
 const PRODUCT_PIN_SHA = [
+  ['entry/src/main/ets/data/entities/Book.ets', 'a5a847b4596133f08fa0cd8ecd3897d47e1514a695619b40308fb3bdb11a3581'],
+  ['entry/src/main/ets/constant/PageAnim.ets', '0b557b05864d8915f71362067bd2f5df6a6a2c315ee1fe3272dff243cb7e3f40'],
   ['entry/src/main/ets/domain/model/readaloud/SpeechVoiceRouter.ets', 'e09b1be708c317c4ada9c0d4a742f67c6e786c97c3dcf0e04187c5b7ccdcb567'],
   ['entry/src/main/ets/domain/model/readaloud/VoicePool.ets', '967a4ce8adf511ebd307dd93f9c330f356e861d01d74cb614994ca278ec232e9'],
   ['entry/src/main/ets/domain/model/readaloud/ReadAloudSessionState.ets', '56cc092012d279b6eda6cf2500cbd1666281ced3c4eda13a7f054f637b647c65'],
@@ -66,6 +68,7 @@ const COPY_SET = [
   ['entry/src/main/ets/data/entities/VoicePoolMember.ets', 'entry/src/main/ets/data/entities/VoicePoolMember.ts'],
   ['entry/src/main/ets/data/entities/VoicePoolEntity.ets', 'entry/src/main/ets/data/entities/VoicePoolEntity.ts'],
   ['entry/src/main/ets/data/entities/Book.ets', 'entry/src/main/ets/data/entities/Book.ts'],
+  ['entry/src/main/ets/constant/PageAnim.ets', 'entry/src/main/ets/constant/PageAnim.ts'],
   ['entry/src/main/ets/data/entities/BookCharacterProfile.ets', 'entry/src/main/ets/data/entities/BookCharacterProfile.ts'],
 ];
 

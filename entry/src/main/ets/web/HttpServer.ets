@@ -2,6 +2,12 @@ import { socket } from '@kit.NetworkKit';
 import { util } from '@kit.ArkTS';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { Logger } from '../utils/AppLog';
+import { CloseReason, WebSocketFrame } from './socket/WebSocketSession';
+import type { WebSocketHandler, WebSocketIncoming, WebSocketServerSession } from './socket/WebSocketSession';
+import {
+  WebSocketDecodeResult, WebSocketFrameData, WebSocketOpcode, buildUpgradeResponse, decodeWebSocketFrames,
+  encodeClosePayload, encodeWebSocketFrame, websocketAcceptKey,
+} from './socket/WebSocketProtocol';
 
 /** CR / LF 字节值，解析循环里反复用到 */
 const BYTE_CR: number = 13;
@@ -113,10 +119,100 @@ class ClientState {
   draining: boolean = false;
   closed: boolean = false;
   id: number;
+  /** 已升级为 WebSocket：后续字节走帧解码 */
+  wsActive: boolean = false;
+  wsQueue: WebSocketQueue | null = null;
+  wsSession: WebSocketServerSession | null = null;
+  wsFragments: Uint8Array[] = [];
+  wsFragmentOpcode: number = 0;
 
   constructor(conn: socket.TCPSocketConnection, id: number) {
     this.conn = conn;
     this.id = id;
+  }
+}
+
+/** WebSocket 文本帧队列：连接收到帧时 push，处理器通过 next() 异步拉取 */
+class WebSocketQueue implements WebSocketIncoming {
+  private frames: (WebSocketFrame | null)[] = [];
+  private waiters: ((frame: WebSocketFrame | null) => void)[] = [];
+  private ended: boolean = false;
+
+  push(frame: WebSocketFrame): void {
+    if (this.ended) {
+      return;
+    }
+    const waiter: ((frame: WebSocketFrame | null) => void) | undefined = this.waiters.shift();
+    if (waiter !== undefined) {
+      waiter(frame);
+    } else {
+      this.frames.push(frame);
+    }
+  }
+
+  end(): void {
+    if (this.ended) {
+      return;
+    }
+    this.ended = true;
+    this.frames.push(null);
+    const ws: ((frame: WebSocketFrame | null) => void)[] = this.waiters;
+    this.waiters = [];
+    for (let i: number = 0; i < ws.length; i++) {
+      ws[i](null);
+    }
+  }
+
+  next(): Promise<WebSocketFrame | null> {
+    if (this.frames.length > 0) {
+      const frame: WebSocketFrame | null | undefined = this.frames.shift();
+      return Promise.resolve(frame === undefined ? null : frame);
+    }
+    if (this.ended) {
+      return Promise.resolve(null);
+    }
+    return new Promise<WebSocketFrame | null>((resolve: (frame: WebSocketFrame | null) => void) => {
+      this.waiters.push(resolve);
+    });
+  }
+}
+
+/** 基于 TCP 连接的 WebSocket 会话：send/close 编码成帧走同一连接 */
+class HttpWebSocketSession implements WebSocketServerSession {
+  readonly incoming: WebSocketIncoming;
+  private readonly state: ClientState;
+  private readonly closeConnection: () => Promise<void>;
+  private closing: boolean = false;
+
+  constructor(state: ClientState, incoming: WebSocketIncoming, closeConnection: () => Promise<void>) {
+    this.state = state;
+    this.incoming = incoming;
+    this.closeConnection = closeConnection;
+  }
+
+  async send(message: string): Promise<void> {
+    if (this.closing || this.state.closed) {
+      return;
+    }
+    const frame: Uint8Array = encodeWebSocketFrame(WebSocketOpcode.TEXT, encoder.encodeInto(message), false, null);
+    await this.state.conn.send({ data: frame.buffer });
+  }
+
+  async close(closeReason: CloseReason): Promise<void> {
+    if (this.closing) {
+      return;
+    }
+    this.closing = true;
+    try {
+      if (!this.state.closed) {
+        const payload: Uint8Array = encodeClosePayload(closeReason.code, closeReason.reason);
+        const frame: Uint8Array = encodeWebSocketFrame(WebSocketOpcode.CLOSE, payload, false, null);
+        await this.state.conn.send({ data: frame.buffer });
+      }
+    } catch (err) {
+      Logger.warn('WebSocket close frame failed: ' + JSON.stringify(err));
+    }
+    await this.closeConnection();
   }
 }
 
@@ -403,6 +499,8 @@ export class HttpServer {
   private port: number = 0;
   private running: boolean = false;
   private nextClientId: number = 1;
+  /** WebSocket 路由表：路径 → 会话处理器（Ktor webSocket(path) 的本端等价物） */
+  private readonly wsRoutes: Map<string, WebSocketHandler> = new Map<string, WebSocketHandler>();
 
   constructor(preferredPort: number, handler: HttpHandler) {
     this.preferredPort = preferredPort;
@@ -411,6 +509,11 @@ export class HttpServer {
 
   isRunning(): boolean {
     return this.running;
+  }
+
+  /** 注册 WebSocket 路由（须在 start() 前调用；对应上游 webSocket(path) { }） */
+  registerWebSocket(path: string, handler: WebSocketHandler): void {
+    this.wsRoutes.set(path, handler);
   }
 
   getPort(): number {
@@ -504,11 +607,17 @@ export class HttpServer {
     });
     conn.on('close', () => {
       state.closed = true;
+      if (state.wsQueue !== null) {
+        state.wsQueue.end();
+      }
       this.clients.delete(id);
     });
     conn.on('error', (err: BusinessError) => {
       Logger.warn('HttpServer client ' + id.toString() + ' error: ' + err.message);
       state.closed = true;
+      if (state.wsQueue !== null) {
+        state.wsQueue.end();
+      }
       this.clients.delete(id);
     });
   }
@@ -518,6 +627,10 @@ export class HttpServer {
       return;
     }
     state.buffer = concatBytes(state.buffer, new Uint8Array(info.message));
+    if (state.wsActive) {
+      this.feedWebSocket(state);
+      return;
+    }
     if (state.draining) {
       return;
     }
@@ -543,6 +656,10 @@ export class HttpServer {
         }
         state.buffer = dropPrefix(state.buffer, parsed.consumed);
         const request: HttpRequest = parsed.request;
+        if (request.method === 'GET' && request.header('upgrade').toLowerCase() === 'websocket') {
+          await this.upgradeWebSocket(state, request);
+          break;
+        }
         const keepAlive: boolean = request.isKeepAlive();
         let response: HttpResponse;
         try {
@@ -586,6 +703,110 @@ export class HttpServer {
       await state.conn.send({ data: slice.buffer });
       offset = end;
     }
+  }
+
+  /**
+   * 把连接升级为 WebSocket（RFC 6455 §4.2）：查路由 → 回 101（Sec-WebSocket-Accept）→ 建会话并跑处理器。
+   * 处理器返回后关连接；处理器读写期间新到的字节由 onMessage → feedWebSocket 喂给队列。
+   */
+  private async upgradeWebSocket(state: ClientState, request: HttpRequest): Promise<void> {
+    const handler: WebSocketHandler | undefined = this.wsRoutes.get(request.path);
+    if (handler === undefined) {
+      const notFound: HttpResponse = HttpResponse.text(404, 'text/plain; charset=utf-8', 'Not Found');
+      await this.writeResponse(state, notFound, false, false);
+      await this.closeClient(state);
+      return;
+    }
+    const clientKey: string = request.header('sec-websocket-key');
+    if (clientKey.length === 0) {
+      const bad: HttpResponse = HttpResponse.text(400, 'text/plain; charset=utf-8',
+        'Bad Request: missing Sec-WebSocket-Key');
+      await this.writeResponse(state, bad, false, false);
+      await this.closeClient(state);
+      return;
+    }
+    const handshake: Uint8Array = encoder.encodeInto(buildUpgradeResponse(websocketAcceptKey(clientKey)));
+    await state.conn.send({ data: handshake.buffer });
+    const queue: WebSocketQueue = new WebSocketQueue();
+    state.wsActive = true;
+    state.wsQueue = queue;
+    state.wsFragments = [];
+    state.wsFragmentOpcode = 0;
+    const session: HttpWebSocketSession = new HttpWebSocketSession(state, queue,
+      (): Promise<void> => this.closeClient(state));
+    state.wsSession = session;
+    this.feedWebSocket(state);
+    try {
+      await handler(session);
+    } catch (err) {
+      Logger.warn('WebSocket handler failed: ' + JSON.stringify(err));
+    }
+    queue.end();
+    await this.closeClient(state);
+  }
+
+  /** 解码连接缓冲里的客户端帧（须带掩码），把内容帧推进队列；控制帧就地处理 */
+  private feedWebSocket(state: ClientState): void {
+    const queue: WebSocketQueue | null = state.wsQueue;
+    if (!state.wsActive || queue === null || state.closed) {
+      return;
+    }
+    const result: WebSocketDecodeResult = decodeWebSocketFrames(state.buffer, true);
+    if (result.error) {
+      state.buffer = new Uint8Array(0);
+      queue.end();
+      return;
+    }
+    state.buffer = dropPrefix(state.buffer, result.consumed);
+    for (let i: number = 0; i < result.frames.length; i++) {
+      const frame: WebSocketFrameData = result.frames[i];
+      if (frame.opcode === WebSocketOpcode.CLOSE) {
+        queue.end();
+        return;
+      }
+      if (frame.opcode === WebSocketOpcode.PING) {
+        this.sendWsControl(state, WebSocketOpcode.PONG, frame.payload).catch((err: Error): void => {
+          Logger.warn('WebSocket pong failed: ' + err.message);
+        });
+        continue;
+      }
+      if (frame.opcode === WebSocketOpcode.PONG) {
+        continue;
+      }
+      if (frame.opcode === WebSocketOpcode.TEXT || frame.opcode === WebSocketOpcode.BINARY) {
+        if (frame.fin) {
+          queue.push(this.toWebSocketFrame(frame.opcode, frame.payload));
+        } else {
+          state.wsFragmentOpcode = frame.opcode;
+          state.wsFragments = [frame.payload];
+        }
+        continue;
+      }
+      if (frame.opcode === WebSocketOpcode.CONTINUATION) {
+        state.wsFragments.push(frame.payload);
+        if (frame.fin) {
+          let merged: Uint8Array = new Uint8Array(0);
+          for (let f: number = 0; f < state.wsFragments.length; f++) {
+            merged = concatBytes(merged, state.wsFragments[f]);
+          }
+          queue.push(this.toWebSocketFrame(state.wsFragmentOpcode, merged));
+          state.wsFragments = [];
+          state.wsFragmentOpcode = 0;
+        }
+      }
+    }
+  }
+
+  private toWebSocketFrame(opcode: number, payload: Uint8Array): WebSocketFrame {
+    if (opcode === WebSocketOpcode.TEXT) {
+      return new WebSocketFrame(true, decoder.decodeToString(payload));
+    }
+    return new WebSocketFrame(false, '');
+  }
+
+  private sendWsControl(state: ClientState, opcode: number, payload: Uint8Array): Promise<void> {
+    const frame: Uint8Array = encodeWebSocketFrame(opcode, payload, false, null);
+    return state.conn.send({ data: frame.buffer });
   }
 
   private async closeClient(state: ClientState): Promise<void> {

@@ -13,7 +13,8 @@ import { BookMigrationSupportPort } from '../../../domain/usecase/BookMigration'
 import { removeType } from '../../../domain/usecase/ResolveBookshelfConflictUseCase';
 import { isLocal } from '../../../help/book/BookExtensions';
 import { WebBook } from '../../../model/webBook/WebBook';
-import { NoStackTraceException } from '../../../service/localBook/import/Models';
+import { NoStackTraceException } from '../../../exception/NoStackTraceException';
+import { SourceType } from '../../../constant/SourceType';
 import { isNotBlank } from '../../../utils/RegexDeadlineSequence';
 import { isAbsUrl, isTrue } from '../../../utils/StringExtensions';
 import { AppEventBus, SourceChangedEvent } from '../../../utils/AppEventBus';
@@ -80,15 +81,12 @@ import { AppEventBus, SourceChangedEvent } from '../../../utils/AppEventBus';
  *    没有 book/source 构造、没有 setCoroutineContext、没有 evalJS（model/webBook/WebBook.ets:319 同样记为缺口）。
  * 7. 已接（postEvent / EventBus）：changeSource 末尾按上游补 AppEventBus.post(new SourceChangedEvent(book.bookUrl))；
  *    事件总线本体见 utils/AppEventBus.ets（本仓最小事件集只有 SOURCE_CHANGED）。
- * 8. TODO(收敛 SourceType)：上游 help/source/BaseSourceExtensions.kt 的 getSourceType() 未移植；漫画阅读的
- *    source 恒是 BookSource -> SourceType.book=0，本端用 SOURCE_TYPE_BOOK 常量内联（与 MangaReaderDataRepository.ets:30 同名）。
+ * 8. SourceType 已收敛：上游 constant/SourceType.kt 由 constant/SourceType.ets 单源承载；漫画阅读的
+ *    source 恒是 BookSource -> SourceType.book=0，原内联 SOURCE_TYPE_BOOK 常量已删除。
  * 9. TODO(收敛 isAbsUrl / isTrue)：上游 utils/StringExtensions.kt:37/75 的两个扩展在全仓已有两处私有副本
  *    （domain/usecase/ImportBookshelfUseCase.ets:163 的 isAbsUrl、service/source/schedule/SourceScheduler.ets:646 的 isTrue）；
  *    本文件把两个都做成 public static 供对拍与后续复用，公共 utils 落地后三处合成一处。
  */
-
-/** 上游 constant/SourceType.kt：const val book = 0（RssSource 才有 1；漫画阅读只可能是书源）—— TODO 8 */
-const SOURCE_TYPE_BOOK: number = 0;
 
 /** 上游 application.getString(R.string.no_book) */
 const NO_BOOK_MESSAGE: string = '没有找到该书籍';
@@ -535,7 +533,7 @@ export class MangaReaderActionRepository {
     const kind: number = MangaReaderActionRepository.classifyPayResult(result);
     if (kind === PAY_RESULT_OPEN_URL) {
       return new MangaReaderActionPaymentOpenUrl(result, source.bookSourceUrl, source.bookSourceName,
-        SOURCE_TYPE_BOOK);
+        SourceType.book);
     }
     if (kind === PAY_RESULT_REFRESHED) {
       this.deleteChapterContent(book, chapter);

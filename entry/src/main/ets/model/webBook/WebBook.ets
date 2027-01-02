@@ -10,7 +10,7 @@
  *  - model/analyzeRule/AnalyzeRule.ets 的 RuleData（上游 model/analyzeRule/RuleData.kt）
  *  - data/entities/{Book, BookChapter, BookSource, BookSourcePart, SearchBook}.ets
  *  - help/book/BookExtensions.ets 的 addType
- *  - service/localBook/import/Models.ets 的 NoStackTraceException
+ *  - exception/NoStackTraceException.ets 的 NoStackTraceException
  *
  * 未移植（方法体显式抛错，不返回空、不造假成功）：
  *  - model/analyzeRule/AnalyzeUrl.ets 只有「建请求」（forSearch / forUrl -> UrlRequest），没有上游的
@@ -43,84 +43,38 @@ import { BookSourcePart } from '../../data/entities/BookSourcePart';
 import { SearchBook } from '../../data/entities/SearchBook';
 import { BookType } from '../../constant/BookType';
 import { addType } from '../../help/book/BookExtensions';
+import { getBookTypeOf } from '../../help/source/BookSourceExtensions';
 import { StrResponse } from '../../help/http/StrResponse';
 import { AnalyzeRule } from '../analyzeRule/AnalyzeRule';
 import { RuleData } from '../analyzeRule/RuleData';
-import { NoStackTraceException } from '../../service/localBook/import/Models';
+import { NoStackTraceException } from '../../exception/NoStackTraceException';
 import { AnalyzeUrl } from '../analyzeRule/AnalyzeUrl';
 import { Debug } from '../Debug';
 import { BookList } from './BookList';
 import { BookInfo } from './BookInfo';
 import { BookChapterList } from './BookChapterList';
 import { BookContent } from './BookContent';
+import {
+  Coroutine,
+  CoroutineContext,
+  CoroutineScope,
+  CoroutineStart,
+  Semaphore,
+  DISPATCHER_IO,
+  DISPATCHER_MAIN,
+} from '../../help/coroutine/Coroutine';
 
-/** 上游 kotlinx.coroutines.CoroutineStart 的投影：只保留取值形状，调度语义见 Coroutine 的说明 */
-export class CoroutineStart {
-  static readonly DEFAULT: string = 'DEFAULT';
-  static readonly LAZY: string = 'LAZY';
-}
-
-/** 上游 CoroutineScope 的投影：本端没有作用域，只作参数占位（不参与执行） */
-export class CoroutineScope {
-  readonly name: string;
-
-  constructor(name: string = '') {
-    this.name = name;
-  }
-}
-
-/** 上游 CoroutineContext 的投影（Dispatchers.IO / Dispatchers.Main 见下方两个常量） */
-export class CoroutineContext {
-  readonly name: string;
-
-  constructor(name: string = '') {
-    this.name = name;
-  }
-}
-
-/** 上游 kotlinx.coroutines.sync.Semaphore 的投影：只作参数透传，本类不消费 */
-export class Semaphore {
-  readonly permits: number;
-
-  constructor(permits: number) {
-    this.permits = permits;
-  }
-}
-
-export const DISPATCHER_IO: CoroutineContext = new CoroutineContext('Dispatchers.IO');
-export const DISPATCHER_MAIN: CoroutineContext = new CoroutineContext('Dispatchers.Main');
-
-/**
- * 上游 help/coroutine/Coroutine.kt 的 Coroutine<T> 投影（与 model/cache/CacheDownloadRepository.ets
- * 的 CacheTask 同一口径：一个惰性 Promise 句柄）。
- *
- * 语义对齐上游被 WebBook 用到的部分：await() 取结果、任务体只跑一次、LAZY 到 start()/await() 才执行。
- * 差异：上游 CoroutineStart.DEFAULT 会在传入的 context 上**立即启动**；本端统一惰性，避免没人消费的
- * Promise 产生未处理拒绝（本端没有结构化并发的取消语义）。startMode 只保留形状，供调用方判断。
- */
-export class Coroutine<T> {
-  private readonly block: () => Promise<T>;
-  readonly startMode: string;
-  private started: Promise<T> | null = null;
-
-  constructor(block: () => Promise<T>, start: string = CoroutineStart.DEFAULT) {
-    this.block = block;
-    this.startMode = start;
-  }
-
-  /** 上游 Coroutine.start()：首次调用才执行任务体 */
-  start(): Promise<T> {
-    return this.await();
-  }
-
-  /** 上游 Coroutine.await()：复用同一结果，任务体只执行一次 */
-  await(): Promise<T> {
-    if (this.started === null) {
-      this.started = this.block();
-    }
-    return this.started;
-  }
-}
+// 上游 help/coroutine/Coroutine.kt 的投影已收口到 help/coroutine/Coroutine.ets（替换即删除）；
+// 这里重导出 CoroutineScope 等，兼容仍从 WebBook 导入的调用点（DebugMethods/Debug/Screen）。
+export {
+  Coroutine,
+  CoroutineContext,
+  CoroutineScope,
+  CoroutineStart,
+  Semaphore,
+  DISPATCHER_IO,
+  DISPATCHER_MAIN,
+} from '../../help/coroutine/Coroutine';
 
 /** 上游 exploreBookWithResolvedUrl 的返回 Pair<String, ArrayList<SearchBook>>（ArkTS 没有 Pair，用具名字段） */
 export class ResolvedExploreResult {
@@ -161,7 +115,8 @@ export class WebBook {
   static searchBook(scope: CoroutineScope, bookSource: BookSource, key: string, page: number = 1,
     context: CoroutineContext = DISPATCHER_IO, start: string = CoroutineStart.DEFAULT,
     executeContext: CoroutineContext = DISPATCHER_MAIN): Coroutine<SearchBook[]> {
-    return new Coroutine<SearchBook[]>(() => WebBook.searchBookAwait(bookSource, key, page), start);
+    return Coroutine.create<SearchBook[]>(scope, context, start, executeContext, null,
+      (_scope: CoroutineScope) => WebBook.searchBookAwait(bookSource, key, page));
   }
 
   /**
@@ -202,7 +157,8 @@ export class WebBook {
    */
   static exploreBook(scope: CoroutineScope, bookSource: BookSource, url: string, page: number | null = 1,
     context: CoroutineContext = DISPATCHER_IO): Coroutine<SearchBook[]> {
-    return new Coroutine<SearchBook[]>(() => WebBook.exploreBookAwait(bookSource, url, page), CoroutineStart.DEFAULT);
+    return Coroutine.create<SearchBook[]>(scope, context, CoroutineStart.DEFAULT, DISPATCHER_MAIN, null,
+      (_scope: CoroutineScope) => WebBook.exploreBookAwait(bookSource, url, page));
   }
 
   /**
@@ -264,7 +220,8 @@ export class WebBook {
    */
   static getBookInfo(scope: CoroutineScope, bookSource: BookSource, book: Book,
     context: CoroutineContext = DISPATCHER_IO, canReName: boolean = true): Coroutine<Book> {
-    return new Coroutine<Book>(() => WebBook.getBookInfoAwait(bookSource, book, canReName), CoroutineStart.DEFAULT);
+    return Coroutine.create<Book>(scope, context, CoroutineStart.DEFAULT, DISPATCHER_MAIN, null,
+      (_scope: CoroutineScope) => WebBook.getBookInfoAwait(bookSource, book, canReName));
   }
 
   /**
@@ -288,7 +245,7 @@ export class WebBook {
     const config: ReadConfig = WebBook.readConfigOf(book);
     if (!config.fixedType) {
       WebBook.removeAllBookType(book);
-      addType(book, WebBook.getBookType(bookSource));
+      addType(book, getBookTypeOf(bookSource));
     }
     const infoHtml: string | null = book.infoHtml;
     if (infoHtml !== null && infoHtml.length > 0) {
@@ -311,8 +268,8 @@ export class WebBook {
    */
   static getChapterList(scope: CoroutineScope, bookSource: BookSource, book: Book, runPerJs: boolean = false,
     context: CoroutineContext = DISPATCHER_IO): Coroutine<BookChapter[]> {
-    return new Coroutine<BookChapter[]>(
-      () => WebBook.getChapterListAwait(bookSource, book, runPerJs), CoroutineStart.DEFAULT);
+    return Coroutine.create<BookChapter[]>(scope, context, CoroutineStart.DEFAULT, DISPATCHER_MAIN, null,
+      (_scope: CoroutineScope) => WebBook.getChapterListAwait(bookSource, book, runPerJs));
   }
 
   /**
@@ -347,7 +304,7 @@ export class WebBook {
     const config: ReadConfig = WebBook.readConfigOf(book);
     if (!config.fixedType) {
       WebBook.removeAllBookType(book);
-      addType(book, WebBook.getBookType(bookSource));
+      addType(book, getBookTypeOf(bookSource));
     }
     if (runPerJs) {
       await WebBook.runPreUpdateJs(bookSource, book);
@@ -372,8 +329,9 @@ export class WebBook {
     nextChapterUrl: string | null = null, needSave: boolean = true,
     context: CoroutineContext = DISPATCHER_IO, start: string = CoroutineStart.DEFAULT,
     executeContext: CoroutineContext = DISPATCHER_MAIN, semaphore: Semaphore | null = null): Coroutine<string> {
-    return new Coroutine<string>(
-      () => WebBook.getContentAwait(bookSource, book, bookChapter, nextChapterUrl, needSave), start);
+    return Coroutine.create<string>(scope, context, start, executeContext, semaphore,
+      (_scope: CoroutineScope) =>
+        WebBook.getContentAwait(bookSource, book, bookChapter, nextChapterUrl, needSave));
   }
 
   /**
@@ -427,12 +385,13 @@ export class WebBook {
    */
   static preciseSearch(scope: CoroutineScope, bookSourceParts: BookSourcePart[], name: string, author: string,
     context: CoroutineContext = DISPATCHER_IO, semaphore: Semaphore | null = null): Coroutine<PreciseSearchResult> {
-    return new Coroutine<PreciseSearchResult>(async () => {
-      if (bookSourceParts.length > 0) {
-        throw new Error('WebBook.preciseSearch: BookSourcePart.getBookSource 尚未移植');
-      }
-      throw new NoStackTraceException('没有搜索到<' + name + '>' + author);
-    }, CoroutineStart.DEFAULT);
+    return Coroutine.create<PreciseSearchResult>(scope, context, CoroutineStart.DEFAULT, DISPATCHER_MAIN, semaphore,
+      async (_scope: CoroutineScope): Promise<PreciseSearchResult> => {
+        if (bookSourceParts.length > 0) {
+          throw new Error('WebBook.preciseSearch: BookSourcePart.getBookSource 尚未移植');
+        }
+        throw new NoStackTraceException('没有搜索到<' + name + '>' + author);
+      });
   }
 
   /**
@@ -503,24 +462,4 @@ export class WebBook {
     book.type = book.type & ~BookType.allBookType;
   }
 
-  /**
-   * 上游 help/source/BookSourceExtensions.kt 的 BookSource.getBookType(): Int —— 5 分支映射，无外部依赖。
-   * 取值见上游 constant/BookSourceType.kt：0 文本 / 1 音频 / 2 图片 / 3 文件 / 4 视频（其它一律文本）。
-   * TODO(依赖缺失): 该扩展方法的产品落点还没建（产品没有 help/source 目录，也没有 constant/BookSourceType.ets）；
-   * 这里用字面量逐条对应上游分支，等两处落地后删掉本方法改 import。
-   */
-  private static getBookType(bookSource: BookSource): number {
-    switch (bookSource.bookSourceType) {
-      case 3:
-        return BookType.text | BookType.webFile;
-      case 2:
-        return BookType.image;
-      case 1:
-        return BookType.audio;
-      case 4:
-        return BookType.video;
-      default:
-        return BookType.text;
-    }
-  }
 }

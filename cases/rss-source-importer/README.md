@@ -1,7 +1,7 @@
 # rss-source-importer
 
 RssSourceImporter 口径 B 第三波（Goal #183，backend-gap-audit B③）。被测对象：
-RssSourceImporter.ets 真身（产品 .ets 复制为 .ts 在 Node 直跑），10 场景上游语义硬断言。
+RssSourceImporter.ets 真身（产品 .ets 复制为 .ts 在 Node 直跑），10 场景上游语义硬断言。构造注入为 `context`（上游 `application`）；issue #759 后 `save` 委托 `SourceHelp.insertRssSource`（边界替身记录插入序）。
 
 ## 逐接口 pin → 落点
 
@@ -31,8 +31,8 @@ RssSourceImporter.ets 真身（产品 .ets 复制为 .ts 在 Node 直跑），10
 | 文件 | sha256（前 16 位，复算命令 sha256sum） |
 |---|---|
 | cases/rss-source-importer/case.json | e326644c53e397a0 |
-| cases/rss-source-importer/src/prepare.mjs | e6802fe9abd43667 |
-| cases/rss-source-importer/src/scenarios.ts | 7d52498e4fc23a02 |
+| cases/rss-source-importer/src/prepare.mjs | bebc234587e92aea |
+| cases/rss-source-importer/src/scenarios.ts | 1132887645996a22 |
 | cases/rss-source-importer/golden.json | 464fb201f046c13e |
 
 ## 证据边界（替身可证/失效范围）
@@ -40,7 +40,7 @@ RssSourceImporter.ets 真身（产品 .ets 复制为 .ts 在 Node 直跑），10
 - **help/http 替身（HttpStub）**：HttpHelper.okHttpClient/newCallResponseBody/text/decompressed/RequestBuilder/UA_NAME 按 API 面替身，fakeResponses 表注入响应、httpLog 记录请求 url+UA。可证范围 = readUrl 的请求构造（url/UA 特例）与响应解析链；失效范围 = 真实 HTTP（重定向/压缩/超时，由 OkHttpUtils 真身与 HTTP 面其他 case 承载）。
 - **@kit.CoreFileKit 替身**：fileIo.readTextSync 走 fileTable 内存表；可证 = file:// 读取与 ENOENT 传播；失效范围 = content://（鸿蒙无 ContentResolver 读文本等价，known-deviations 平台替身：file:// 可证、content:// 失效抛错）。
 - **@kit.AbilityKit 替身**：UIAbilityContext.resourceManager.getStringByNameSync 按名返回「格式错误(<名>)」；可证 = 按名取串链路；失效范围 = 真资源表（string.json:17692 三语已入仓，产品侧取真值）。
-- **RssSourceDao 替身**：假 DAO 记录 insert 调用序；可证 = save 逐条落库序；失效范围 = SQL 面（RssSourceDaoImpl case 承载）。
+- **SourceHelp 替身（issue #759 接线后）**：RssSourceImporter.save 委托产品 canonical `help/source/SourceHelp.ets#insertRssSource`，replay 里用同形边界替身记录 insert 序（与 Kotlin harness 的 SourceHelp stub 同语义）；可证 = save 委托调用与批量插入序；失效范围 = SourceHelp 本体（`help-h5-source-help` 承载）与 SQL 面（RssSourceDaoImpl case 承载）。
 - **18+ 清单（上游 SourceHelp.insertRssSource 的 is18Plus 分支）**：上游 assets/18PlusList.txt 本仓未携带，按上游 catch 分支 = 空清单 = 全部 insert（行为对齐）；known-deviations 平台替身：替身可证 = 清单空时放行；失效范围 = 清单非空时 18+ 拦截不生效；toast 属 UI 副作用未移植（AppWebDav 同口径）。
 - **Gson 等价解析**：复用 data/repository/RssSourceJson.ets（canonical，reuse-index rssSourceJson 族）；与 Gson 的差异（类型不符回默认 vs 抛异常）在 RssSourceJson 头注登记。
 

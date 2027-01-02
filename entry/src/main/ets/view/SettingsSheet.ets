@@ -1,4 +1,5 @@
 import { ReadBookConfig } from '../help/config/ReadBookConfig';
+import { PageAnim } from '../constant/PageAnim';
 import { ReadTheme } from '../common/Constants';
 import { AppTheme, ThemeColors } from './Theme';
 import { HosColors } from '../ui/theme/HosTokens';
@@ -27,7 +28,7 @@ import { HosColors } from '../ui/theme/HosTokens';
  *   - 每次修改都 `ReadBookConfig.copyOf` 出一份新实例交给父组件持久化，绝不原地改 @Prop 的字段。
  */
 
-/** 翻页方式。取值与上游 constant/PageAnim.kt 逐项对应，顺序与上游菜单一致。 */
+/** 翻页方式。取值取 constant/PageAnim.ets（与上游 constant/PageAnim.kt 逐项对应），顺序与上游菜单一致。 */
 class AnimOption {
   readonly value: number;
   readonly label: string;
@@ -64,15 +65,15 @@ const TEXT_WEIGHT_VALUES: number[] = [2, 0, 500, 1];
 const TEXT_WEIGHT_LABELS: string[] = ['细体', '常规', '中粗', '粗体'];
 
 const PAGE_ANIM_OPTIONS: AnimOption[] = [
-  new AnimOption(0, '覆盖'),
-  new AnimOption(1, '滑动'),
-  new AnimOption(2, '仿真'),
-  new AnimOption(3, '滚动'),
-  new AnimOption(4, '淡入淡出'),
-  new AnimOption(5, '无动画'),
-  new AnimOption(6, 'iOS 卷曲'),
-  new AnimOption(7, '谷歌卷曲'),
-  new AnimOption(8, '视差')
+  new AnimOption(PageAnim.coverPageAnim, '覆盖'),
+  new AnimOption(PageAnim.slidePageAnim, '滑动'),
+  new AnimOption(PageAnim.simulationPageAnim, '仿真'),
+  new AnimOption(PageAnim.scrollPageAnim, '滚动'),
+  new AnimOption(PageAnim.fadePageAnim, '淡入淡出'),
+  new AnimOption(PageAnim.noAnim, '无动画'),
+  new AnimOption(PageAnim.iosCurlPageAnim, 'iOS 卷曲'),
+  new AnimOption(PageAnim.googleCurlPageAnim, '谷歌卷曲'),
+  new AnimOption(PageAnim.parallaxPageAnim, '视差')
 ];
 
 function pageAnimLabels(): string[] {

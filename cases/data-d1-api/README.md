@@ -38,8 +38,8 @@
 | `ReturnData`（isSuccess/errorMsg/data + 两 setter） | `ReturnData` | 字段名/默认值/setter 链式返回 this 逐字对齐；`private set` 不强复制 |
 | `ReaderWebChapter.fromSource` + `ReaderWebParagraph` | 同名类 + 静态 `fromSource` | `filterNot`/`map`/`filter` 顺序保留（空段先消费 block 再过滤）；jsoup 两处 outerHtml → `lib/jsoup/Dom.ets#outerHtmlOf` |
 | `object ReplaceRuleController` | `ReplaceRuleController` 静态类 | `val allRules` → `async allRules()`；GSON→JSON.parse/stringify；DAO→`AppModule.replaceRules`（maxOrder/insert/delete） |
-| `object BookSourceController` | `BookSourceController` | `val sources` → `async sources()`；解析→`BookSource.fromJsonArray`；`SourceHelp.deleteBookSources` 内联（缺 `SourceConfig.removeSource`） |
-| `object RssSourceController` | `RssSourceController` | 解析→`RssSourceJson#rssSourceFromJson`；DAO→`AppModule.rssSources`（flowAll/getByKey/insertSources/deleteSources）+ `AppCacheManager.clearSourceVariables` |
+| `object BookSourceController` | `BookSourceController` | `val sources` → `async sources()`；解析→`BookSource.fromJsonArray`；`deleteSources` 委托 `help/source/SourceHelp.ets#SourceHelp.deleteBookSources`（issue #759 接线，旧内联删源已删，含 `SourceConfig.removeSource`） |
+| `object RssSourceController` | `RssSourceController` | 解析→`RssSourceJson#rssSourceFromJson`；DAO→`AppModule.rssSources`（flowAll/getByKey/insertSources）；`deleteSources` 委托 `help/source/SourceHelp.ets#SourceHelp.deleteRssSources`（issue #759 接线，旧内联+clear 已删） |
 
 ### B/C 档处置（四档登记见 `docs/known-deviations.md`）
 
@@ -88,14 +88,14 @@ node scripts/gate-harmony-slice.mjs --no-cache
 | `cases/data-d1-api/actual.json` | `b29cf64ba7e0587d31c5ea8649425db9be356896726040fe1bd15e216b0ba4f5` |
 | `cases/data-d1-api/harness/Main.kt` | `7c75b526affef53df582695ec9a5e7faaa54852cf42ec63160f1f90004b282f1` |
 | `cases/data-d1-api/manual-extractions.json` | `0c9f9088beac7a6588b352e398b64471e3a5e00082c76aff8c47f9ddedb94e64` |
-| `cases/data-d1-api/src/prepare.mjs` | `4dcfde65d814a1f575665c93911d560685fc9ec06f810c49e91156f6c6f464ce` |
+| `cases/data-d1-api/src/prepare.mjs` | `98c90ed54fa334bfcf0ffd50fcaca22b13da2d5aaa753b47db8f06ece1d54c1e` |
 | `cases/data-d1-api/src/scenarios.ts` | `80eeb56a3f190c06257fdf46171d04fbf3c9138e786ca2bb7fd41244b3d5fe91` |
 | `cases/data-d1-api/case.json` | `c4955c37a9c210f78a04dd46b579a19b7b8e3f4172de319782d536a6077e0cfd` |
 | `entry/src/main/ets/api/ReturnData.ets` | `f8aae973d96310312566824e6e823ab5941b205e716869392b252b74ab5489e5` |
 | `entry/src/main/ets/api/ReaderWebChapter.ets` | `d7a16355455e67ad1d879d632fc8d916515da86da7c4974dfacbf2a8038731fc` |
 | `entry/src/main/ets/api/controller/ReplaceRuleController.ets` | `f566d297a0a37eb4cefee5c19425633447d0a7b050781dbb0a65f8d9889594c1` |
-| `entry/src/main/ets/api/controller/BookSourceController.ets` | `f456db8e1235b908a7c3ae50c327726ca5c4f0a4166754b6e2486a05f58429e5` |
-| `entry/src/main/ets/api/controller/RssSourceController.ets` | `0e470248341365cb550aa0feedbf7a379f440e29759550f7ecaf9691a66bb00c` |
+| `entry/src/main/ets/api/controller/BookSourceController.ets` | `8624e2048927adad22e3e8193779f742222534ba87d9a5b3a0aafa6bca500c25` |
+| `entry/src/main/ets/api/controller/RssSourceController.ets` | `1870d19de9cca1ce9988f875d6d78005c45b6719021589624b56ded4830f33f1` |
 | `entry/src/main/ets/api/controller/BookController.ets` | `ea7f6d4cbf16e73c8b8635409802877ded611488c5d3ea8be50aef587811027e` |
 | `entry/src/main/ets/api/ReaderProvider.ets` | `774ac5f067b5fe91ef57e1263674c5cc6618606a1a8993b9feff49eb99384dd9` |
 | `entry/src/main/ets/api/ShortCuts.ets` | `4fe698b5aa5b18fcf8187a8068cbcadcb795447a7272806f2870e0850ca65943` |
@@ -105,8 +105,7 @@ node scripts/gate-harmony-slice.mjs --no-cache
 - A 档 5 文件全部落盘同路径 `.ets`，无未转文件；`ReaderWebChapter` 依赖的 `ReaderChapterSource`/`Dom.ets` 均已在产品树。
 - B 档 `BookController` 13 方法均落盘但依赖 5 个注入端口 + 既有产品适配层，**未验证**（无 golden、未编译/未设备）。
 - C 档 `ReaderProvider`/`ShortCuts` 静态转写已落盘，平台侧无 `ContentProvider`/`ShortcutManager` 等价物、**未验证**（无 golden、未设备）。
-- 已知未覆盖：`ReplaceRuleController.testRule` 正则超时无法中断单次回溯、`@js:` 替换不支持；`BookSourceController.deleteSources`
-  缺 `SourceConfig.removeSource`；`BookController` 的 `Book` JSON 字段子集与 `width` 非法整数回落缺口；C 档 `update/getType` 异常与设备注册。
+- 已知未覆盖：`ReplaceRuleController.testRule` 正则超时无法中断单次回溯、`@js:` 替换不支持；`BookController` 的 `Book` JSON 字段子集与 `width` 非法整数回落缺口；C 档 `update/getType` 异常与设备注册。
 
 ## 未验证风险
 

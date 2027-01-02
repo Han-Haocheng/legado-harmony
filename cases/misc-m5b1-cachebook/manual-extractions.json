@@ -1,0 +1,242 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "android.content.Context",
+    "android.app.Service",
+    "androidx.core.content.ContextCompat",
+    "androidx.core.app.NotificationCompat",
+    "androidx.lifecycle.LifecycleService",
+    "splitties.init.appCtx",
+    "splitties.systemservices.notificationManager",
+    "org.koin.core.context.GlobalContext",
+    "kotlinx.coroutines.Coroutines",
+    "kotlinx.coroutines.sync.Mutex",
+    "kotlinx.coroutines.flow.Flows",
+    "io.legado.app.utils.FlowExt",
+    "probe.Probe",
+    "io.legado.app.R",
+    "io.legado.app.constant.AppConst",
+    "io.legado.app.constant.AppLog",
+    "io.legado.app.utils.LogUtils",
+    "io.legado.app.utils.IntentExtensions",
+    "io.legado.app.ui.main.MainActivity",
+    "io.legado.app.base.BaseService",
+    "io.legado.app.data.entities.Book",
+    "io.legado.app.help.book.BookExtensions",
+    "io.legado.app.data.appDb",
+    "io.legado.app.domain.gateway.DownloadCacheSettingsGateway",
+    "io.legado.app.model.CacheBookModel",
+    "io.legado.app.model.webBook.WebBook"
+  ],
+  "stubs": [
+    {
+      "symbol": "android.content.Context",
+      "path": "stubs/android/content/Context.kt",
+      "stub": "stubs/android/content/Context.kt"
+    },
+    {
+      "symbol": "android.app.Service",
+      "path": "stubs/android/app/Service.kt",
+      "stub": "stubs/android/app/Service.kt"
+    },
+    {
+      "symbol": "androidx.core.content.ContextCompat",
+      "path": "stubs/androidx/core/content/ContextCompat.kt",
+      "stub": "stubs/androidx/core/content/ContextCompat.kt"
+    },
+    {
+      "symbol": "androidx.core.app.NotificationCompat",
+      "path": "stubs/androidx/core/app/NotificationCompat.kt",
+      "stub": "stubs/androidx/core/app/NotificationCompat.kt"
+    },
+    {
+      "symbol": "androidx.lifecycle.LifecycleService",
+      "path": "stubs/androidx/lifecycle/Lifecycle.kt",
+      "stub": "stubs/androidx/lifecycle/Lifecycle.kt"
+    },
+    {
+      "symbol": "splitties.init.appCtx",
+      "path": "stubs/splitties/Init.kt",
+      "stub": "stubs/splitties/Init.kt"
+    },
+    {
+      "symbol": "splitties.systemservices.notificationManager",
+      "path": "stubs/splitties/SystemServices.kt",
+      "stub": "stubs/splitties/SystemServices.kt"
+    },
+    {
+      "symbol": "org.koin.core.context.GlobalContext",
+      "path": "stubs/org/koin/core/context/KoinStub.kt",
+      "stub": "stubs/org/koin/core/context/KoinStub.kt"
+    },
+    {
+      "symbol": "kotlinx.coroutines.Coroutines",
+      "path": "stubs/kotlinx/coroutines/Coroutines.kt",
+      "stub": "stubs/kotlinx/coroutines/Coroutines.kt"
+    },
+    {
+      "symbol": "kotlinx.coroutines.flow.Flows",
+      "path": "stubs/kotlinx/coroutines/flow/Flows.kt",
+      "stub": "stubs/kotlinx/coroutines/flow/Flows.kt"
+    },
+    {
+      "symbol": "kotlinx.coroutines.sync.Mutex",
+      "path": "stubs/kotlinx/coroutines/sync/Mutex.kt",
+      "stub": "stubs/kotlinx/coroutines/sync/Mutex.kt"
+    },
+    {
+      "symbol": "io.legado.app.utils.FlowExt",
+      "path": "stubs/io/legado/app/utils/FlowExt.kt",
+      "stub": "stubs/io/legado/app/utils/FlowExt.kt"
+    },
+    {
+      "symbol": "probe.Probe",
+      "path": "stubs/probe/Probe.kt",
+      "stub": "stubs/probe/Probe.kt"
+    },
+    {
+      "symbol": "io.legado.app.R",
+      "path": "stubs/io/legado/app/R.kt",
+      "stub": "stubs/io/legado/app/R.kt"
+    },
+    {
+      "symbol": "io.legado.app.constant.AppConst",
+      "path": "stubs/io/legado/app/constant/AppConst.kt",
+      "stub": "stubs/io/legado/app/constant/AppConst.kt"
+    },
+    {
+      "symbol": "io.legado.app.constant.AppLog",
+      "path": "stubs/io/legado/app/constant/AppLog.kt",
+      "stub": "stubs/io/legado/app/constant/AppLog.kt"
+    },
+    {
+      "symbol": "io.legado.app.utils.LogUtils",
+      "path": "stubs/io/legado/app/utils/LogUtils.kt",
+      "stub": "stubs/io/legado/app/utils/LogUtils.kt"
+    },
+    {
+      "symbol": "io.legado.app.utils.IntentExtensions",
+      "path": "stubs/io/legado/app/utils/IntentExtensions.kt",
+      "stub": "stubs/io/legado/app/utils/IntentExtensions.kt"
+    },
+    {
+      "symbol": "io.legado.app.ui.main.MainActivity",
+      "path": "stubs/io/legado/app/ui/main/MainActivity.kt",
+      "stub": "stubs/io/legado/app/ui/main/MainActivity.kt"
+    },
+    {
+      "symbol": "io.legado.app.base.BaseService",
+      "path": "stubs/io/legado/app/base/BaseService.kt",
+      "stub": "stubs/io/legado/app/base/BaseService.kt"
+    },
+    {
+      "symbol": "io.legado.app.data.entities.Book",
+      "path": "stubs/io/legado/app/data/entities/Entities.kt",
+      "stub": "stubs/io/legado/app/data/entities/Entities.kt"
+    },
+    {
+      "symbol": "io.legado.app.help.book.BookExtensions",
+      "path": "stubs/io/legado/app/help/book/BookExtensions.kt",
+      "stub": "stubs/io/legado/app/help/book/BookExtensions.kt"
+    },
+    {
+      "symbol": "io.legado.app.data.appDb",
+      "path": "stubs/io/legado/app/data/appDb.kt",
+      "stub": "stubs/io/legado/app/data/appDb.kt"
+    },
+    {
+      "symbol": "io.legado.app.domain.gateway.DownloadCacheSettingsGateway",
+      "path": "stubs/io/legado/app/domain/gateway/DownloadCacheSettingsGateway.kt",
+      "stub": "stubs/io/legado/app/domain/gateway/DownloadCacheSettingsGateway.kt"
+    },
+    {
+      "symbol": "io.legado.app.model.CacheBookModel",
+      "path": "stubs/io/legado/app/model/CacheBookModel.kt",
+      "stub": "stubs/io/legado/app/model/CacheBookModel.kt"
+    },
+    {
+      "symbol": "io.legado.app.model.webBook.WebBook",
+      "path": "stubs/io/legado/app/model/webBook/WebBook.kt",
+      "stub": "stubs/io/legado/app/model/webBook/WebBook.kt"
+    }
+  ],
+  "replacements": [
+    {
+      "symbol": "System.currentTimeMillis()",
+      "file": "app/src/main/java/io/legado/app/model/CacheBook.kt",
+      "find": "System.currentTimeMillis()",
+      "replace": "kotlinx.coroutines.TestScheduler.currentTime()",
+      "count": 1
+    },
+    {
+      "symbol": "System.currentTimeMillis()",
+      "file": "app/src/main/java/io/legado/app/service/CacheBookService.kt",
+      "find": "System.currentTimeMillis()",
+      "replace": "kotlinx.coroutines.TestScheduler.currentTime()",
+      "count": 3
+    },
+    {
+      "symbol": "ConcurrentHashMap.newKeySet()",
+      "file": "app/src/main/java/io/legado/app/model/CacheBook.kt",
+      "find": "ConcurrentHashMap.newKeySet()",
+      "replace": "LinkedHashSet<Int>()",
+      "count": 1
+    },
+    {
+      "symbol": "ConcurrentHashMap(import)",
+      "file": "app/src/main/java/io/legado/app/model/CacheBook.kt",
+      "find": "import java.util.concurrent.ConcurrentHashMap",
+      "replace": "import java.util.LinkedHashMap",
+      "count": 1
+    },
+    {
+      "symbol": "ConcurrentHashMap",
+      "file": "app/src/main/java/io/legado/app/model/CacheBook.kt",
+      "find": "ConcurrentHashMap",
+      "replace": "LinkedHashMap",
+      "count": 5
+    },
+    {
+      "symbol": "hashSetOf",
+      "file": "app/src/main/java/io/legado/app/service/CacheBookService.kt",
+      "find": "hashSetOf<String>()",
+      "replace": "linkedSetOf<String>()",
+      "count": 1
+    },
+    {
+      "symbol": "hashMapOf",
+      "file": "app/src/main/java/io/legado/app/service/CacheBookService.kt",
+      "find": "hashMapOf<String, Long>()",
+      "replace": "linkedMapOf<String, Long>()",
+      "count": 1
+    },
+    {
+      "symbol": "hashMapOf",
+      "file": "app/src/main/java/io/legado/app/service/CacheBookService.kt",
+      "find": "hashMapOf<String, ArrayDeque<AdmissionRequest>>()",
+      "replace": "linkedMapOf<String, ArrayDeque<AdmissionRequest>>()",
+      "count": 1
+    },
+    {
+      "symbol": "hashMapOf",
+      "file": "app/src/main/java/io/legado/app/service/CacheBookService.kt",
+      "find": "hashMapOf<String, MutableList<CompletableDeferred<Unit>>>()",
+      "replace": "linkedMapOf<String, MutableList<CompletableDeferred<Unit>>>()",
+      "count": 1
+    },
+    {
+      "symbol": "ConcurrentHashMap(import)",
+      "file": "app/src/main/java/io/legado/app/service/CacheBookService.kt",
+      "find": "import java.util.concurrent.ConcurrentHashMap",
+      "replace": "import java.util.LinkedHashMap",
+      "count": 1
+    },
+    {
+      "symbol": "ConcurrentHashMap",
+      "file": "app/src/main/java/io/legado/app/service/CacheBookService.kt",
+      "find": "ConcurrentHashMap",
+      "replace": "LinkedHashMap",
+      "count": 1
+    }
+  ]
+}

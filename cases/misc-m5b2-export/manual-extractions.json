@@ -1,0 +1,361 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "android.annotation.SuppressLint",
+    "android.app.Service",
+    "android.content.Context",
+    "android.net.Uri",
+    "androidx.core.app.NotificationCompat",
+    "androidx.core.net.UriKt",
+    "androidx.lifecycle.Lifecycle",
+    "com.bumptech.glide.Glide",
+    "com.script.ScriptStub",
+    "com.script.rhino.RhinoScriptEngine",
+    "io.legado.app.R",
+    "io.legado.app.base.BaseService",
+    "io.legado.app.constant.AppConst",
+    "io.legado.app.constant.AppLog",
+    "io.legado.app.constant.BookSourceType",
+    "io.legado.app.constant.BookType",
+    "io.legado.app.constant.EventBus",
+    "io.legado.app.constant.IntentAction",
+    "io.legado.app.constant.NotificationId",
+    "io.legado.app.data.appDb",
+    "io.legado.app.data.entities.Entities",
+    "io.legado.app.domain.gateway.Gateways",
+    "io.legado.app.domain.model.manga.MangaExportFormat",
+    "io.legado.app.domain.model.settings.Settings",
+    "io.legado.app.exception.NoStackTraceException",
+    "io.legado.app.help.AppWebDav",
+    "io.legado.app.help.book.BookExtensionsHelpers",
+    "io.legado.app.help.book.BookHelp",
+    "io.legado.app.help.book.ContentProcessor",
+    "io.legado.app.help.book.MixedContentSegments",
+    "io.legado.app.help.book.StubImage",
+    "io.legado.app.model.ReadBook",
+    "io.legado.app.model.localBook.LocalBook",
+    "io.legado.app.ui.main.MainActivity",
+    "io.legado.app.utils.EventBusExtensions",
+    "io.legado.app.utils.FileDoc",
+    "io.legado.app.utils.FileUtils",
+    "io.legado.app.utils.FlowExtensions",
+    "io.legado.app.utils.HtmlFormatter",
+    "io.legado.app.utils.IntentExtensions",
+    "io.legado.app.utils.MD5Utils",
+    "io.legado.app.utils.NetworkUtils",
+    "io.legado.app.utils.StringExtensions",
+    "kotlinx.coroutines.Coroutines",
+    "kotlinx.coroutines.flow.Flows",
+    "me.ag2s.epublib.domain.EpubDomain",
+    "me.ag2s.epublib.epub.EpubWriter",
+    "me.ag2s.epublib.util.ResourceUtil",
+    "org.koin.core.component.KoinComponent",
+    "org.koin.core.context.KoinStub",
+    "probe.Probe",
+    "probe.StubImage",
+    "splitties.Init",
+    "splitties.SystemServices"
+  ],
+  "stubs": [
+    {
+      "symbol": "android.annotation.SuppressLint",
+      "path": "stubs/android/annotation/SuppressLint.kt",
+      "stub": "stubs/android/annotation/SuppressLint.kt"
+    },
+    {
+      "symbol": "android.app.Service",
+      "path": "stubs/android/app/Service.kt",
+      "stub": "stubs/android/app/Service.kt"
+    },
+    {
+      "symbol": "android.content.Context",
+      "path": "stubs/android/content/Context.kt",
+      "stub": "stubs/android/content/Context.kt"
+    },
+    {
+      "symbol": "android.net.Uri",
+      "path": "stubs/android/net/Uri.kt",
+      "stub": "stubs/android/net/Uri.kt"
+    },
+    {
+      "symbol": "androidx.core.app.NotificationCompat",
+      "path": "stubs/androidx/core/app/NotificationCompat.kt",
+      "stub": "stubs/androidx/core/app/NotificationCompat.kt"
+    },
+    {
+      "symbol": "androidx.core.net.UriKt",
+      "path": "stubs/androidx/core/net/UriKt.kt",
+      "stub": "stubs/androidx/core/net/UriKt.kt"
+    },
+    {
+      "symbol": "androidx.lifecycle.Lifecycle",
+      "path": "stubs/androidx/lifecycle/Lifecycle.kt",
+      "stub": "stubs/androidx/lifecycle/Lifecycle.kt"
+    },
+    {
+      "symbol": "com.bumptech.glide.Glide",
+      "path": "stubs/com/bumptech/glide/Glide.kt",
+      "stub": "stubs/com/bumptech/glide/Glide.kt"
+    },
+    {
+      "symbol": "com.script.ScriptStub",
+      "path": "stubs/com/script/ScriptStub.kt",
+      "stub": "stubs/com/script/ScriptStub.kt"
+    },
+    {
+      "symbol": "com.script.rhino.RhinoScriptEngine",
+      "path": "stubs/com/script/rhino/RhinoScriptEngine.kt",
+      "stub": "stubs/com/script/rhino/RhinoScriptEngine.kt"
+    },
+    {
+      "symbol": "io.legado.app.R",
+      "path": "stubs/io/legado/app/R.kt",
+      "stub": "stubs/io/legado/app/R.kt"
+    },
+    {
+      "symbol": "io.legado.app.base.BaseService",
+      "path": "stubs/io/legado/app/base/BaseService.kt",
+      "stub": "stubs/io/legado/app/base/BaseService.kt"
+    },
+    {
+      "symbol": "io.legado.app.constant.AppConst",
+      "path": "stubs/io/legado/app/constant/AppConst.kt",
+      "stub": "stubs/io/legado/app/constant/AppConst.kt"
+    },
+    {
+      "symbol": "io.legado.app.constant.AppLog",
+      "path": "stubs/io/legado/app/constant/AppLog.kt",
+      "stub": "stubs/io/legado/app/constant/AppLog.kt"
+    },
+    {
+      "symbol": "io.legado.app.constant.BookSourceType",
+      "path": "stubs/io/legado/app/constant/BookSourceType.kt",
+      "stub": "stubs/io/legado/app/constant/BookSourceType.kt"
+    },
+    {
+      "symbol": "io.legado.app.constant.BookType",
+      "path": "stubs/io/legado/app/constant/BookType.kt",
+      "stub": "stubs/io/legado/app/constant/BookType.kt"
+    },
+    {
+      "symbol": "io.legado.app.constant.EventBus",
+      "path": "stubs/io/legado/app/constant/EventBus.kt",
+      "stub": "stubs/io/legado/app/constant/EventBus.kt"
+    },
+    {
+      "symbol": "io.legado.app.constant.IntentAction",
+      "path": "stubs/io/legado/app/constant/IntentAction.kt",
+      "stub": "stubs/io/legado/app/constant/IntentAction.kt"
+    },
+    {
+      "symbol": "io.legado.app.constant.NotificationId",
+      "path": "stubs/io/legado/app/constant/NotificationId.kt",
+      "stub": "stubs/io/legado/app/constant/NotificationId.kt"
+    },
+    {
+      "symbol": "io.legado.app.data.appDb",
+      "path": "stubs/io/legado/app/data/appDb.kt",
+      "stub": "stubs/io/legado/app/data/appDb.kt"
+    },
+    {
+      "symbol": "io.legado.app.data.entities.Entities",
+      "path": "stubs/io/legado/app/data/entities/Entities.kt",
+      "stub": "stubs/io/legado/app/data/entities/Entities.kt"
+    },
+    {
+      "symbol": "io.legado.app.domain.gateway.Gateways",
+      "path": "stubs/io/legado/app/domain/gateway/Gateways.kt",
+      "stub": "stubs/io/legado/app/domain/gateway/Gateways.kt"
+    },
+    {
+      "symbol": "io.legado.app.domain.model.manga.MangaExportFormat",
+      "path": "stubs/io/legado/app/domain/model/manga/MangaExportFormat.kt",
+      "stub": "stubs/io/legado/app/domain/model/manga/MangaExportFormat.kt"
+    },
+    {
+      "symbol": "io.legado.app.domain.model.settings.Settings",
+      "path": "stubs/io/legado/app/domain/model/settings/Settings.kt",
+      "stub": "stubs/io/legado/app/domain/model/settings/Settings.kt"
+    },
+    {
+      "symbol": "io.legado.app.exception.NoStackTraceException",
+      "path": "stubs/io/legado/app/exception/NoStackTraceException.kt",
+      "stub": "stubs/io/legado/app/exception/NoStackTraceException.kt"
+    },
+    {
+      "symbol": "io.legado.app.help.AppWebDav",
+      "path": "stubs/io/legado/app/help/AppWebDav.kt",
+      "stub": "stubs/io/legado/app/help/AppWebDav.kt"
+    },
+    {
+      "symbol": "io.legado.app.help.book.BookExtensionsHelpers",
+      "path": "stubs/io/legado/app/help/book/BookExtensionsHelpers.kt",
+      "stub": "stubs/io/legado/app/help/book/BookExtensionsHelpers.kt"
+    },
+    {
+      "symbol": "io.legado.app.help.book.BookHelp",
+      "path": "stubs/io/legado/app/help/book/BookHelp.kt",
+      "stub": "stubs/io/legado/app/help/book/BookHelp.kt"
+    },
+    {
+      "symbol": "io.legado.app.help.book.ContentProcessor",
+      "path": "stubs/io/legado/app/help/book/ContentProcessor.kt",
+      "stub": "stubs/io/legado/app/help/book/ContentProcessor.kt"
+    },
+    {
+      "symbol": "io.legado.app.help.book.MixedContentSegments",
+      "path": "stubs/io/legado/app/help/book/MixedContentSegments.kt",
+      "stub": "stubs/io/legado/app/help/book/MixedContentSegments.kt"
+    },
+    {
+      "symbol": "io.legado.app.help.book.StubImage",
+      "path": "stubs/io/legado/app/help/book/StubImage.kt",
+      "stub": "stubs/io/legado/app/help/book/StubImage.kt"
+    },
+    {
+      "symbol": "io.legado.app.model.ReadBook",
+      "path": "stubs/io/legado/app/model/ReadBook.kt",
+      "stub": "stubs/io/legado/app/model/ReadBook.kt"
+    },
+    {
+      "symbol": "io.legado.app.model.localBook.LocalBook",
+      "path": "stubs/io/legado/app/model/localBook/LocalBook.kt",
+      "stub": "stubs/io/legado/app/model/localBook/LocalBook.kt"
+    },
+    {
+      "symbol": "io.legado.app.ui.main.MainActivity",
+      "path": "stubs/io/legado/app/ui/main/MainActivity.kt",
+      "stub": "stubs/io/legado/app/ui/main/MainActivity.kt"
+    },
+    {
+      "symbol": "io.legado.app.utils.EventBusExtensions",
+      "path": "stubs/io/legado/app/utils/EventBusExtensions.kt",
+      "stub": "stubs/io/legado/app/utils/EventBusExtensions.kt"
+    },
+    {
+      "symbol": "io.legado.app.utils.FileDoc",
+      "path": "stubs/io/legado/app/utils/FileDoc.kt",
+      "stub": "stubs/io/legado/app/utils/FileDoc.kt"
+    },
+    {
+      "symbol": "io.legado.app.utils.FileUtils",
+      "path": "stubs/io/legado/app/utils/FileUtils.kt",
+      "stub": "stubs/io/legado/app/utils/FileUtils.kt"
+    },
+    {
+      "symbol": "io.legado.app.utils.FlowExtensions",
+      "path": "stubs/io/legado/app/utils/FlowExtensions.kt",
+      "stub": "stubs/io/legado/app/utils/FlowExtensions.kt"
+    },
+    {
+      "symbol": "io.legado.app.utils.HtmlFormatter",
+      "path": "stubs/io/legado/app/utils/HtmlFormatter.kt",
+      "stub": "stubs/io/legado/app/utils/HtmlFormatter.kt"
+    },
+    {
+      "symbol": "io.legado.app.utils.IntentExtensions",
+      "path": "stubs/io/legado/app/utils/IntentExtensions.kt",
+      "stub": "stubs/io/legado/app/utils/IntentExtensions.kt"
+    },
+    {
+      "symbol": "io.legado.app.utils.MD5Utils",
+      "path": "stubs/io/legado/app/utils/MD5Utils.kt",
+      "stub": "stubs/io/legado/app/utils/MD5Utils.kt"
+    },
+    {
+      "symbol": "io.legado.app.utils.NetworkUtils",
+      "path": "stubs/io/legado/app/utils/NetworkUtils.kt",
+      "stub": "stubs/io/legado/app/utils/NetworkUtils.kt"
+    },
+    {
+      "symbol": "io.legado.app.utils.StringExtensions",
+      "path": "stubs/io/legado/app/utils/StringExtensions.kt",
+      "stub": "stubs/io/legado/app/utils/StringExtensions.kt"
+    },
+    {
+      "symbol": "kotlinx.coroutines.Coroutines",
+      "path": "stubs/kotlinx/coroutines/Coroutines.kt",
+      "stub": "stubs/kotlinx/coroutines/Coroutines.kt"
+    },
+    {
+      "symbol": "kotlinx.coroutines.flow.Flows",
+      "path": "stubs/kotlinx/coroutines/flow/Flows.kt",
+      "stub": "stubs/kotlinx/coroutines/flow/Flows.kt"
+    },
+    {
+      "symbol": "me.ag2s.epublib.domain.EpubDomain",
+      "path": "stubs/me/ag2s/epublib/domain/EpubDomain.kt",
+      "stub": "stubs/me/ag2s/epublib/domain/EpubDomain.kt"
+    },
+    {
+      "symbol": "me.ag2s.epublib.epub.EpubWriter",
+      "path": "stubs/me/ag2s/epublib/epub/EpubWriter.kt",
+      "stub": "stubs/me/ag2s/epublib/epub/EpubWriter.kt"
+    },
+    {
+      "symbol": "me.ag2s.epublib.util.ResourceUtil",
+      "path": "stubs/me/ag2s/epublib/util/ResourceUtil.kt",
+      "stub": "stubs/me/ag2s/epublib/util/ResourceUtil.kt"
+    },
+    {
+      "symbol": "org.koin.core.component.KoinComponent",
+      "path": "stubs/org/koin/core/component/KoinComponent.kt",
+      "stub": "stubs/org/koin/core/component/KoinComponent.kt"
+    },
+    {
+      "symbol": "org.koin.core.context.KoinStub",
+      "path": "stubs/org/koin/core/context/KoinStub.kt",
+      "stub": "stubs/org/koin/core/context/KoinStub.kt"
+    },
+    {
+      "symbol": "probe.Probe",
+      "path": "stubs/probe/Probe.kt",
+      "stub": "stubs/probe/Probe.kt"
+    },
+    {
+      "symbol": "probe.StubImage",
+      "path": "stubs/probe/StubImage.kt",
+      "stub": "stubs/probe/StubImage.kt"
+    },
+    {
+      "symbol": "splitties.Init",
+      "path": "stubs/splitties/Init.kt",
+      "stub": "stubs/splitties/Init.kt"
+    },
+    {
+      "symbol": "splitties.SystemServices",
+      "path": "stubs/splitties/SystemServices.kt",
+      "stub": "stubs/splitties/SystemServices.kt"
+    }
+  ],
+  "replacements": [
+    {
+      "symbol": "System.currentTimeMillis()",
+      "file": "app/src/main/java/io/legado/app/service/ExportBookService.kt",
+      "find": "System.currentTimeMillis()",
+      "replace": "kotlinx.coroutines.TestScheduler.currentTime()",
+      "count": 2
+    },
+    {
+      "symbol": "ConcurrentHashMap(import)",
+      "file": "app/src/main/java/io/legado/app/service/ExportBookService.kt",
+      "find": "import java.util.concurrent.ConcurrentHashMap",
+      "replace": "import java.util.LinkedHashMap",
+      "count": 1
+    },
+    {
+      "symbol": "ConcurrentHashMap<String, Int>",
+      "file": "app/src/main/java/io/legado/app/service/ExportBookService.kt",
+      "find": "ConcurrentHashMap<String, Int>()",
+      "replace": "LinkedHashMap<String, Int>()",
+      "count": 1
+    },
+    {
+      "symbol": "ConcurrentHashMap<String, String>",
+      "file": "app/src/main/java/io/legado/app/service/ExportBookService.kt",
+      "find": "ConcurrentHashMap<String, String>()",
+      "replace": "LinkedHashMap<String, String>()",
+      "count": 1
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "androidx.annotation"
+  ],
+  "stubs": [
+    {
+      "symbol": "annotation/IntDef",
+      "path": "stubs/annotation/IntDef.kt",
+      "content": "package androidx.annotation\n\n// 编译桩：PageAnim.kt 的 @IntDef(...) 只作 lint 标记、不参与运行时；本桩只声明注解，对 golden 输出无影响。\nannotation class IntDef(vararg val value: Int)\n"
+    }
+  ]
+}

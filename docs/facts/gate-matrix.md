@@ -1,3 +1,21 @@
+## 2027-01-02 facts 刷新收口读数（case 条数现算 + 新增 case 计数；门禁与构建未重跑）
+
+代码快照：`origin/main @ 7853698`（tree `46b7a36`）｜日期：2027-01-02（Asia/Shanghai）｜状态：**实测**（case 条数、`git diff` / `git rev-list` 计数与结构覆盖率复算为本轮实跑；L0/L1/L2/L3、全量 build、reach 与逐 case `--no-cache` 本轮未重跑）
+
+| 项 | 读数 | 来源 / 命令 |
+|---|---|---|
+| case 条数（现算） | **178** | `ls cases/*/case.json \| wc -l` @7853698 |
+| 相对 `dd9a60a` 新增 case | **80** | `git diff --diff-filter=A --name-only dd9a60a..HEAD -- cases` 过滤 `/case.json`：同一命令 `dd9a60a` 98 → 178；名单见下 |
+| 期间合入 main | **218** 个 merge PR（`--first-parent` 提交 218、`--merges` 341 含分支内合流、非 merge 提交 372） | `git rev-list --count --first-parent dd9a60a..7853698`；`git log --oneline --merges dd9a60a..7853698 \| grep -c 'Merge pull request'` |
+| 相对 `38d4eda` 期间合入 | 293 个 merge（`--merges`，含分支内合流）/ 308 个非 merge 提交 | `git rev-list --count --merges 38d4eda..7853698`、`--no-merges` |
+| 结构覆盖率复算 | `android=2064f/400266l matched=941f/162306l => 40.5% lines, 45.6% files`；`ets=1415`；rc=0 | `bash docs/facts/conversion-progress.repro.sh` @7853698（结构口径见 `conversion-progress.md`，引用连 sha 与日期） |
+| 未验证项（本轮未重跑） | L0（`test-tier.sh l0`）、L1、L2、L3（设备点检）、全量 build、reach、其余 case 的 `--no-cache` | 上一节 @dd9a60a 与 2026-12-15 @3abd982 的读数只作其树 sha 的证据 |
+
+新增 case（80 条，`git diff --diff-filter=A --name-only dd9a60a..HEAD -- cases` 过滤 `/case.json`）：`analyze-rule-m2-basics`、`cn-compare-golden`、`data-d1-api`、`data-d2-rule`、`data-d3-entities`、`domain-b1`、`domain-b2`、`domain-b3`、`domain-b4`、`domain-b5`、`engine-registry-wiring`、`epub-bom-proxy`、`epub-date-event`、`epub-dom-util`、`epub-guideref-chain`、`epub-io-util`、`epub-manifest-props`、`epub-ncx-reader`、`epub-package-doc-base`、`epub-package-doc-reader`、`epub-package-metadata-reader`、`epub-reader-chain`、`epub-spineref-linear`、`epub-urlencode`、`epub-xml-reader`、`epub-zip-surface`、`help-h1-basics`、`help-h2-bigdata`、`help-h2-coroutine`、`help-h2-ratelimit`、`help-h3-localconfig`、`help-h3-style-svg`、`help-h3-themeconfig`、`help-h3-tip-source`、`help-h4-crypto`、`help-h5-book-image`、`help-h5-source-extensions`、`help-h5-source-help`、`help-h5-video-preload`、`http-tts-request`、`lib-a1-selectitem`、`manga-data-gateway-wiring`、`manga-png-writer`、`manga-reader-sheets`、`misc-m1-constants`、`misc-m2-logic-roots`、`misc-m3-logic-roots`、`misc-m4-web`、`misc-m5a-logic-roots`、`mobi-b1b2`、`mobi-b34`、`mobi-b5`、`mobi-b6`、`mobi-import-fail-loud`、`model-m3-localbook`、`model-remote-m5`、`multitts-import`、`readaloud-ai-cast-usecase`、`readaloud-b0-b1`、`readaloud-bgm-store`、`readaloud-cast-misc`、`readaloud-cast-store`、`readaloud-cloud-tts`、`readaloud-cloud-tts-synth`、`readaloud-config-rows`、`readaloud-http-tts-catalog`、`readaloud-local-resolver`、`readaloud-media-control`、`readaloud-system-tts-synth`、`readaloud-voice-pool-store`、`readaloud-wave1`、`reader-chapter-input`、`restore-transaction-injection`、`rss-source-importer`、`utils-u1-pure-extensions`、`utils-u2-formatters-encoding`、`utils-u3-string-codecs`、`utils-u4-string-ext-convert`、`utils-u5-json-xml-image-url`、`utils-u6-network-cache-log-thread`。
+
+- case 条数只回答「`cases/` 下有多少条 case」，与结构覆盖率（`facts/conversion-progress.md`）、等价覆盖率（本页 golden 读数）都不是一个口径，三者不得合成。
+- 引用本节须连树 sha `7853698` 与日期一起引；本节未重跑任何门禁，不得写成「全量门禁绿」。
+
 ## 2026-12-15 §6 收口批 2 读数（case 条数现算 + 7 条新增 case + 合并后全量 build/reach 含阳性对照）
 
 代码快照：`origin/main @ dd9a60a`（tree `24ed170`）｜日期：2026-12-15（Asia/Shanghai）｜状态：**实测**（case 条数、7 条新增 case 的 `--no-cache` 门禁、全量 `scripts/build.sh`、`gate-harmony-reach --product-tree`（含阳性对照三读数）均为本轮实跑；L0/L2/L3 与其余 case 未重跑）

@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "id": "misc-m1-constants",
+  "title": "其余逻辑根批 M-1：A 档常量表 5 件（EventBus / IntentAction / NotificationId / Status / PageAnim；上游 Kotlin 真身 golden + 产品 .ets 重放）",
+  "lang": "jvm",
+  "mode": "stages",
+  "layer": "logic",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/constant/EventBus.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/constant/IntentAction.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/constant/NotificationId.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/constant/Status.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/constant/PageAnim.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "上游 pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd。闭包 = 5 个目标常量文件 + harness/Main.kt（prepare.mjs 从 pin commit git blob 就位到 ${refs}/misc-m1-constants/closure）；边界 stub 只有 androidx.annotation.IntDef 注解（manual-extractions.json 内联），闭包自身不预置 stub。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "产品 sha 钉 + 上游闭包（pin commit 的 git blob）+ 产品 .ets→.ts 重放树",
+      "argv": [
+        "node",
+        "cases/misc-m1-constants/src/prepare.mjs",
+        "--refs",
+        "${refs}"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "重放 5 场景（88 项：EventBus 37 / IntentAction 28 / NotificationId 11 / Status 3 / PageAnim 9）",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/misc-m1-constants/src/scenarios.ts"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（88/88 项、5/5 场景）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/misc-m1-constants/golden.json",
+        "--actual",
+        "out/case/misc-m1-constants/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "fidelityPct": 100,
+          "missingScenarios": 0,
+          "sameItems": 88,
+          "totalItems": 88
+        }
+      }
+    }
+  ],
+  "expected": {
+    "scenarios": 5,
+    "items": 88,
+    "note": "判据：verdict=PASS、fidelityPct=100、missingScenarios=0、totalItems=88；5 场景 / 88 项。"
+  }
+}

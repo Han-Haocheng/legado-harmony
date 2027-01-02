@@ -10,7 +10,6 @@ import { TxtTocRule } from "../../data/entities/TxtTocRule";
 import { CharsetCodec } from "../../utils/Charsets";
 import { Utf8BomUtils } from "../../utils/Utf8BomUtils";
 import {
-  EmptyFileException,
   InputStream,
   KRegex,
   isBlank,
@@ -18,6 +17,7 @@ import {
   md5Encode16,
   substringAfter,
 } from "../../service/localBook/Utils";
+import { EmptyFileException } from "../../exception/EmptyFileException";
 import { StringUtils } from "../../utils/StringUtils";
 import { MIN_TXT_TOC_CHAPTER_MATCHES, selectTxtTocRule } from "./TxtTocRuleSelector";
 

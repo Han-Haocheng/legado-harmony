@@ -3,7 +3,7 @@
 // bus.phase != ready 落引导/断连屏（重试=重拉 bootstrap.status），/pending 承载迁移中清单页。
 //
 // boot 门：先 app.bootstrap.status（BusHub.ensureConnected），ready 之前不调任何其它能力；
-// ready 后进书架页；命名路由 /settings /settings/read /settings/theme /settings/other /settings/backup /book /book/knowledge /explore/show /pending /reader /read_record /about /replace/rules /replace/edit /rss/subscription /dict/rule /highlight/tag/rule /book/readaloud /book/readaloud/cast/regex /book/readaloud/cast/effects /book/readaloud/cast/roles /book/readaloud/cast/voices /book/readaloud/cast/capsule_style /book/readaloud/cloudtts /book/readaloud/multitts/import /book/cache/manage /book/cache/maintenance /search /book/searchContent /import/local /import/remote /source/book/debug /source/book/edit /book/audio/play /ai/chat 见 routes 表（#522 缺表缺陷修复口径）。
+// ready 后进书架页；命名路由 /settings /settings/read /settings/theme /settings/other /settings/backup /book /book/info/edit /book/manage /book/knowledge /explore/show /pending /reader /read_record /about /replace/rules /replace/edit /rss/subscription /dict/rule /highlight/tag/rule /book/readaloud /book/readaloud/cast/regex /book/readaloud/cast/effects /book/readaloud/cast/roles /book/readaloud/cast/voices /book/readaloud/cast/capsule_style /book/readaloud/cloudtts /book/readaloud/multitts/import /book/cache/manage /book/cache/maintenance /search /book/searchContent /import/local /import/remote /source/book/debug /source/book/edit /book/audio/play /ai/chat 见 routes 表（#522 缺表缺陷修复口径）。
 // #527 settings 子路由深链：/settings/read、/settings/theme、/settings/other 复用 SettingsPage 对应 section 面板。
 // 主题：AppThemeController 单例（state 提升），light/dark 双 ThemeData 由 app_theme.dart
 // 从 appTheme 序号 + 12 套静态色板映射；themeMode（appShell 实体）'1' 亮/'2' 暗/其它跟随系统。
@@ -27,7 +27,9 @@ import 'pages/about_page.dart';
 import 'pages/ai_chat_page.dart';
 import 'pages/audio_play_page.dart';
 import 'pages/backup_page.dart';
+import 'pages/book_info_edit_page.dart';
 import 'pages/book_knowledge_page.dart';
+import 'pages/book_manage_page.dart';
 import 'pages/book_page.dart';
 import 'pages/book_source_debug_page.dart';
 import 'pages/book_source_edit_page.dart';
@@ -122,6 +124,15 @@ class _LegadoFlutterAppState extends State<LegadoFlutterApp> {
         '/settings/backup': (BuildContext context) => const BackupPage(),
         // issue #527 批②：/book 新增（书籍详情，arguments=bookUrl），未动既有两行。
         '/book': (BuildContext context) => const BookPage(),
+        // issue #527 书籍信息编辑屏迁移（消费 shelf.getBook / shelf.updateBook，registry 139；
+        // MainNavKey.ets:100 ROUTE_BOOK_INFO_EDIT='book/info/edit' → '/'+路径；
+        // arguments = bookUrl（String；兼容 BookInfoEditParam 形状 Map{bookUrl}））。
+        '/book/info/edit': (BuildContext context) => const BookInfoEditPage(),
+        // issue #527 书架管理屏迁移（消费 shelf.listBooks / shelf.groups.list / shelf.groups.assign /
+        // shelf.removeBooks + bookGroup.countByGroup + settings.read('bookshelf')，registry 139；
+        // MainNavKey.ets:62 ROUTE_BOOK_MANAGE='book/manage' → '/'+路径；
+        // arguments = groupId（int；兼容 BookManageParam 形状 Map{groupId}；缺省 -1=全部））。
+        '/book/manage': (BuildContext context) => const BookManagePage(),
         // issue #527 知识屏迁移（消费 knowledge.list/save/delete，registry 129；
         // MainNavKey.ets:64 ROUTE_BOOK_KNOWLEDGE='book/knowledge'）。
         // arguments = bookUrl（String；兼容 BookKnowledgeParam 形状 Map{bookUrl}）。

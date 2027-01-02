@@ -1,0 +1,215 @@
+[
+  {
+    "scenario": "s1_tokens_keys_labels",
+    "pages": [
+      {
+        "text": "{BookName}|BookName|placeholder_book_name"
+      },
+      {
+        "text": "{ChapterTitle}|ChapterTitle|placeholder_chapter_title"
+      },
+      {
+        "text": "{Time}|Time|placeholder_time"
+      },
+      {
+        "text": "{BatteryPercent}|BatteryPercent|placeholder_battery_percent"
+      },
+      {
+        "text": "{ChapterIndex}|ChapterIndex|placeholder_chapter_index"
+      },
+      {
+        "text": "{ChapterSize}|ChapterSize|placeholder_chapter_size"
+      },
+      {
+        "text": "{PageIndex}|PageIndex|placeholder_page_index"
+      },
+      {
+        "text": "{PageSize}|PageSize|placeholder_page_size"
+      },
+      {
+        "text": "{PageRemaining}|PageRemaining|placeholder_page_remaining"
+      },
+      {
+        "text": "{ReadProgress}|ReadProgress|placeholder_read_progress"
+      },
+      {
+        "text": "{FullPageIndex}|FullPageIndex|placeholder_full_page_index"
+      },
+      {
+        "text": "{FullPageSize}|FullPageSize|placeholder_full_page_size"
+      }
+    ]
+  },
+  {
+    "scenario": "s2_extract_basic",
+    "pages": [
+      {
+        "text": "a=[BookName, Time]"
+      },
+      {
+        "text": "empty=[]"
+      },
+      {
+        "text": "none=[]"
+      }
+    ]
+  },
+  {
+    "scenario": "s3_extract_edges",
+    "pages": [
+      {
+        "text": "nested=[B{C]"
+      },
+      {
+        "text": "unclosed=[]"
+      },
+      {
+        "text": "unclosed_mid=[A, B{c]"
+      },
+      {
+        "text": "empty_braces=[X]"
+      },
+      {
+        "text": "adjacent=[A, B]"
+      },
+      {
+        "text": "dup=[A, A]"
+      },
+      {
+        "text": "open_after_close=[A]"
+      }
+    ]
+  },
+  {
+    "scenario": "s4_is_valid",
+    "pages": [
+      {
+        "text": "empty=true"
+      },
+      {
+        "text": "plain=true"
+      },
+      {
+        "text": "one=true"
+      },
+      {
+        "text": "many=true"
+      },
+      {
+        "text": "unknown=false"
+      },
+      {
+        "text": "mixed=false"
+      },
+      {
+        "text": "unclosed=true"
+      },
+      {
+        "text": "lowercase=false"
+      },
+      {
+        "text": "space=false"
+      }
+    ]
+  },
+  {
+    "scenario": "s5_score_flow",
+    "pages": [
+      {
+        "text": "book=5"
+      },
+      {
+        "text": "source=5"
+      },
+      {
+        "text": "book2=3"
+      },
+      {
+        "text": "source2=3"
+      },
+      {
+        "text": "source3=5"
+      },
+      {
+        "text": "book3=2"
+      }
+    ]
+  },
+  {
+    "scenario": "s6_zero_negative",
+    "pages": [
+      {
+        "text": "zeroBook=0"
+      },
+      {
+        "text": "zeroSource=0"
+      },
+      {
+        "text": "negBook=-4"
+      },
+      {
+        "text": "negSource=-4"
+      },
+      {
+        "text": "upBook=2"
+      },
+      {
+        "text": "upSource=2"
+      }
+    ]
+  },
+  {
+    "scenario": "s7_missing",
+    "pages": [
+      {
+        "text": "book=0"
+      },
+      {
+        "text": "source=0"
+      }
+    ]
+  },
+  {
+    "scenario": "s8_remove_prefix",
+    "pages": [
+      {
+        "text": "s3=0"
+      },
+      {
+        "text": "s30=0"
+      },
+      {
+        "text": "s4=3"
+      },
+      {
+        "text": "b3=0"
+      },
+      {
+        "text": "b30=0"
+      },
+      {
+        "text": "b4=3"
+      }
+    ]
+  },
+  {
+    "scenario": "s9_empty_origin",
+    "pages": [
+      {
+        "text": "source=7"
+      },
+      {
+        "text": "book=7"
+      },
+      {
+        "text": "afterSource=0"
+      },
+      {
+        "text": "afterBook=0"
+      },
+      {
+        "text": "otherKept=true"
+      }
+    ]
+  }
+]
