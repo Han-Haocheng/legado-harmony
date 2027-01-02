@@ -5,6 +5,13 @@
  *
  * 例外一处（issue #511 事件链收口）：`shelf.upReadProgress` 落库成功后再投一次既有的主界面通知通道
  * （上游 EventBus.NOTIFY_MAIN，见该函数内注释）——书架数据已变，Flutter 书架页要靠它重拉。
+ *
+ * 行投影（#785-b / issue #789 投影扩展；`shelf.listBooks` / `shelf.getBook` / `shelf.updateBook` 共用 `bookRow`，12 字段）：
+ *   bookUrl/name/author/coverUrl/latestChapterTitle/durChapterIndex/durChapterPos/group/type/
+ *   customCoverUrl/totalChapterNum/lastCheckCount（后三字段直取 Book 实体同名字段；totalChapterNum/lastCheckCount 供书架角标，unblocks #377）。
+ * `applyBookPatch` 补 `customCoverUrl` 写路径（语义同 customTag/customIntro：paramString 缺失/null 落 null）。
+ * 上游依据：`data/entities/Book.kt:68`（customCoverUrl）/`:100`（lastCheckCount）/`:103`（totalChapterNum）；Flutter 消费点
+ * `flutter_module/lib/pages/book_info_edit_page.dart:5-7,32-48`、`book_manage_page.dart:61,101`。
  */
 
 import { AppModule } from '../../di/AppModule';
@@ -27,6 +34,9 @@ function bookRow(book: Book): BusMap {
   row.set('durChapterPos', book.durChapterPos);
   row.set('group', book.group);
   row.set('type', book.type);
+  row.set('customCoverUrl', book.customCoverUrl);
+  row.set('totalChapterNum', book.totalChapterNum);
+  row.set('lastCheckCount', book.lastCheckCount);
   return row;
 }
 
@@ -150,6 +160,9 @@ function applyBookPatch(book: Book, patch: BusMap): void {
   }
   if (patch.has('customIntro')) {
     book.customIntro = paramString(patch, 'customIntro');
+  }
+  if (patch.has('customCoverUrl')) {
+    book.customCoverUrl = paramString(patch, 'customCoverUrl');
   }
   if (patch.has('remark')) {
     book.remark = paramString(patch, 'remark');

@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "id": "flutter-contract-785b",
+  "title": "Flutter 契约投影扩展（#785-b / issue #789：shelf 12 字段 + customCoverUrl 补丁 / app.info bundleName / cache.chapters cached+bytes / cache.overview author+cachedCount+cachedFileCount；源级接线契约断言，无 golden）",
+  "lang": "js-ts",
+  "mode": "stages",
+  "upstream": {
+    "paths": [],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "本 case 不判 1:1 等价：bridge 投影扩展是本仓契约面（控制层），数据/模型实体（Book/BookChapterCacheInfo）另有 1:1 case。这里只断言 #789 的投影字段、派生口径与注册表/文档同步（源级读 + 结构比对，不执行 ArkTS）。上游依据行号见 README 与 docs/flutter-contract-requirements.md。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "产品依赖显式钉（#459）：产品 sha 漂移即 fail-closed 退 2",
+      "argv": [
+        "node",
+        "cases/flutter-contract-785b/prepare.mjs"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "verify",
+      "title": "投影字段 / 派生口径 / 注册表与文档同步断言（6 场景 27 项）",
+      "argv": [
+        "node",
+        "cases/flutter-contract-785b/verify.mjs",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    }
+  ],
+  "expected": {
+    "scenarios": 6,
+    "items": 27,
+    "note": "6 场景 27 项源级断言；无 golden / 无 fidelity（投影契约不是等价性证据）。items 以 verify.mjs 的 total=27 为准。"
+  }
+}

@@ -573,6 +573,20 @@ export class BookCacheMaintenanceRepositoryImpl implements BookCacheMaintenanceR
     return this.hasChapterContent(book, chapter);
   }
 
+  /**
+   * 本端平台补充（无上游同名方法）：单章已缓存正文文件的字节数，供 cache.chapters 逐章大小投影。
+   * 卷标题/未缓存/无文件 → 0；取正文文件（新布局优先、历史布局兜底，同 hasChapterContent 的 cachedChapterContentFile）。
+   * 仅正文面：章节目录内图片缓存未移植，不计入。
+   */
+  chapterCacheBytes(book: Book, chapter: BookChapter): number {
+    if (chapter.isVolume) {
+      return 0;
+    }
+    const file: string = this.cachedChapterContentFile(book, chapter);
+    const entry: CacheEntry | null = BookCacheMaintenanceRepositoryImpl.entryAt(file);
+    return entry === null || entry.isDirectory ? 0 : entry.size;
+  }
+
   /** 整本书缓存目录的字节数（上游 CacheMaintenance 的 File.length() 递归求同口径） */
   bookCacheBytes(book: Book): number {
     const entries: CacheEntry[] | null = BookCacheMaintenanceRepositoryImpl.listEntries(this.bookDir(book));

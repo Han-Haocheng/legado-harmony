@@ -166,8 +166,8 @@
 
 | 方法 | 参数 | 返回 | 深度 | 依据（origin/main 文件:行） |
 |---|---|---|---|---|
-| `cache.overview` | filter:object? | [{bookUrl,name,chapterCount,cacheBytes}] | b | ui/book/cache/manage/BookCacheManageScreen.ets:112/:132/:135（book.all + getChapterCount + bookCacheBytes 组合） |
-| `cache.chapters` | bookUrl:string | BookChapterCacheInfo[] | a | BookCacheManageScreen.ets:180（bookCacheManageRepository.getChapterCacheInfo） |
+| `cache.overview` | filter:object?{searchKey?,bookUrl?}, limit?,cursor? | object(items:object(bookUrl,name,author,chapterCount,cachedCount,cachedFileCount,cacheBytes)[],total,nextCursor) | b | ui/book/cache/manage/BookCacheManageScreen.ets:112/:132-135（book.all + getChapterCount + countCachedChapters + `.nb` 文件数 + bookCacheBytes 组合）；上游 `BookCacheManageViewModel.kt:439-481`（`author` `:465`、`cachedCount` `:467`、`cachedFileCount` `:468`）；#785-b 投影扩展（issue #789，Flutter `cache_manage_page.dart:30,768` 记缺字段） |
+| `cache.chapters` | bookUrl:string, limit?,cursor? | object(items:object(url,title,isVolume,index,cached,bytes)[],total,nextCursor) | a | BookCacheManageScreen.ets:180-192（bookCacheManageRepository.getChapterCacheInfo + `maintenance.isChapterContentCached`/`bookCacheBytes` 派生）；上游 `BookChapterCacheInfo.kt:3-8` 四字段 + `BookCacheManageViewModel.kt:491-515`（buildChapterItems：卷恒已缓存），#785-b 投影扩展（issue #789）：`cached` = `info.isVolume || isChapterContentCached(book, chapter)`、`bytes` = `chapterCacheBytes(book, chapter)`（本端平台补充，单章已缓存正文文件字节；卷/未缓存为 0；Flutter `cache_manage_page.dart:32,768` 记缺标记/大小） |
 | `cache.deleteChapters` | bookUrl:string, indexes:number[] | object(deleted) | c | BookCacheManageScreen.ets:228-229（上游 deleteChapterCache → BookHelp.delContent） |
 | `cache.clearBook` | bookUrl:string | object(bytes) | c | BookCacheManageScreen.ets:87（ClearBookCacheUseCase(AppModule.bookCacheCleanupRepository)） |
 | `cache.maintenance.run` | action:string（维护动作面） | object(result) | c | ui/book/cache/manage/CacheMaintenanceScreen.ets:33/:73（bookCacheMaintenanceRepository） |
@@ -241,7 +241,7 @@
 |---|---|---|---|---|
 | `file.browse` | path?:string, limit?:int, cursor?:string（批 5 冻结；缺省/空串=默认根 filesDir，见 §2） | object(items:FileEntry[],total,nextCursor)（FileEntry={name,path,isDir,size}） | c（预留） | 上游 ui/file/FileManageViewModel.kt:11/:17-40 + FileManageActivity.kt:47-52/:158-198；本端 FileManageRouteScreen.ets:12-24/:63/:119-169（逻辑内嵌 UI、根 filesDir），见 §2 |
 | `debug.stats` | 无 | object(books,bookSources,rssSources,bookmarks,markings,durChapterCount) | b | ui/debug/DebugInterfaceScreen.ets:230-274（六处计数组合；book.flowAllBookShelfCount:230/bookSourceDao.allCount:236/rssSources.flowAll:242/bookmarks.flowAll:248/markings.getAll:254/chapters.getChapterCount:274） |
-| `app.info` | 无 | object(versionName,versionCode) | a（可选） | ui/main/routes/AboutRouteScreen.ets:1（bundleManager；无库数据依赖，可由宿主直读，bus 化为可选） |
+| `app.info` | 无 | object(versionName,versionCode,bundleName) | a（可选） | ui/main/routes/AboutRouteScreen.ets:1/:56-67（bundleManager；无库数据依赖，可由宿主直读，bus 化为可选）；#785-b（issue #789）补 `bundleName` = `bundleInfo.name`（SDK `bundleManager/BundleInfo.d.ts:35-45`：`name` 即 app.json5 的 bundleName；同 AboutRouteScreen.ets:61）；Flutter `about_page.dart:13-14`（不硬编码包名） |
 
 ## 事件 topic 需求（ArkTS → Dart，EventChannel `legado/bus/events`）
 
@@ -471,9 +471,9 @@
 
 | 现有点 | 被这些剩余屏复用 |
 |---|---|
-| `shelf.listBooks` | debug.stats、cache.overview、BookshelfManageScreen 列表面 |
-| `shelf.getBook` | BookInfoEditScreen.ets:92、TxtTocRulePreviewScreen.ets:111、SearchContentScreen.ets:79（AppModule.book.getBook 同 DAO 槽位） |
-| `shelf.updateBook` | BookInfoEditScreen.ets:257、TxtTocRulePreviewScreen.ets:264（book.update） |
+| `shelf.listBooks` | debug.stats、cache.overview、BookshelfManageScreen 列表面；#785-b 投影扩展（issue #789）：`bookRow` 12 字段（+`customCoverUrl`/`totalChapterNum`/`lastCheckCount`，unblocks #377 书架角标） |
+| `shelf.getBook` | BookInfoEditScreen.ets:92、TxtTocRulePreviewScreen.ets:111、SearchContentScreen.ets:79（AppModule.book.getBook 同 DAO 槽位）；#785-b：行投影同 `shelf.listBooks` 12 字段 |
+| `shelf.updateBook` | BookInfoEditScreen.ets:257、TxtTocRulePreviewScreen.ets:264（book.update）；#785-b：`applyBookPatch` 补 `customCoverUrl` 写入，回包行投影同 12 字段（Flutter `book_info_edit_page.dart:5-7,32-48,74-76`） |
 | `shelf.removeBooks` | BookshelfManageScreen 批删（BookshelfManageController） |
 | `shelf.groups.list` | HighlightTagRuleScreen.ets:111（bookGroupRepository.flowAll） |
 | `shelf.addBook` | search.book.addShelf 的浅表场景（仅 name/author/bookUrl 时可复用；整实体入库仍需新点，见表） |
@@ -491,6 +491,7 @@
 - 依赖深度分布：**a = 37 条；b = 11 条；c = 68 条**。c 占多数的构成：全部持久化写（规则/配置/会话管理 CRUD）+ 流式网络（search/debug/explore/generation/下载）+ 文件与播放长会话；与任务书口径一致（写类一律 c）。
 - 交付进度（截至 `origin/main` @`e1b5372`（merge 后），2027-01-03）：已交付 **110 条** = a 类 37 + b 类 11 + c 类 62（c 62 = 批 3a 22 + 批 3b 17 + 批 3c 9 + 批 4a 4 + 批 4b 6 + 批 4c 3 + 批 4d 1）；剩余 **c 类 6 条**（116 − 37 − 11 − 62 = 6 = `source.login` / `cast.recognize.run` / `ttsCache.list` / `book.importRemote` / `cache.enqueue` / `file.browse`）。本表深度列为 `b1970dd` 盘点原注（a = 37 / b = 11 / c = 68，含 `c（预留）` 4 条），交付分类按契约批次口径（PR #578/#584/#589/#602/#617/#625/#636/#571）列示，不改表内深度列。
 - 批 5（2027-01-02，仅文档）：4 条预留契约（`source.login` / `file.browse` / `ttsCache.list` / `cache.enqueue`）与事件 `cache.progress` 冻结签名（见「批 5 预留契约冻结签名」节）；不注册、不实现，registry 仍 **139**；116 方法/剩余 **c 类 6 条**口径不变（4 条预留 + `book.importRemote` + `cast.recognize.run`）。
+- 投影扩展（#785-b / issue #789，2027-01-03）：`shelf.getBook`/`shelf.listBooks`/`shelf.updateBook` 行投影扩至 12 字段（+`customCoverUrl`/`totalChapterNum`/`lastCheckCount`，unblocks #377）且 `updateBook` 补 `customCoverUrl` 写入；`app.info` 补 `bundleName`；`cache.chapters` 补 `cached`/`bytes`；`cache.overview` 补 `author`/`cachedCount`/`cachedFileCount`（待确认项并入，见缓存管理表）。只扩既有方法的出参字段与补丁字段，不新增方法，registry 仍 **139**。
 - 复用判定：上表 **13 行复用映射**全部落在现有 28 点内，零新点；新增需求集中在「写路径 + 流式 + 域对象 CRUD」。
 
 ## 未验证项 / 口径备注
