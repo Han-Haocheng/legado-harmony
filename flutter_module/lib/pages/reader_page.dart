@@ -30,12 +30,18 @@
 //     接入 _turnPage 过渡；各档映射见 _PageTurnKind 注释，5=无动画与未知值瞬时切换。
 //   - textFont / titleFont：上游是字体文件路径（fontPath，见 LegacyReaderPaginationStyleFactory），
 //     Flutter 侧无字体文件读取契约 → 不接（已知缺口，PR 登记，不硬造）。
+// #608 修复：分页引擎原先经 compute() 放进后台 isolate 调 TextPainter，运行时必抛
+//   「UI actions are only available on root isolate.」（分页失败 page=0/0）。现改方案 a：
+//   分页整体回到 root isolate 执行，按时间预算分片、片间 await 一帧再继续（让帧保响应，
+//   避免长章节一次性占满帧预算）；方案 b（自算行高/切行）需复刻 dart:ui 断行，无法与
+//   TextPainter 逐像素一致，风险高不选。载荷仍走 _PaginateRequest + 标量缩放因子 /
+//   TextScaler.linear 重建，布局键/回填/页眉页脚/翻页/进度口径不变。
 // boot 门沿用 B1 口径：app.bootstrap.status ready 之前不调任何其它能力（BusHub.ensureConnected）。
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show compute;
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart' show SchedulerBinding;
 
 import '../bus/bus_client.dart';
 import '../bus/bus_exception.dart';
@@ -350,9 +356,10 @@ class ReaderPage extends StatefulWidget {
   State<ReaderPage> createState() => _ReaderPageState();
 }
 
-/// 分页请求载荷（compute() isolate 序列化边界；字段见 _paginateChapter）。
-/// 只送标量 textScaleFactor：MediaQuery 的 SystemTextScaler 持有 PlatformDispatcher
-/// 原生单例，直接跨 isolate 发送会抛 Illegal argument in isolate message。
+/// 分页请求载荷（字段见 _paginateChapter；#608 后不再跨 isolate，但保留该结构固定
+/// 排版输入口径）。只携带标量 textScaleFactor：MediaQuery 的 SystemTextScaler 持有
+/// PlatformDispatcher 原生单例，原方案跨 isolate 发送会抛 Illegal argument in isolate
+/// message；分片引擎内按同一因子重建 TextScaler.linear。
 class _PaginateRequest {
   const _PaginateRequest({
     required this.title,
@@ -377,10 +384,30 @@ class _PaginateRequest {
   final bool showChapterTitle;
 }
 
+/// 分片预算（ms）：分页引擎在 root isolate 上每片最多连续排版这么久，超预算就
+/// await 下一帧再继续（#608）。单段 TextPainter.layout 不可再切，超长无换行段独占一片。
+const int _kPaginateSliceBudgetMs = 6;
+
 /// 分页引擎（方案 a）顶层化（原 _paginate）：逐段 TextPainter 测量；超页段按行切片
 /// （行起点经 getPositionForOffset 反查，行高取 lineMetrics 实测值）；贪心装页。
-/// 空输入/零视口给单空页（保持 chapterTotalPages>=1 口径）。在 compute() isolate 中运行。
-List<_PagedPage> _paginateChapter(_PaginateRequest req) {
+/// 空输入/零视口给单空页（保持 chapterTotalPages>=1 口径）。
+///
+/// #608：TextPainter / computeLineMetrics / getPositionForOffset 是 dart:ui 的
+/// root-isolate-only API，放进 compute() 后台 isolate 必抛「UI actions are only
+/// available on root isolate.」。分页整体在 root isolate 执行，按时间预算分片、
+/// 片间 await 一帧（SchedulerBinding.endOfFrame），保持输入/动画响应；请求仍走
+/// `_PaginateRequest`（标量 textScaleFactor），按同一因子重建 TextScaler.linear，
+/// 测量与切行口径不变。取消由 isCancelled 在片间检查，被取消返回 null。
+/// 性能取舍：片间按帧间隔等待（endOfFrame），长章节可能明显慢于后台 compute（未实测），
+/// 换单次连续阻塞不超过一片；isCancelled 命中后立即停止剩余排版。
+Future<List<_PagedPage>?> _paginateChapter(_PaginateRequest req,
+    {bool Function()? isCancelled}) async {
+  bool cancelled() => isCancelled?.call() ?? false;
+  // 先让出当前帧构建，避免从 build 期同步进入第一片排版。
+  await SchedulerBinding.instance.endOfFrame;
+  if (cancelled()) {
+    return null;
+  }
   final double width = req.width;
   final double height = req.height;
   final TextStyle bodyStyle = req.bodyStyle;
@@ -395,6 +422,7 @@ List<_PagedPage> _paginateChapter(_PaginateRequest req) {
   if (req.showChapterTitle && title.isNotEmpty) {
     items.add(_PageItem.title(title, _measureHeightAt(title, titleStyle, width, scaler)));
   }
+  final Stopwatch sliceWatch = Stopwatch()..start();
   final double gap = req.gap;
   for (final String paragraph in body.split('\n')) {
     if (paragraph.isEmpty) {
@@ -403,6 +431,16 @@ List<_PagedPage> _paginateChapter(_PaginateRequest req) {
     }
     items.addAll(_paragraphItemsAt(paragraph, bodyStyle, width, scaler));
     items.add(_PageItem.gap(gap));
+    if (sliceWatch.elapsedMilliseconds >= _kPaginateSliceBudgetMs) {
+      await SchedulerBinding.instance.endOfFrame;
+      if (cancelled()) {
+        return null;
+      }
+      sliceWatch.reset();
+    }
+  }
+  if (cancelled()) {
+    return null;
   }
   // 贪心装页：页首 gap 丢弃；页尾 gap 在换页时回退。
   final List<_PagedPage> pages = <_PagedPage>[];
@@ -526,10 +564,12 @@ class _ReaderPageState extends State<ReaderPage>
   int _turnSerial = 0;
   late final AnimationController _turnAnimController = AnimationController(
       vsync: this, duration: const Duration(milliseconds: 360));
-  /// compute 重排的失效/去重标记（#527 前端质量批）。
+  /// 分片重排的失效/去重标记（#527 前端质量批；#608 改为 root isolate 分片）。
   bool _pagesValid = false;
   String? _pagesKey;
   String? _pendingKey;
+  /// 重排任务代数：每次新调度自增，用于取消旧任务（键 A→B→A 时旧 A 不会复活）。
+  int _paginateSerial = 0;
   String? _paginateError;
   BusException? _error;
   bool _skippedVolume = false;
@@ -759,7 +799,7 @@ class _ReaderPageState extends State<ReaderPage>
     }
   }
 
-  /// chapterTotalPages 契约 ≥1：compute 回填前按 1 上报（回填后自动重报真实页数）。
+  /// chapterTotalPages 契约 ≥1：重排回填前按 1 上报（回填后自动重报真实页数）。
   int get _totalPages => _pages.isEmpty ? 1 : _pages.length;
 
   int _percentageOf() {
@@ -864,9 +904,9 @@ class _ReaderPageState extends State<ReaderPage>
     );
   }
 
-  /// 视口/字号缩放/样式/内容未变时复用已排页；否则调度 compute isolate 重排（异步）。
+  /// 视口/字号缩放/样式/内容未变时复用已排页；否则调度 root isolate 分片重排（异步）。
   /// 重排期间返回旧排页或空列表（build 端 _pages.isEmpty 时渲染占位），防大书在
-  /// root isolate build/layout 期同步重排卡帧（#527 前端质量批）。
+  /// root isolate build/layout 期同步重排卡帧（#527 前端质量批；#608 改分片让帧）。
   List<_PagedPage> _ensurePages(
       double width, double height, TextStyle bodyStyle, TextStyle titleStyle,
       TextScaler scaler) {
@@ -878,8 +918,9 @@ class _ReaderPageState extends State<ReaderPage>
     return _pages;
   }
 
-  /// 跨 isolate 只传标量缩放因子：SystemTextScaler 持有 PlatformDispatcher，
-  /// 原生单例不可作为 isolate 消息发送；isolate 内按同一因子重建 TextScaler.linear。
+  /// 只传标量缩放因子：SystemTextScaler 持有 PlatformDispatcher 原生单例，原方案
+  /// 跨 isolate 发送会抛 Illegal argument in isolate message；分片引擎按同一因子重建
+  /// TextScaler.linear（#608 后不再跨 isolate，但布局口径保持不变）。
   double _textScaleFactorOf(TextScaler scaler) {
     final double factor = scaler.scale(10.0) / 10.0;
     return factor.isFinite ? factor : 1.0;
@@ -895,16 +936,16 @@ class _ReaderPageState extends State<ReaderPage>
       '${_style.textItalic}:${_style.showChapterTitle}:'
       '${_style.headerFontSize}:${_style.footerFontSize}';
 
-  /// compute() isolate 重排调度（同 key 去重；完成回填 _pages 并标记 _pagesValid）。
+  /// root isolate 分片重排调度（#608；同 key 去重；完成回填 _pages 并标记 _pagesValid）。
   Future<void> _scheduleRepaginate(String key, double width, double height,
       TextStyle bodyStyle, TextStyle titleStyle, TextScaler scaler) async {
     if (_pendingKey == key) {
       return;
     }
     _pendingKey = key;
+    final int serial = ++_paginateSerial;
     try {
-      final List<_PagedPage> pages = await compute(
-        _paginateChapter,
+      final List<_PagedPage>? pages = await _paginateChapter(
         _PaginateRequest(
           title: (_content?['title'] as String?) ?? '',
           body: (_content?['content'] as String?) ?? '',
@@ -916,8 +957,14 @@ class _ReaderPageState extends State<ReaderPage>
           gap: _style.paragraphGap(),
           showChapterTitle: _style.showChapterTitle,
         ),
+        isCancelled: () =>
+            !mounted || _pendingKey != key || _paginateSerial != serial,
       );
-      if (!mounted || _pendingKey != key) {
+      if (!mounted || _pendingKey != key || _paginateSerial != serial) {
+        return;
+      }
+      if (pages == null) {
+        // 片间取消：由新调度/章节重置接管 _pendingKey，这里不改状态。
         return;
       }
       _resetTurnTransition();
@@ -936,7 +983,7 @@ class _ReaderPageState extends State<ReaderPage>
         unawaited(_uploadProgress());
       }
     } catch (error) {
-      if (!mounted || _pendingKey != key) {
+      if (!mounted || _pendingKey != key || _paginateSerial != serial) {
         return;
       }
       setState(() {
@@ -1150,7 +1197,7 @@ class _ReaderPageState extends State<ReaderPage>
             final List<_PagedPage> pages =
                 _ensurePages(width, height, bodyStyle, titleStyle, scaler);
             if (pages.isEmpty) {
-              // compute 重排进行中：占位防空列表下标越界（排版完成后回填）。
+              // 分片重排进行中：占位防空列表下标越界（排版完成后回填）。
               return GestureDetector(
                 key: const Key('readerPageView'),
                 behavior: HitTestBehavior.opaque,
