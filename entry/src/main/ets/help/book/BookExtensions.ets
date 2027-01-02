@@ -43,6 +43,17 @@ export function isLocal(book: Book): boolean {
   return isType(book, BookType.local);
 }
 
+/**
+ * 上游 fun Book.getRemoteUrl(): String?（BookExtensions.kt:295-300）：
+ *   if (origin.startsWith(BookType.webDavTag)) origin.substring(BookType.webDavTag.length) else null
+ */
+export function getRemoteUrl(book: Book): string | null {
+  if (book.origin.startsWith(BookType.webDavTag)) {
+    return book.origin.substring(BookType.webDavTag.length);
+  }
+  return null;
+}
+
 export function isLocalTxt(book: Book): boolean {
   return isLocal(book) && endsWithIgnoreCase(book.originName, ".txt");
 }

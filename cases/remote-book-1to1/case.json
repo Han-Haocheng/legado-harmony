@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "id": "remote-book-1to1",
+  "title": "远程书 1:1 依赖补齐（#795）：RemoteBookRepository 远程链 / AppWebDav.defaultBookWebDav+upConfig / AnalyzeUrl.serverID / Server.getWebDavConfig / BookExtensions.getRemoteUrl（产品真身 js-ts 重放）",
+  "lang": "js-ts",
+  "mode": "stages",
+  "layer": "logic",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/repository/RemoteBookRepository.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/entities/Server.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/book/BookExtensions.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/model/analyzeRule/AnalyzeUrl.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/AppWebDav.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/lib/webdav/Authorization.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/model/remote/RemoteBookWebDav.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "上游 pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd（HapeLee/legado-with-MD3）。被测产品 .ets 由 prepare.mjs 按 15 个产品 sha 钉复制成 .ts 进 .tmp/tree，平台边界 import 指向 src/stubs.ts / src/kit-arkts.ts；期望值在 src/scenarios.ts 行内按上游源码硬断言，golden.json 为冻结语料。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "产品 sha 钉（15 文件）+ 产品 .ets→.ts 重放树 + 平台边界替身",
+      "argv": [
+        "node",
+        "cases/remote-book-1to1/src/prepare.mjs"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "重放 7 场景（68 项）：Server.getWebDavConfig / getRemoteUrl / AnalyzeUrl.serverID / AppWebDav.upConfig+defaultBookWebDav / RemoteBookRepository 远程链 9 方法",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/remote-book-1to1/src/scenarios.ts"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（68/68 项、7/7 场景）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/remote-book-1to1/golden.json",
+        "--actual",
+        "out/case/remote-book-1to1/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "fidelityPct": 100,
+          "missingScenarios": 0,
+          "sameItems": 68,
+          "totalItems": 68,
+          "sameScenarios": 7
+        }
+      }
+    }
+  ],
+  "expected": {
+    "scenarios": 7,
+    "items": 68,
+    "note": "判据：verdict=PASS、fidelityPct=100、missingScenarios=0、totalItems=68；7 场景 / 68 项。"
+  }
+}
