@@ -12,7 +12,7 @@
  * | 方法 | 入参 | 出参 | canonical / 上游依据（文件:行） |
  * |---|---|---|---|
  * | `backup.export` | 无（冻结为全量备份，不开 bookmarks/rules/config 三开关） | `object(cancelled,uri,fileName,bytes,writtenFiles,skippedEmptyFiles,unsupportedFiles)` | `BackupService.build(bookmarks.flowAll, replaceRules.getAll, settings.loadReadConfig)` → `BackupService.exportZipBackup`（`service/BackupService.ets:159-172`；同 `ui/main/routes/BackupRouteScreen.ets:47-53` 导出源数据）；`BackupExporter.collect` 自行读全量（`help/storage/Backup.ets:250-266`）；`bytes` 由落盘 URI 的 `fileIo.stat` 如实取（`BackupExportResult` 不含字节数）。上游 `help/storage/Backup.kt:152-367`（backup 全量读，pin 2e2c63c） |
- * | `backup.import` | 无（ArkTS 侧统一 picker 选 .json/.zip，按扩展名分派） | `object(cancelled,format,files,skipped,unsupportedFiles,counts,version,exportedAt)` | 统一 picker `BackupService.pickBackupFile`（`['备份文件 (.json, .zip)|.json,.zip']`）→ `.json`：`BackupService.importFromFile(context, uri)` + `BackupService.parse(text)`（旧版单文件备份，`service/BackupService.ets:173-195/:132-142`）；`.zip`：`BackupService.readAndroidZip(context, uri)`（`service/BackupService.ets:206-250`，RestorePlan+RestoreDataParser 既有解析）；`counts.readConfig` 为 0/1、版式对象不外传。不复制第二套解析。上游 `help/storage/Restore.kt:127-416` / `Restore.restore`（pin 2e2c63c）；doc 依据 `BackupRouteScreen.ets:71/:130/:135` |
+ * | `backup.import` | 无（ArkTS 侧统一 picker 选 .json/.zip，按扩展名分派） | `object(cancelled,format,files,skipped,unsupportedFiles,counts,version,exportedAt,restorePayload)` | 统一 picker `BackupService.pickBackupFile`（`['备份文件 (.json, .zip)|.json,.zip']`）→ `.json`：`BackupService.importFromFile(context, uri)` + `BackupService.parse(text)`（旧版单文件备份，`service/BackupService.ets:173-195/:132-142`）；`.zip`：`BackupService.readAndroidZip(context, uri)`（`service/BackupService.ets:206-250`，RestorePlan+RestoreDataParser 既有解析）；`counts.readConfig` 为 0/1、版式对象不外传。不复制第二套解析。上游 `help/storage/Restore.kt:127-416` / `Restore.restore`（pin 2e2c63c）；doc 依据 `BackupRouteScreen.ets:71/:130/:135`；#804 补 `restorePayload`（RestorePayload 形状，取消时 null，可直接作为 `backup.restore` 的 payload） |
  *
  * ===== 批 4c 恢复执行面 1 点（issue #571）=====
  * | 方法 | 入参 | 出参 | canonical / 上游依据（文件:行） |
@@ -33,6 +33,7 @@
  *   - `backup.export` 冻结为全量备份：不暴露 doc 原计划的 `bookmarks/rules/config` 三开关（`BackupRouteScreen` 本身也只做全量导出；BackupExporter 恒按全量写包，空类别记 `skippedEmptyFiles`、未支持类别记 `unsupportedFiles`）。
  *   - 两方法保存/选择框取消统一返回 `cancelled:true` + 空路径/零计数（不伪造成功）；写盘失败/坏文件/不支持的扩展名走 err 信封（fail-closed）。
  *   - `backup.import` 统一 projection 字段：`format`（`zip`|`json`；取消时为空串）、`files`/`skipped`（zip 为 RestorePlan 实解析/缺失清单，json 为 `[]`）、`unsupportedFiles`（`[{fileName,reason}]`，json 为 `[]`）、`counts`（`books/bookmarks/markings/groups/bookSources/rssSources/replaceRules/txtTocRules/readConfig` 九项整数计数）、`version`/`exportedAt`（json 的 `BackupData` 字段；zip 为 0）。
+ *   - #804 补（向后兼容加法）：`backup.import` 增补 `restorePayload`（RestorePayload 形状：books/bookmarks/markings/groups/bookSources/rssSources/replaceRules/txtTocRules/readConfig + presentFiles:string[]；取消时 null），Flutter 可把它原样作为 `backup.restore` 的 payload；zip 的 presentFiles 取实际解析成功的包内条目（`data.files`，与 `BackupRouteScreen.doImportAndroid` 的 `new Set<string>(data.files)` 同口径），json 的 presentFiles 为 `[bookmark.json,replaceRule.json,readConfig.json]`（旧 doImport 写这三类）。既有投影字段/语义不变；`backup.restore` 的缺键/坏类型/presentFiles 校验保持 fail-closed。
  */
 
 import { common } from '@kit.AbilityKit';
@@ -96,6 +97,81 @@ function unsupportedCategoriesOf(items: UnsupportedCategory[]): Array<Object> {
     rows.push(unsupportedCategoryRow(items[i]));
   }
   return rows;
+}
+
+/**
+ * JSON 纯数据（JSON.parse 产物 / 实体经 JSON.stringify 后）→ StandardMessageCodec 可编码的 BusMap / 数组。
+ * 出参必须是 Map（不能是 class 实例或普通对象）：桥通道只传 Map / Array / 标量。
+ */
+function plainJsonToBusValue(value: Object | null | undefined): Object | null {
+  if (value === undefined || value === null) {
+    return null;
+  }
+  if (value instanceof Array) {
+    const items: Object[] = value as Object[];
+    const out: Array<Object | null> = [];
+    for (let i = 0; i < items.length; i++) {
+      out.push(plainJsonToBusValue(items[i]));
+    }
+    return out;
+  }
+  if (typeof value === 'object') {
+    const record: Record<string, Object> = value as Record<string, Object>;
+    const map: BusMap = new Map<string, Object | null>();
+    const keys: string[] = Object.keys(record);
+    for (let i = 0; i < keys.length; i++) {
+      const key: string = keys[i];
+      map.set(key, plainJsonToBusValue(record[key]));
+    }
+    return map;
+  }
+  return value;
+}
+
+/** 实体 / 实体数组 → BusMap / 数组（JSON 往返保留实体全部字段，不手写第二份字段表） */
+function entityBusValue(value: Object | null): Object | null {
+  if (value === null) {
+    return null;
+  }
+  return plainJsonToBusValue(JSON.parse(JSON.stringify(value)) as Object | null);
+}
+
+/**
+ * backup.import（zip）回传的 RestorePayload：
+ * 形状 = backup.restore 入参；presentFiles 用实际解析成功的包内条目（与 BackupRouteScreen.doImportAndroid 同口径）。
+ */
+function backupImportZipRestorePayload(data: AndroidBackupData): BusMap {
+  const payload: BusMap = new Map<string, Object | null>();
+  payload.set('books', entityBusValue(data.books));
+  payload.set('bookmarks', entityBusValue(data.bookmarks));
+  payload.set('markings', entityBusValue(data.markings));
+  payload.set('groups', entityBusValue(data.groups));
+  payload.set('bookSources', entityBusValue(data.bookSources));
+  payload.set('rssSources', entityBusValue(data.rssSources));
+  payload.set('replaceRules', entityBusValue(data.replaceRules));
+  payload.set('txtTocRules', entityBusValue(data.txtTocRules));
+  payload.set('readConfig', entityBusValue(data.readConfig));
+  payload.set('presentFiles', data.files.slice());
+  return payload;
+}
+
+/**
+ * backup.import（json 旧版单文件）回传的 RestorePayload：
+ * 旧包只有书签 / 净化规则 / 排版三类（旧 doImport 写这三类），其余类别空数组、靠 presentFiles 不触发落库。
+ */
+function backupImportJsonRestorePayload(data: BackupData): BusMap {
+  const payload: BusMap = new Map<string, Object | null>();
+  payload.set('books', []);
+  payload.set('bookmarks', entityBusValue(data.bookmarks));
+  payload.set('markings', []);
+  payload.set('groups', []);
+  payload.set('bookSources', []);
+  payload.set('rssSources', []);
+  payload.set('replaceRules', entityBusValue(data.replaceRules));
+  payload.set('txtTocRules', []);
+  payload.set('readConfig', entityBusValue(data.readConfig));
+  payload.set('presentFiles', ['bookmark.json', 'replaceRule.json', 'readConfig.json']);
+  return payload;
 }
 
 function cancelledBackupExportPayload(): BusMap {
@@ -180,6 +256,7 @@ function cancelledBackupImportPayload(): BusMap {
   payload.set('counts', backupImportCounts(0, 0, 0, 0, 0, 0, 0, 0, false));
   payload.set('version', 0);
   payload.set('exportedAt', 0);
+  payload.set('restorePayload', null);
   return payload;
 }
 
@@ -196,6 +273,7 @@ function backupImportZipPayload(data: AndroidBackupData): BusMap {
     data.txtTocRules.length, data.readConfig !== null));
   payload.set('version', 0);
   payload.set('exportedAt', 0);
+  payload.set('restorePayload', backupImportZipRestorePayload(data));
   return payload;
 }
 
@@ -211,6 +289,7 @@ function backupImportJsonPayload(data: BackupData): BusMap {
     data.replaceRules.length, 0, data.readConfig !== null));
   payload.set('version', data.version);
   payload.set('exportedAt', data.exportedAt);
+  payload.set('restorePayload', backupImportJsonRestorePayload(data));
   return payload;
 }
 
