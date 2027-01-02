@@ -30,7 +30,7 @@ function fail(message) {
 }
 
 const PINS = [
-  ['entry/src/main/ets/help/coroutine/Coroutine.ets', '20946574d2f3a53420876d7734d309ca4ddcba17eef26cdd2734ebdf9bd7a55a'],
+  ['entry/src/main/ets/help/coroutine/Coroutine.ets', '773d90aaf0fcc0d6811c6e26e2de0fe472cebdfa83e34338241668fa69487a32'],
   ['entry/src/main/ets/help/coroutine/ActivelyCancelException.ets', 'd828ef3ad36a26fbdf79a79e1a7bbe292c9f940776b227fe1bd1505304b48324'],
   ['entry/src/main/ets/help/coroutine/CompositeCoroutine.ets', '5442616cb7fe43f9f21f00a5cfa0ffbf0a1bf79ddc6a20b2dc035a76a1b8f169'],
   ['entry/src/main/ets/help/coroutine/CoroutineContainer.ets', '630bb9b06fa50be6e1405f63cd82017dcaa08dc70f93cba0a173586c27ecf110'],

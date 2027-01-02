@@ -26,6 +26,10 @@ type SyncHttpTtsCatalogUseCaseRef = SyncHttpTtsCatalogUseCase;
  * 1:1 口径：13 个成员（12 方法 + 内嵌 BackupSnapshot）逐项对齐；写面全部包事务
  * （上游 database.withTransaction → AppDatabase.withTransaction，可嵌套）。
  *
+ * 平台差异（issue #732）：本端 RdbStore.querySql 走 WAL 读连接池，beginTransaction 里未提交的
+ * 写入对读连接不可见；importWithCatalogs / restore 因此拆为「源先提交 → 目录同步」两段，
+ * 与上游单事务整体回滚有差别（详见两方法注释）。
+ *
  * C 类偏差（getAllSync / getNameSync 的快照语义，必须登记可证/失效范围）：
  *  - 上游 dao 是 Room 同步查询，getAllSync/getNameSync 直接读库不挂协程；本端 DAO 全部异步，
  *    本类维护「最近一次快照」：每个写操作（insert、delete 系列、restore、importWithCatalogs）与 getAll
@@ -100,14 +104,26 @@ export class HttpTtsRepositoryImpl implements HttpTtsRepository {
     await this.voicesDao.deleteOrphanedHttpVoices();
   }
 
-  /** 上游 suspend fun importWithCatalogs(entries)：源与目录同一事务提交，取消或写入失败时整体回滚 */
+  /**
+   * 上游 suspend fun importWithCatalogs(entries)：源与目录同一事务提交，取消或写入失败时整体回滚。
+   *
+   * 平台差异（issue #732）：本端 querySql 走 WAL 读连接池（readers_），事务内看不到写连接上未提交的
+   * httpTTS 行；若与上游同事务，ReadAloudVoiceRepositoryImpl.upsertVoice 的孤儿守卫
+   * （httpTtsDao.get(engineId)）会把刚写入的源读成 null，静默丢弃全部音色。故分两段：
+   *   ① 全部源写入并提交（一个事务）；② 逐条 syncCatalog（SyncReadAloudVoicesUseCase 各自开事务写目录）。
+   * 可证范围：两段都成功时落库结果与上游一致（源 N 行 + 目录音色按 draft 数）；失效范围：②失败时①已提交，
+   * 不回滚（上游单事务会整体回滚）。
+   * 调用前提：顶层调用（不在外层 withTransaction 内）——否则源仍在未提交事务里，②会复现同一守卫丢弃。
+   */
   async importWithCatalogs(entries: HttpTtsSourceCatalogEntry[]): Promise<void> {
     await AppDatabase.withTransaction(async (): Promise<void> => {
       for (const entry of entries) {
         await this.dao.insert([entry.source]);
-        await this.syncCatalog.invoke(entry.source.id.toString(), entry.draft, entry.source.lastUpdateTime);
       }
     });
+    for (const entry of entries) {
+      await this.syncCatalog.invoke(entry.source.id.toString(), entry.draft, entry.source.lastUpdateTime);
+    }
     await this.refreshSnapshot();
   }
 
@@ -132,10 +148,16 @@ export class HttpTtsRepositoryImpl implements HttpTtsRepository {
     });
   }
 
-  /** 上游 suspend fun restore(entries, voices) */
+  /**
+   * 上游 suspend fun restore(entries, voices)
+   *
+   * 平台差异（同上，issue #732）：importWithCatalogs 的目录同步需要 httpTTS 行已提交，不能再把它套进
+   * 外层事务；先完成源+目录写入，再用一个事务覆盖音色快照并清理孤儿。
+   * 调用前提：顶层调用（不在外层 withTransaction 内）。
+   */
   async restore(entries: HttpTtsSourceCatalogEntry[], voices: ReadAloudVoiceEntity[] | null): Promise<void> {
+    await this.importWithCatalogs(entries);
     await AppDatabase.withTransaction(async (): Promise<void> => {
-      await this.importWithCatalogs(entries);
       const restoredIds: Set<string> = new Set<string>();
       for (const entry of entries) restoredIds.add(entry.source.id.toString());
       if (voices !== null) {

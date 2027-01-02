@@ -30,7 +30,7 @@ function fail(message) {
 }
 
 const PINS = [
-  ['entry/src/main/ets/help/ConcurrentRateLimiter.ets', 'afe45d6289bf3349de7bcc571f9c34f5a3b6f6a515cee7ba1085f4e03e1ba9f3'],
+  ['entry/src/main/ets/help/ConcurrentRateLimiter.ets', 'a12e719b392e62980eebabbabdae5895e027d4ce37e9745ed4e396e63e9915f8'],
   ['entry/src/main/ets/exception/ConcurrentException.ets', '5d39ed16840b412d65768c42ebc095447babe9c6d1d2c3cc8f6af3c2b5a990f6'],
   ['entry/src/main/ets/exception/NoStackTraceException.ets', '8e7ef9ea1b6b970d140c47842efc348fe3d2117e3af057c2965343ed8684a15b'],
 ];
