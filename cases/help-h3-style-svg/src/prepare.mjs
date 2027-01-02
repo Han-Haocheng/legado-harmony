@@ -29,7 +29,7 @@ function fail(message) {
 }
 
 const PINS = [
-  ['entry/src/main/ets/help/config/ReadStyleResolver.ets', '7f76ececaf21734b19fe0fc0aea2aaf9a471a2a66fd95e326d361c965ac5e7be'],
+  ['entry/src/main/ets/help/config/ReadStyleResolver.ets', '5503934627fb164b540af54cad999061206335ccfe42f03e96000154b14ee0f4'],
   ['entry/src/main/ets/help/config/ReadBookConfig.ets', '62af481d2eb291a19415c6009d3d82d67e344d97a4b54bdeb8ca95a2dc5a32aa'],
   ['entry/src/main/ets/model/ReadSessionState.ets', '1049b6c60c09ba4eb4f8a9f4bcca7ccd0d16a847b24ace498890f6d623df9eb9'],
   ['entry/src/main/ets/help/config/PackageSvgResourceResolver.ets', 'aa317ba74eae867b109f567715c47cdd1473042cb1d78c21b3c244f857de1cf9'],
