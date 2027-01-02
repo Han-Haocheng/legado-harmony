@@ -72,7 +72,7 @@ if (args.includes('--closure-only')) {
 }
 
 const PINS = [
-  ['entry/src/main/ets/model/CacheBook.ets', '7162b6e35f40433a3ac1a24d5fc9041a61616ed4cb34bf4df45910e8eb71a3a6'],
+  ['entry/src/main/ets/model/CacheBook.ets', '1c8a09a32f03e35bacf63cd08fb6c6c061d2b0a5aa2a6e808e57e97404676ceb'],
   ['entry/src/main/ets/service/CacheBookService.ets', 'ad3404b1aebd8d840a39d71c2f2d0e1042611de546f754eae3f5d4361b342393'],
   ['entry/src/main/ets/model/cache/CacheDownloadModels.ets', '6eeac905d124b3a213b4a13856a1e68dccfbd947544431fb401c33d699aa7a83'],
   ['entry/src/main/ets/model/cache/CacheDownloadStateStore.ets', 'ee8aa59a976dfb46231d94aaabb385581d265106e99a3309ef13f6d872ef1a16'],
