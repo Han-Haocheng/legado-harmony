@@ -6,6 +6,7 @@
 // 用法：node cases/flutter-contract-785b/verify.mjs [--json]  exit 0=全部通过；1=有断言失败。
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -129,13 +130,27 @@ ck('s5-cache-overview', '契约文档 cache.overview / cache.chapters 行已同�
   /\| `cache\.overview` \|[^\n]*author,chapterCount,cachedCount,cachedFileCount,cacheBytes/.test(doc)
   && /\| `cache\.chapters` \|[^\n]*url,title,isVolume,index,cached,bytes/.test(doc), 'doc rows');
 
-// ---- s6 注册表方法数不变 + 生成物/文档同步 ----
+// ---- s6 注册表动态一致（不写死数字）+ 生成物/文档同步 ----
 const methodDir = path.join(ROOT, 'entry/src/main/ets/bridge/methods');
-let specCount = 0;
+const specNames = [];
 for (const file of fs.readdirSync(methodDir).filter((f) => f.endsWith('.ets'))) {
-  specCount += (read('entry/src/main/ets/bridge/methods/' + file).match(/\{\s*name:\s*'/g) ?? []).length;
+  for (const m of read('entry/src/main/ets/bridge/methods/' + file).matchAll(/\{\s*name:\s*'([^']+)'/g)) specNames.push(m[1]);
 }
-ck('s6-registry-doc-sync', '注册表方法数仍为 139（只扩投影字段，不新增方法）', specCount === 139, 'count=' + specCount);
+// registry 数不写死：从生成器 --check 的输出动态取当前值（同时校验 Dart 产物与 ArkTS 注册表一致）。
+// 下限 142 是 registry 增长基线（#790 139→142；#793 起继续增长，断言随实取走，不绑定具体数字）。
+const REGISTRY_MIN = 142;
+const gen = spawnSync(process.execPath, [path.join(ROOT, 'scripts/gen-flutter-bus.mjs'), '--check'], { cwd: ROOT, encoding: 'utf8' });
+const genOut = String(gen.stdout ?? '') + String(gen.stderr ?? '');
+const regMatch = /registry=(\d+)\s+methods/.exec(genOut);
+const registryCount = regMatch ? Number(regMatch[1]) : -1;
+const keyMethods = ['app.info', 'cache.chapters', 'cache.overview', 'shelf.listBooks', 'shelf.getBook', 'shelf.updateBook'];
+const missingKey = keyMethods.filter((n) => !specNames.includes(n));
+ck('s6-registry-doc-sync',
+  '注册表方法数与 gen-flutter-bus --check 实取一致（>=142）且关键方法在册',
+  gen.status === 0 && registryCount >= REGISTRY_MIN && specNames.length === registryCount
+  && new Set(specNames).size === registryCount && missingKey.length === 0,
+  'genRc=' + gen.status + ' registry=' + registryCount + ' specs=' + specNames.length
+  + ' missingKey=' + (missingKey.join(',') || 'none'));
 const regDart = read(REG_DART);
 ck('s6-registry-doc-sync', 'bus_registry.g.dart 三方法新 returns 已同步',
   regDart.includes("BusMethodSpec('app.info', '', 'object(versionName,versionCode,bundleName)')")

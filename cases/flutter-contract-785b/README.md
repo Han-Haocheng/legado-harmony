@@ -28,7 +28,7 @@ node scripts/gen-flutter-bus.mjs --check
 node scripts/gate-harmony-slice.mjs --case flutter-contract-785b --no-cache --json
 ```
 
-判据：prepare exit 0；verify exit 0、`total=27 / passed=27 / failed=0 / scenarios=6`；`gen-flutter-bus --check` rc=0（registry=139）；门禁 `pass=true`、`fail=0`、`skip=0`。
+判据：prepare exit 0；verify exit 0、`total=27 / passed=27 / failed=0 / scenarios=6`；`gen-flutter-bus --check` rc=0（registry 数由 verify 从 `--check` 输出动态实取，不写死；断言与 methods/*.ets 实测一致且 ≥142）；门禁 `pass=true`、`fail=0`、`skip=0`。
 
 ## 固定产物（sha256）
 
@@ -36,7 +36,7 @@ node scripts/gate-harmony-slice.mjs --case flutter-contract-785b --no-cache --js
 |---|---|
 | `cases/flutter-contract-785b/case.json` | `aff8f78fad0aedc42a6ba4b09730ffcb29745eed7d8af4cf7821e76ee05e887f` |
 | `cases/flutter-contract-785b/prepare.mjs` | `9780cc33b3f530e985d996b464dd05bda3802baf5890a4c242979dc4e3c9962e` |
-| `cases/flutter-contract-785b/verify.mjs` | `d7509bd31086c9f443adeed58696cf3db8a6e5d5fbfc297a586f62217294c26b` |
+| `cases/flutter-contract-785b/verify.mjs` | `8a22a72f3f8d4cca99727613dd3920826f0cfe3e63e2fd9ed1e6ef4bcd2fbee1` |
 | `entry/src/main/ets/bridge/methods/ShelfMethods.ets` | `246d2b2862a11396590dd914c0559dbb4c519d9859f38b6b0180576a5f536ddf` |
 | `entry/src/main/ets/bridge/methods/AppMethods.ets` | `5df031fcaad4f2ccf2a55d2f81ea16b5eb18575bc64d766bed35e7cd260517ee` |
 | `entry/src/main/ets/bridge/methods/CacheMethods.ets` | `fe504873f092fe41a7d699f52f89977a53fd8fffe476eef05dfc0ac22f8abcd9` |
@@ -57,7 +57,7 @@ node scripts/gate-harmony-slice.mjs --case flutter-contract-785b --no-cache --js
 | s3 app.info | `payload` 写 `bundleName` 取自 `bundleInfo.name`、无硬编码字面量、注册表 returns 含 `bundleName`、文档行同步 |
 | s4 cache.chapters | 行输出 6 字段、卷恒已缓存/非卷走 `isChapterContentCached`、`bytes` 取 `chapterCacheBytes`、书不存在返回空列表、注册表 returns、维护仓储接口/实现 |
 | s5 cache.overview | 行输出 7 字段、实参取 `book.author`/`cachedCount`/`nbCount`、排序口径保持、注册表 returns、文档行同步 |
-| s6 注册表/文档同步 | 注册表方法数 139（未新增方法）、`bus_registry.g.dart`/`bus_typed.g.dart` 三方法已同步、文档登记投影扩展且旧口径已删 |
+| s6 注册表/文档同步 | 注册表方法数与 `gen-flutter-bus --check` 动态实取一致（≥142、无重复）且关键方法在册（不写死数字）、`bus_registry.g.dart`/`bus_typed.g.dart` 三方法已同步、文档登记投影扩展且旧口径已删 |
 
 ## 未覆盖（登记，不阻塞）
 
