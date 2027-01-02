@@ -22,6 +22,7 @@ import { TxtTocRuleDao } from '../data/dao/TxtTocRuleDao';
 import { BookSourceRepository } from '../data/repository/BookSourceRepository';
 import { BookParser } from '../service/BookParser';
 import { PdfBookParser } from '../service/PdfBookParser';
+import { MobiBookParser } from '../service/MobiBookParser';
 import { AppDatabase } from '../data/AppDatabase';
 import { BookRepositoryImpl } from '../data/BookRepositoryImpl';
 import { BookChapterDaoImpl } from '../data/BookChapterDaoImpl';
@@ -321,6 +322,7 @@ export class AppModule {
   private static epubParser: BookParser | null = null;
   private static umdParser: BookParser | null = null;
   private static pdfParser: BookParser | null = null;
+  private static mobiParser: BookParser | null = null;
 
   // ── 收口接线 第 1 批（2026-11-30）：20 个 data/*DaoImpl ──────────────────────
   // 这些实现此前没有任何静态 import，reach 根本不编译它们（入边 0）；在此 new 出来
@@ -798,6 +800,7 @@ export class AppModule {
       AppModule.epubParser = new EpubBookParser();
       AppModule.umdParser = new UmdBookParser();
       AppModule.pdfParser = new PdfBookParser();
+      AppModule.mobiParser = new MobiBookParser();
       AppModule.importSvc = new ImportService(AppModule.bookRepo, AppModule.chapterRepo, context);
       try {
         // 预热内存快照：首帧就可能进阅读页，不能等到第一次保存设置
@@ -1274,6 +1277,13 @@ export class AppModule {
         throw new Error('AppModule not initialized');
       }
       return AppModule.umdParser;
+    }
+    // MOBI 与 EPUB/PDF/UMD 同级：本地书按 originName 后缀分流（上游 LocalBook.getChapterList 的 isMobi → MobiFile）
+    if (Book.isMobi(book)) {
+      if (AppModule.mobiParser === null) {
+        throw new Error('AppModule not initialized');
+      }
+      return AppModule.mobiParser;
     }
     if (AppModule.txtParser === null) {
       throw new Error('AppModule not initialized');

@@ -1,5 +1,5 @@
 {
-  "out": "out/mobi-import-fail-loud",
+  "out": "out/mobi-import-wire",
   "nodeArgs": [
     "--experimental-strip-types",
     "--no-warnings"
@@ -67,6 +67,10 @@
           "from './ParsersStub.ts'"
         ],
         [
+          "from './MobiBookParser'",
+          "from './ParsersStub.ts'"
+        ],
+        [
           "from '../model/localBook/LocalBook'",
           "from './SupportStub.ts'"
         ],
@@ -77,14 +81,6 @@
         [
           "from '../help/book/BookExtensions'",
           "from './BookExtensions.ts'"
-        ],
-        [
-          "from './localBook/import/Models'",
-          "from './Models.ts'"
-        ],
-        [
-          "from '../exception/NoStackTraceException'",
-          "from './NoStackTraceException.ts'"
         ]
       ]
     },
@@ -149,6 +145,10 @@
           "from './ParsersStub.ts'"
         ],
         [
+          "from './MobiBookParser'",
+          "from './ParsersStub.ts'"
+        ],
+        [
           "from '../model/localBook/LocalBook'",
           "from './SupportStub.ts'"
         ],
@@ -161,16 +161,8 @@
           "from './BookExtensions.ts'"
         ],
         [
-          "from './localBook/import/Models'",
-          "from './Models.ts'"
-        ],
-        [
-          "from '../exception/NoStackTraceException'",
-          "from './NoStackTraceException.ts'"
-        ],
-        [
-          "rejected.length > 0",
-          "false && rejected.length > 0"
+          "Book.isMobi(book) ? this.mobiParser : this.txtParser",
+          "false ? this.mobiParser : this.txtParser"
         ]
       ]
     },
@@ -233,39 +225,35 @@
       "out": "Models.ts"
     },
     {
-      "src": "entry/src/main/ets/exception/NoStackTraceException.ets",
-      "out": "NoStackTraceException.ts"
-    },
-    {
       "src": "entry/src/main/ets/service/localBook/import/Utils.ets",
       "out": "Utils.ts"
     }
   ],
   "extraCopies": [
     {
-      "src": "cases/mobi-import-fail-loud/replay-import.ts",
+      "src": "cases/mobi-import-wire/replay-import.ts",
       "out": "replay-import.ts"
     },
     {
-      "src": "cases/mobi-import-fail-loud/stubs/ImportPlatformSpy.ts",
+      "src": "cases/mobi-import-wire/stubs/ImportPlatformSpy.ts",
       "out": "ImportPlatformSpy.ts"
     },
     {
-      "src": "cases/mobi-import-fail-loud/stubs/KitStubs.ts",
+      "src": "cases/mobi-import-wire/stubs/KitStubs.ts",
       "out": "KitStubs.ts"
     },
     {
-      "src": "cases/mobi-import-fail-loud/stubs/EntitiesStub.ts",
+      "src": "cases/mobi-import-wire/stubs/EntitiesStub.ts",
       "out": "EntitiesStub.ts"
     },
     {
-      "src": "cases/mobi-import-fail-loud/stubs/ParsersStub.ts",
+      "src": "cases/mobi-import-wire/stubs/ParsersStub.ts",
       "out": "ParsersStub.ts"
     },
     {
-      "src": "cases/mobi-import-fail-loud/stubs/SupportStub.ts",
+      "src": "cases/mobi-import-wire/stubs/SupportStub.ts",
       "out": "SupportStub.ts"
     }
   ],
-  "note": "重放改写：① @kit.* / 实体 / DAO / 解析器 / LocalBook / AppDatabase / Logger → cases/mobi-import-fail-loud/stubs/ 下的同名最小替身（各自文件头写可证/失效范围）；② ImportPlatform → spy 替身（只记录写入链三入口）；③ isMobiFileName / FileDoc / NoStackTraceException / Utils（endsWithIgnoreCase）保持产品真码；④ ImportServiceTampered.ts 是同一产品的拆闸副本（rejected.length > 0 置 false），只作阳性对照，不入产品树。runner 的 replaces 是 String.replace（只替第一处），全部模式各只出现一次。"
+  "note": "重放改写：① ImportService 的 @kit.* / 实体 / DAO / 解析器 / LocalBook / AppDatabase / Logger / ImportPlatform → stubs/ 同名最小替身（各自文件头写可证/失效范围）；② ImportServiceTampered.ts 是同一产品的阳性对照副本，只把 MOBI 分支条件改成 false（强制回落 TXT），不入产品树；③ BookExtensions / Models / Utils 保持产品真码（BookExtensions 仍验证后缀表单源 .mobi/.azw3/.azw）；④ 合成 PDB 真解析 smoke 的产品树由 prepare.mjs 生到 cases/mobi-import-wire/.tmp/tree，由 replay-import.ts 动态 import，不经 runner 的 replaces。runner 的 replaces 是 String.replace（只替第一处），全部模式各只出现一次。"
 }
