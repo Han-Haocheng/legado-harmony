@@ -1,7 +1,6 @@
 import { common } from '@kit.AbilityKit';
 import { connection } from '@kit.NetworkKit';
-import { HttpServer, HttpRequest, HttpResponse } from '../web/HttpServer';
-import { WebApi } from './web/WebApi';
+import { KtorServer } from '../web/KtorServer';
 import { Logger } from '../utils/AppLog';
 
 /** Web 服务开关状态，直接喂给 Index 的面板显示 */
@@ -22,8 +21,11 @@ export class WebServiceStatus {
  */
 export class WebService {
   static readonly DEFAULT_PORT: number = 1122;
-  private static server: HttpServer | null = null;
+  private static server: KtorServer | null = null;
   private static port: number = 0;
+
+  /** 上游 WebService.serve()：重置后台服务空闲计时；本端无前台 Service、不驻留后台，保留 no-op 供 KtorServer 路由调用 */
+  static serve(): void {}
 
   static isRunning(): boolean {
     return WebService.server !== null;
@@ -34,11 +36,10 @@ export class WebService {
     if (WebService.server !== null) {
       return await WebService.status();
     }
-    const api: WebApi = new WebApi(context);
-    const server: HttpServer = new HttpServer(WebService.DEFAULT_PORT,
-      (request: HttpRequest) => api.handle(request));
+    const server: KtorServer = new KtorServer(WebService.DEFAULT_PORT, context);
     try {
       const port: number = await server.start();
+      await server.startWebSocket(port + 1);
       WebService.server = server;
       WebService.port = port;
       const status: WebServiceStatus = await WebService.status();
@@ -56,7 +57,7 @@ export class WebService {
   }
 
   static async stop(): Promise<WebServiceStatus> {
-    const server: HttpServer | null = WebService.server;
+    const server: KtorServer | null = WebService.server;
     WebService.server = null;
     WebService.port = 0;
     if (server !== null) {
