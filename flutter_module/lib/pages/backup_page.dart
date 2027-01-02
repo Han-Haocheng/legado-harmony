@@ -17,7 +17,7 @@
 //     （统一 picker：.json=本应用旧版单文件备份 / .zip=Android Legado 备份；format 取消时为空串；
 //      counts 九项整数键：books/bookmarks/markings/groups/bookSources/rssSources/replaceRules/
 //      txtTocRules/readConfig(0/1)；json 的 files/skipped/unsupportedFiles 为 []）
-//   backup.restore：批 4c（#692）已在桥注册（BackupMethods.ets:253，payload 为 RestorePayload 形状）；
+//   backup.restore：批 4c（#692）已在桥注册（BackupMethods.ets:413，payload 为 RestorePayload 形状）；
 //     但 backup.import 只回传统一投影、不回传 RestorePayload（books/bookmarks/.../presentFiles）→
 //     Flutter 无法构造 payload 调用 restore；本页不调用、不伪造恢复写入，backup.import 只做选择与解析投影。
 // 路由：MainNavKey.ets:35 ROUTE_SETTINGS_BACKUP='settings/backup' → main.dart '/settings/backup'
@@ -48,7 +48,7 @@
 //  10. 进程态：ArkTS loading 遮罩「处理中…」→ 本页 busy 遮罩（colored overlay + CircularProgressIndicator
 //      +「处理中…」），期间禁点导出/导入/刷新（桥无进度事件，仅忙态，不造百分比）。
 //  11. 落库恢复缺口：ArkTS doImport/doImportAndroid 的写库（Restore.apply / deleteAll+insert）由桥
-//      backup.restore 承载并已注册（BackupMethods.ets:253，批 4c #692），但 backup.import 只回传统一投影、
+//      backup.restore 承载并已注册（BackupMethods.ets:413，批 4c #692），但 backup.import 只回传统一投影、
 //      不回传 RestorePayload（books/bookmarks/.../presentFiles）→ Flutter 无法构造 payload 调用；
 //      本页保留不可用说明卡（不造按钮、不调 restore、不伪造恢复写入）。
 //
@@ -1125,7 +1125,7 @@ class _BackupPageState extends State<BackupPage> {
             const SizedBox(height: 4),
             Text(
               'ArkTS 备份屏的两个恢复入口（本应用 JSON / Android ZIP）会在选文件后写库（Restore.apply 或 deleteAll+insert）。'
-              '桥已注册 backup.restore（BackupMethods.ets:253，批 4c #692），但 backup.import 只回传统一投影、'
+              '桥已注册 backup.restore（BackupMethods.ets:413，批 4c #692），但 backup.import 只回传统一投影、'
               '不返回 RestorePayload（books/bookmarks/.../presentFiles），Flutter 无法构造 payload 调用 → '
               '落库恢复仍不可用（契约缺口）；Flutter 侧只支持导出与导入解析统计，不伪造恢复成功。',
               key: BackupPage.keyRestoreUnavailable,
