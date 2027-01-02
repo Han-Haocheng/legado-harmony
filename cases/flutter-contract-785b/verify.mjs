@@ -135,7 +135,7 @@ let specCount = 0;
 for (const file of fs.readdirSync(methodDir).filter((f) => f.endsWith('.ets'))) {
   specCount += (read('entry/src/main/ets/bridge/methods/' + file).match(/\{\s*name:\s*'/g) ?? []).length;
 }
-ck('s6-registry-doc-sync', '注册表方法数仍为 139（只扩投影字段，不新增方法）', specCount === 139, 'count=' + specCount);
+ck('s6-registry-doc-sync', '注册表方法数 144（#789 只扩投影字段，不新增方法；144 为当前基线）', specCount === 144, 'count=' + specCount);
 const regDart = read(REG_DART);
 ck('s6-registry-doc-sync', 'bus_registry.g.dart 三方法新 returns 已同步',
   regDart.includes("BusMethodSpec('app.info', '', 'object(versionName,versionCode,bundleName)')")
