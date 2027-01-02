@@ -103,7 +103,7 @@ if (closureOnly) {
 }
 
 const PINS = [
-  ['entry/src/main/ets/service/ExportBookService.ets', '498a5c9987b23176136355a71dc5dc5705c987cc783ce28acf2dcc7fab8c5465'],
+  ['entry/src/main/ets/service/ExportBookService.ets', 'e85d57bfe1252d0756a8e79a0ba1108c723b96df1030819bb57d301dbc7cd193'],
   ['entry/src/main/ets/constant/AppPattern.ets', '555fee2b08637be35e9500e5c58a75ec30eefe93333ef5a238009ea3971a53a2'],
 ];
 

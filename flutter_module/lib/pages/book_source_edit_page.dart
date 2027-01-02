@@ -39,7 +39,7 @@
 //   7. 保存：本地校验 URL/名称非空（同 ArkTS 文案「书源 URL 和名称不能为空」）→ source.save(patch, originalUrl) →
 //      写后回读 source.get(saved.sourceUrl) → 提示「已保存」→ pop(true)；失败 SnackBar + 读数行透传 arktsCode，留在本页。
 //   8. 脏检查与返回：快照比较 6 个可编辑字段；脏时返回弹「退出且不保存？」（否=留页 / 是=丢弃返回），不脏直接返回；
-//      系统返回经 PopScope 走同一路径（PopupMenu 的「返回」按 ArkTS requestClose 语义）。
+//      保存/删除/导入中（_busy）禁直接返回并提示忙态；系统返回经 PopScope 走同一路径（PopupMenu 的「返回」按 ArkTS requestClose 语义）。
 //   9. 删除（编辑态，任务书要求的删除确认）：二次确认 → source.delete(originalUrl) → removed 判定 → pop(true)；失败留页。
 //      ArkTS 编辑页本身无删除入口（删除在 FindScreen ⋮ 删除）；source.delete 契约的 UI 消费点落在本页编辑态。
 //  10. 导入：更多菜单「导入书源」→ 多行 JSON 文本框 → source.import(text) → 回显 added/updated/skipped/failed/errors；
@@ -617,8 +617,8 @@ class _BookSourceEditPageState extends State<BookSourceEditPage> {
   }
 
   Future<void> _requestClose() async {
-    if (_saving) {
-      _showMessage('正在保存…');
+    if (_busy) {
+      _showMessage(_saving ? '正在保存…' : (_deleting ? '正在删除…' : '正在导入…'));
       return;
     }
     if (!_dirty) {
@@ -1232,7 +1232,8 @@ class _BookSourceEditPageState extends State<BookSourceEditPage> {
         && _loadError == null
         && _loadErrorText.isEmpty;
     return PopScope<Object?>(
-      canPop: !_dirty && !_saving,
+      // _busy（保存/删除/导入）期间禁止直接 pop，返回改走 _requestClose 的忙态提示。
+      canPop: !_dirty && !_busy,
       onPopInvokedWithResult: (bool didPop, Object? result) {
         if (didPop) {
           return;
