@@ -4058,6 +4058,33 @@
       ],
       "enforceTargetCmd": null,
       "note": "2027-01-02 其余逻辑根批 M-5b-2（#768）登记：canonical 按上游路径落位 service/ExportBookService.ets（纯逻辑子集 + ExportBookPorts 端口注入，未注入 fail-closed）；epub 写出只走端口不证字节；旧 service/bookexport/BookExportService.ets 同 PR 改薄适配委托 canonical 保留公开 API（AppModule 本卡不碰）。"
+    },
+    {
+      "id": "bookHelpContentCache",
+      "capability": "BookHelp 内容/图片缓存批（正文落盘与可读字数回写、本地 TXT 原位替换、图片流/计数、saveImages/saveImage 下载与复用、.online/.downloads 索引、章节完成判定、路径 helpers、getContent/getCachedContentInfo/delContent；DAO/事件/设置经 BookHelpContentSinks + cachePath 注入）",
+      "canonical": "entry/src/main/ets/help/book/BookHelp.ets#BookHelp",
+      "mergeTarget": "entry/src/main/ets/help/book/BookHelp.ets",
+      "status": "canonical",
+      "callers": 4,
+      "upstream": "app/src/main/java/io/legado/app/help/book/BookHelp.kt:229-985（pin 2e2c63c3）+ utils/HtmlFormatter.kt:233-244 countReadableTextLength + utils/UrlUtil.kt:155-173 getSuffix；golden cases/bookhelp-content s01–s17（17 场景 / 64 项）",
+      "deletePlan": null,
+      "aliases": [
+        "bookHelpContentCache",
+        "BookHelp",
+        "bookHelp",
+        "BookHelpContentSinks",
+        "saveContent",
+        "saveText",
+        "saveImages",
+        "hasImageContent",
+        "hasContent",
+        "getContent",
+        "countReadableTextLength",
+        "BookImageFileStore",
+        "内容图片缓存"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-03 卡 B（#775）登记：BookHelp 唯一实现落地内容/图片缓存面（批次 1 已含 formatBookName/getDurChapter 等）；BookImageFileStore.ets（cases/help-h5-book-image 已验）与 ChapterImageCache.ets 作 canonical 依赖复用；HtmlFormatter.countReadableTextLength、ContentProcessor.invalidateSemanticContent（语义修订号）、BookChapterDao.update/updateOffsets、LocalBook.getContent、EpubBookParser.loadChapterContentSync 同批补齐为单源；组合根 cachePath/sinks 与 BookContent.setChapterLookup 由卡 C 接线（四档登记见 docs/known-deviations.md「卡 B：BookHelp 内容/图片缓存批 四档登记」）。"
     }
   ],
   "exempt": [
