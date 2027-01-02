@@ -11,7 +11,7 @@
 #   控制（逻辑一致）= app/ui/** 与 app/feature/** 里的 *ViewModel/*Controller/*Contract
 #   视图（位置一致）= app/ui/** 与 app/feature/** 的其余文件（渲染核心整体归此段）
 # 「已同名对应」= entry/src/main/ets 下存在同名 .ets（与 conversion-progress.repro.sh 同一个配对口径），按该上游文件行数计入。
-# 期望首行（2026-12-03 @ 42539c3）：1of1=1151f/164224l m=565f/81528l remain=586f/82696l => 49.6% lines, 49.1% files
+# 期望首行（2027-01-02 @ 7853698）：1of1=1151f/164224l m=801f/110095l remain=350f/54129l => 67.0% lines, 69.6% files
 # 读数变了就同步改本行与 facts/conversion-progress.md 的「分层缺口」段；不要为了变绿改期望行。
 set -euo pipefail
 node -e '
