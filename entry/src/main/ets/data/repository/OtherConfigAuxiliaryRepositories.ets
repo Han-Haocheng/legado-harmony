@@ -1,30 +1,56 @@
 import { AppConfigStore } from '../../help/config/AppConfigStore';
 import { ConfigValue, compatDsStringOrNull } from '../../help/config/ConfigPrefs';
 import { LocalPreferenceKeys } from '../../constant/LocalPreferenceKeys';
+import { DirectLinkRule } from '../../domain/gateway/OtherConfigAuxiliaryGateways';
+import { DirectLinkUpload, DirectLinkUploadRule } from '../../help/DirectLinkUpload';
 
 /**
  * 上游 data/repository/OtherConfigAuxiliaryRepositories.kt（131 行）—— 一个文件三个仓储。
  * 1:1 口径：类名 / 方法名 / 字段名与上游一致；withContext(Dispatchers.IO) → 直接 await（本端 DAO/设置层已是异步）。
  *
- * 本文件三处依赖尚未移植，按「不造透传替身」处理，逐类留 TODO：
- *   - domain/gateway/ 的 DirectLinkSettingsGateway / LocalPasswordGateway / OtherConfigSystemGateway
- *     （本端 gateway 层目前只有 BookKnowledgeGateway.ets）
- *   - domain/gateway/DirectLinkRule 与 help/DirectLinkUpload（直链上传与规则）
+ * 尚未移植的依赖按「不造透传替身」处理，逐类留 TODO：
+ *   - domain/gateway/ 的 LocalPasswordGateway / OtherConfigSystemGateway（宿主开关面尚未接线）
  *   - help/security/PrivatePasswordCipher（盐与校验值派生）
  *   - WebViewDataCleaner / SharedReceiverActivity（Android 组件开关与 WebView 清理）
+ * 直链上传规则（DirectLinkRule + help/DirectLinkUpload）help 批 H6 已落，本类四个方法按上游委托。
  */
 
+/** 上游 class DirectLinkSettingsRepository : DirectLinkSettingsGateway */
 export class DirectLinkSettingsRepository {
-  /*
-   * TODO(缺 DirectLinkSettingsGateway + DirectLinkRule + DirectLinkUpload)：
-   *   上游 4 个方法全围着 DirectLinkRule 与 DirectLinkUpload 转：
-   *     loadRule(): DirectLinkRule                   = DirectLinkUpload.getRule().toDomain()
-   *     loadDefaultRules(): List<DirectLinkRule>     = DirectLinkUpload.defaultRules.map { it.toDomain() }
-   *     saveRule(rule)                               = DirectLinkUpload.putConfig(rule.toLegacy())
-   *     testRule(rule): String                       = DirectLinkUpload.upLoad("test.json", "{}", "application/json", rule.toLegacy())
-   *   两个类型/模块都还没有对应物，写任何方法体都只能凭空造替身，故整类留空；接入时按上面四行逐条落地，
-   *   并补 Rule.toDomain() / DirectLinkRule.toLegacy() 两个映射（四条字段：uploadUrl / downloadUrlRule / summary / compress）。
-   */
+  /** 上游 override suspend fun loadRule(): DirectLinkRule = withContext(IO) { DirectLinkUpload.getRule().toDomain() } */
+  async loadRule(): Promise<DirectLinkRule> {
+    return DirectLinkSettingsRepository.toDomain(DirectLinkUpload.getRule());
+  }
+
+  /** 上游 override suspend fun loadDefaultRules(): List<DirectLinkRule> = DirectLinkUpload.defaultRules.map { it.toDomain() } */
+  async loadDefaultRules(): Promise<DirectLinkRule[]> {
+    const out: DirectLinkRule[] = [];
+    for (const rule of DirectLinkUpload.defaultRules) {
+      out.push(DirectLinkSettingsRepository.toDomain(rule));
+    }
+    return out;
+  }
+
+  /** 上游 override suspend fun saveRule(rule: DirectLinkRule) = DirectLinkUpload.putConfig(rule.toLegacy()) */
+  async saveRule(rule: DirectLinkRule): Promise<void> {
+    DirectLinkUpload.putConfig(DirectLinkSettingsRepository.toLegacy(rule));
+  }
+
+  /** 上游 override suspend fun testRule(rule: DirectLinkRule): String = DirectLinkUpload.upLoad("test.json", "{}", "application/json", rule.toLegacy()) */
+  async testRule(rule: DirectLinkRule): Promise<string> {
+    return await DirectLinkUpload.upLoad('test.json', '{}', 'application/json',
+      DirectLinkSettingsRepository.toLegacy(rule));
+  }
+
+  /** 上游 private fun DirectLinkUpload.Rule.toDomain() = DirectLinkRule(...) */
+  private static toDomain(rule: DirectLinkUploadRule): DirectLinkRule {
+    return new DirectLinkRule(rule.uploadUrl, rule.downloadUrlRule, rule.summary, rule.compress);
+  }
+
+  /** 上游 private fun DirectLinkRule.toLegacy() = DirectLinkUpload.Rule(...) */
+  private static toLegacy(rule: DirectLinkRule): DirectLinkUploadRule {
+    return new DirectLinkUploadRule(rule.uploadUrl, rule.downloadUrlRule, rule.summary, rule.compress);
+  }
 }
 
 /**
