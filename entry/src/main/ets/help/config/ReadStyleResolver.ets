@@ -10,7 +10,8 @@
  *    `sysConfiguration.isNightMode` → 产品既有 `model/ReadSessionState.ets` 承接的同步快照
  *    （isNightThemeCompat / isEInkModeCompat / isNightTheme 唯一实现仍在 ReadSessionState，本类只委托，
  *    不写第二份；失效范围 = 设置变更后宿主未重推快照则读到旧值）；
- *  - `appCtx.externalFiles` → `configure(filesDir)` 或 `AppModule.context.filesDir`；
+ *  - `appCtx.externalFiles` → `configure(filesDir)`（由组合根 `di/AppModule.init` 注入 `context.filesDir`；
+ *    本类不 import AppModule，避免 AppModule→ReadBookConfig→ReadStyleResolver→AppModule 模块环）；
  *  - `android.graphics.drawable.Drawable` → `ReadBackgroundDrawable`（isColor/color/bitmap 数据面替身）；
  *    `BitmapUtils.decodeAssetsBitmap / decodeBitmap / resizeAndRecycle` + `MaterialColors.getColor`
  *    → 可注入 `ReadStyleImagePort`（未注入时 currentBackgroundDrawable 走 fallback 分支，不伪造位图）；
@@ -22,7 +23,6 @@
 import { image } from '@kit.ImageKit';
 import { ReadBookConfig } from './ReadBookConfig';
 import { ReadSessionState } from '../../model/ReadSessionState';
-import { AppModule } from '../../di/AppModule';
 import { FileUtils } from '../../utils/FileUtils';
 import { ColorUtils } from '../../ui/common/theme/ColorUtils';
 
@@ -108,7 +108,7 @@ export class ReadStyleResolver {
     if (ReadStyleResolver.filesDirOverride.length > 0) {
       return ReadStyleResolver.filesDirOverride;
     }
-    return AppModule.context.filesDir;
+    throw new Error('ReadStyleResolver: filesDir 未注入，接入侧需先调用 configure(filesDir)');
   }
 
   /** 上游 private val isNightThemeCompat: Boolean get() = ReadSessionState 承接（见文件头） */

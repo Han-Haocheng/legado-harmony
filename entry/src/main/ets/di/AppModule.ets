@@ -169,6 +169,7 @@ import { OnlineBookParser } from '../service/OnlineBookParser';
 import { UmdBookParser } from '../lib/umd/UmdBookParser';
 import { ImportService } from '../service/ImportService';
 import { ReadBookConfig } from '../help/config/ReadBookConfig';
+import { ReadStyleResolver } from '../help/config/ReadStyleResolver';
 import { ReadSettings } from '../help/config/settings/ReadSettings';
 import { ReadStyleRepository } from '../data/repository/ReadStyleRepository';
 import { ReadStyleConfigStore } from '../data/repository/ReadStyleConfigStore';
@@ -568,6 +569,9 @@ export class AppModule {
       return;
     }
     AppModule.appContext = context;
+    // 上游 appCtx.externalFiles → ReadStyleResolver.configure(filesDir)（组合根注入；ReadStyleResolver
+    // 不反向 import 本类，避免 AppModule→ReadBookConfig→ReadStyleResolver→AppModule 模块环）
+    ReadStyleResolver.configure(context.filesDir);
     // 朗读胶囊样式的 prefs 出口（feature/reader/core/cast/CastCapsuleStyleStore.ets；上游 Koin 里由 appCtx 现取）
     CastCapsuleStyleStore.install(context);
     try {
