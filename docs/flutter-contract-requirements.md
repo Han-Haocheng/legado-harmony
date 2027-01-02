@@ -66,8 +66,8 @@
 
 | 方法 | 参数 | 返回 | 深度 | 依据（origin/main 文件:行） |
 |---|---|---|---|---|
-| `source.list` | filter:object?（enabled 分组过滤） | BookSource[]（name/sourceUrl/enabled 投影） | a | AppModule.bookSourceDao（ui/debug/DebugInterfaceScreen.ets:236 allCount；ui/book/source/debug/BookSourceDebugScreen.ets:77 getBookSource 同 DAO 面） |
-| `source.get` | sourceUrl:string | BookSource|null | a | BookSourceDebugScreen.ets:77/:122；BookSourceEditModel.ets:143-160（load 面） |
+| `source.list` | filter:object?（enabled 分组过滤） | BookSource[]（**#788 全投影**：实体 33 字段键名照 `BookSource.ets`/`BookSource.kt` + 兼容别名 `sourceUrl`/`name`/`group`/`type`（同 `bookSourceUrl`/`bookSourceName`/`bookSourceGroup`/`bookSourceType`，共 37 键）；规则子对象 `ruleExplore`/`ruleSearch`/`ruleBookInfo`/`ruleToc`/`ruleContent`/`ruleReview` 缺失为 `null`，存在时全字段（11/11/13/10/11/10）） | a | AppModule.bookSourceDao（ui/debug/DebugInterfaceScreen.ets:236 allCount；ui/book/source/debug/BookSourceDebugScreen.ets:77 getBookSource 同 DAO 面）；投影实现 SourceMethods.ets#sourceRow |
+| `source.get` | sourceUrl:string | BookSource|null（行投影同 `source.list`） | a | BookSourceDebugScreen.ets:77/:122；BookSourceEditModel.ets:143-160（load 面） |
 | `source.save` | patch:object（含 sourceUrl） | object(sourceUrl,saved) | c | BookSourceEditModel.ets:143-160（校验→补 lastUpdateTime→改 URL 删旧行→upsert） |
 | `source.delete` | sourceUrl:string | object(removed) | c | BookSourceEditModel.ets:160（repo.delete） |
 | `source.import` | text:string（书源 JSON） | object(added,updated) | c | ui/debug/DebugInterfaceScreen.ets:23（service/BookSourceImport） |
@@ -80,15 +80,15 @@
 
 | 方法 | 参数 | 返回 | 深度 | 依据（origin/main 文件:行） |
 |---|---|---|---|---|
-| `rssSource.list` | filter:object? | RssSource[] | a | ui/rss/source/RssSourceModel.ets（dao.flowAll / flowGroupsUnProcessed） |
-| `rssSource.get` | sourceUrl:string | RssSource|null | a | ui/rss/source/debug/RssSourceDebugScreen.ets:69/:83；ui/rss/source/edit/RssSourceEditView.ets:100 |
+| `rssSource.list` | filter:object? | RssSource[]（**#788 全投影**：实体 45 字段键名照 `RssSource.ets`/`RssSource.kt` + 兼容别名 `name`/`group`（同 `sourceName`/`sourceGroup`；`sourceUrl`/`enabled` 与实体同名），共 47 键） | a | ui/rss/source/RssSourceModel.ets（dao.flowAll / flowGroupsUnProcessed）；投影实现 RssMethods.ets#rssSourceRow |
+| `rssSource.get` | sourceUrl:string | RssSource|null（行投影同 `rssSource.list`） | a | ui/rss/source/debug/RssSourceDebugScreen.ets:69/:83；ui/rss/source/edit/RssSourceEditView.ets:100 |
 | `rssSource.save` | patch:object | object(sourceUrl,saved) | c | RssSourceEditView.ets:213-217（getByKey 判重 → insert/update） |
 | `rssSource.delete` | sourceUrl:string | object(removed) | c | RssSourceEditView.ets:249（deleteByUrl） |
 | `rssSource.import` | text:string（订阅源 JSON） | object(count) | c | ui/rss/source/RssSourceImport.ets:6（parseImportSources/rssSourcesToJson） |
 | `rssRuleSub.list` | 无 | RuleSub[] | a | ui/rss/subscription/RuleSubScreen.ets:79（ruleSubscriptionRepository.all） |
 | `rssRuleSub.save` | rule:object | RuleSub | c | RuleSubScreen.ets:167/:169/:227/:249（update/insert） |
 | `rssRuleSub.delete` | id:number | object(removed) | c | RuleSubScreen.ets:190/:206 |
-| `rss.article.listByOrigin` | origin:string, sort?:string | RssArticle[] | a | ui/main/search/GlobalSearchScreen.ets:265（RssModule.articles.flowByOriginSort） |
+| `rss.article.listByOrigin` | origin:string, sort?:string | RssArticle[]（**#788 全投影**：实体 14 字段键名照 `RssArticle.ets`/`BaseRssArticle.ets`，含补入的 `content`/`type`/`variable`/`durPos`） | a | ui/main/search/GlobalSearchScreen.ets:265（RssModule.articles.flowByOriginSort）；投影实现 RssMethods.ets#rssArticleRow |
 
 ### 搜索（全局搜索 / 书内搜索）
 

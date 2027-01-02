@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "id": "bridge-source-rss-projection",
+  "title": "bridge 投影扩展（#788 / #785-a）：source.get/list + rssSource.get/list + rss.article.listByOrigin 全字段投影（契约 golden + 产品 .ets 重放）",
+  "lang": "js-ts",
+  "mode": "stages",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/entities/BookSource.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/entities/RssSource.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/entities/RssArticle.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/entities/BaseRssArticle.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "上游 pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd。本 case 的 golden 由 src/golden-gen.ts 从契约夹具独立手写（不编译/不运行上游 Kotlin）；上游实体只作为字段名与默认值依据；产品 .ets→.ts 重放边界见 README。"
+  },
+  "external": { "refsEnv": "ARKTS_PORT_CASE_REFS", "refsDefault": "refs" },
+  "defaults": { "sdkEnv": "OHOS_BASE_SDK_HOME", "hvigorEnv": "HVIGOR_HOME" },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "产品 sha 钉 + 重放树（SourceMethods/RssMethods + 实体/BusSpec/BusPage；边界替身）",
+      "argv": ["node", "cases/bridge-source-rss-projection/src/prepare.mjs"],
+      "optional": false,
+      "expect": { "exit": 0 }
+    },
+    {
+      "name": "replay",
+      "title": "重放 12 场景（331 项：投影字段/别名/分页/缺失 null/键数）",
+      "argv": ["node", "--experimental-strip-types", "cases/bridge-source-rss-projection/src/scenarios.ts"],
+      "optional": false,
+      "expect": { "exit": 0 }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（331/331 项、12/12 场景）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/bridge-source-rss-projection/golden.json",
+        "--actual",
+        "out/case/bridge-source-rss-projection/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "fidelityPct": 100,
+          "missingScenarios": 0,
+          "sameItems": 331,
+          "totalItems": 331
+        }
+      }
+    }
+  ],
+  "expected": {
+    "scenarios": 12,
+    "items": 331,
+    "note": "判据：verdict=PASS、fidelityPct=100、missingScenarios=0、totalItems=331；12 场景 / 331 项。"
+  }
+}
