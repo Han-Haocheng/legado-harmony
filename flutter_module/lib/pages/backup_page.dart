@@ -70,7 +70,7 @@ import '../widgets/empty_state.dart';
 import '../widgets/error_view.dart';
 import '../widgets/loading_view.dart';
 
-/// backup.import().counts 的九项契约键（BackupMethods.ets:141-155；键名逐字，不增删）。
+/// backup.import().counts 的九项契约键（BackupMethods.ets:157-171；键名逐字，不增删）。
 const Map<String, String> _kImportCountLabels = <String, String>{
   'books': '书籍',
   'bookmarks': '书签',
@@ -114,7 +114,7 @@ List<String> _asStringList(Object? value) {
       .toList(growable: false);
 }
 
-/// unsupportedFiles 的一行：{fileName, reason}（BackupMethods.ets:70-75）。
+/// unsupportedFiles 的一行：{fileName, reason}（BackupMethods.ets:86-90）。
 class _UnsupportedFile {
   const _UnsupportedFile({required this.fileName, required this.reason});
 
