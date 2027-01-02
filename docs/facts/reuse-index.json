@@ -1782,7 +1782,7 @@
     },
     {
       "id": "flutterPendingPage",
-      "capability": "Flutter 前端迁移中功能清单页（/pending 路由：静态 7 项迁移清单 + EmptyState 说明，零 bus 调用）",
+      "capability": "Flutter 前端迁移中功能清单页（/pending 路由：静态 6 项迁移清单 + EmptyState 说明，零 bus 调用）",
       "canonical": "flutter_module/lib/pages/pending_page.dart",
       "mergeTarget": "flutter_module/lib/pages/pending_page.dart",
       "status": "canonical",
@@ -1799,7 +1799,7 @@
         "PendingPage"
       ],
       "enforceTargetCmd": null,
-      "note": "2027-01-02 issue #527 文档登记批 2 补登（登记即声明唯一）：Flutter 侧迁移中清单页唯一出口 = pages/pending_page.dart（命名路由 /pending，main.dart routes 唯一入口；/pending 是清单承载页、不是 MainNavKey.ets ROUTE_* 路由，计数不计入 53 条；对应 PR #534）。当前静态清单 7 项（source/book/edit、source/rss/manage·source/rss/edit、rss/source/debug、ai/chat、book/read/manga、book/read/video、web/view，共 8 条路由）；文本阅读器 /reader 不在清单内，改为直达可达。零 bus 调用，空态复用 widgets/empty_state.dart（keyEmptyState）。设备点检句柄 pendingReadout。"
+      "note": "2027-01-02 issue #527 文档登记批 2 补登（登记即声明唯一）：Flutter 侧迁移中清单页唯一出口 = pages/pending_page.dart（命名路由 /pending，main.dart routes 唯一入口；/pending 是清单承载页、不是 MainNavKey.ets ROUTE_* 路由，计数不计入 53 条；对应 PR #534）。当前静态清单 6 项（source/book/edit、source/rss/manage·source/rss/edit、rss/source/debug、book/read/manga、book/read/video、web/view，共 7 条路由；ai/chat 已随 #717 迁出清单；source/book/edit 条目自注编辑页已迁 /source/book/edit）；文本阅读器 /reader 不在清单内，改为直达可达。零 bus 调用，空态复用 widgets/empty_state.dart（keyEmptyState）。设备点检句柄 pendingReadout。2027-01-03 文档登记批 4 刷新计数（实读 origin/main @bc420c0）。"
     },
     {
       "id": "flutterReaderPage",
@@ -2164,7 +2164,7 @@
     },
     {
       "id": "flutterBookManagePage",
-      "capability": "Flutter 前端书架管理屏（/book/manage 路由：shelf.listBooks / shelf.groups.list / shelf.groups.assign / shelf.removeBooks / bookGroup.countByGroup / settings.read(\"bookshelf\")；分组筛选 + 搜索 + 多选移组/批量删除 + 排序）",
+      "capability": "Flutter 前端书架管理屏（/book/manage 与 /cache 别名路由：shelf.listBooks / shelf.groups.list / shelf.groups.assign / shelf.removeBooks / bookGroup.countByGroup / settings.read(\"bookshelf\")；分组筛选 + 搜索 + 多选移组/批量删除 + 排序）",
       "canonical": "flutter_module/lib/pages/book_manage_page.dart",
       "mergeTarget": "flutter_module/lib/pages/book_manage_page.dart",
       "status": "canonical",
@@ -2178,6 +2178,7 @@
         "book_manage_page",
         "book_manage_page.dart",
         "/book/manage",
+        "/cache",
         "BookManagePage",
         "BookshelfManageRouteScreen",
         "BookshelfManageScreen",
@@ -2185,7 +2186,7 @@
         "BookshelfManageModels"
       ],
       "enforceTargetCmd": null,
-      "note": "2027-01-02 issue #527 PR #721 登记即声明唯一：Flutter 侧书架管理屏唯一出口 = pages/book_manage_page.dart（命名路由 /book/manage，arguments=groupId（int）或 Map{groupId}（MainNavKey.ets:146-148 BookManageParam），缺省 -1（全部）；main.dart routes 唯一入口；对应 ArkTS entry/src/main/ets/ui/book/manage/BookshelfManageRouteScreen.ets + BookshelfManageScreen.ets（1371 行）+ BookshelfManageModels.ets + BookshelfManageController.ets；MainNavKey.ets:62 ROUTE_BOOK_MANAGE）。数据面只消费 shelf.listBooks / shelf.groups.list / shelf.groups.assign / shelf.removeBooks / bookGroup.countByGroup / settings.read('bookshelf')；事件 notifyMain / sourceChanged 监听重读（计数进读数行）；不新增 bus 点；下载/缓存、导出、批量换源、运行日志、分组 CRUD、添加书籍、添加时间排序按契约缺口不迁，页内缺口说明条（manageGapNote）与弹窗（manageGapsDialog）如实列出。设备点检句柄 bookManageReadout / manageBookRow-<bookUrl> / manageBookCheck-<bookUrl> / manageBookInfo-<bookUrl> / manageSelectAll / manageInvertSelection / manageClearSelection / manageSelectionSummary / manageDelete / manageDeleteDialog / manageDeleteConfirm / manageDeleteCancel / manageMoveToGroup / manageMoveGroupSheet / manageMoveGroup-<id> / manageGroupFilter / manageGroupFilterSheet / manageGroupFilter-<groupId> / manageGroupChip / manageSearchToggle / manageSearchField / manageSearchClose / bookshelfSort / bookshelfSortOrder / manageSortFallback / manageGapNote / manageGapsDialog / manageGapsClose / manageInfoButton 等。"
+      "note": "2027-01-02 issue #527 PR #721 登记即声明唯一：Flutter 侧书架管理屏唯一出口 = pages/book_manage_page.dart（命名路由 /book/manage，arguments=groupId（int）或 Map{groupId}（MainNavKey.ets:146-148 BookManageParam），缺省 -1（全部）；main.dart routes 唯一入口；对应 ArkTS entry/src/main/ets/ui/book/manage/BookshelfManageRouteScreen.ets + BookshelfManageScreen.ets（1371 行）+ BookshelfManageModels.ets + BookshelfManageController.ets；MainNavKey.ets:62 ROUTE_BOOK_MANAGE）。数据面只消费 shelf.listBooks / shelf.groups.list / shelf.groups.assign / shelf.removeBooks / bookGroup.countByGroup / settings.read('bookshelf')；事件 notifyMain / sourceChanged 监听重读（计数进读数行）；不新增 bus 点；下载/缓存、导出、批量换源、运行日志、分组 CRUD、添加书籍、添加时间排序按契约缺口不迁，页内缺口说明条（manageGapNote）与弹窗（manageGapsDialog）如实列出。设备点检句柄 bookManageReadout / manageBookRow-<bookUrl> / manageBookCheck-<bookUrl> / manageBookInfo-<bookUrl> / manageSelectAll / manageInvertSelection / manageClearSelection / manageSelectionSummary / manageDelete / manageDeleteDialog / manageDeleteConfirm / manageDeleteCancel / manageMoveToGroup / manageMoveGroupSheet / manageMoveGroup-<id> / manageGroupFilter / manageGroupFilterSheet / manageGroupFilter-<groupId> / manageGroupChip / manageSearchToggle / manageSearchField / manageSearchClose / bookshelfSort / bookshelfSortOrder / manageSortFallback / manageGapNote / manageGapsDialog / manageGapsClose / manageInfoButton 等。2027-01-03 #779 评审跟进清理批 3b 补记：main.dart 增 '/cache' 别名路由（无 arguments → 缺省 groupId=-1；对应 MainNavGraph.ets:396-402 把 ROUTE_BOOK_MANAGE 与 ROUTE_CACHE（MainNavKey.ets:41 'cache'）同挂 BookshelfManageRouteScreen），本族 canonical 仍 pages/book_manage_page.dart；分组切换改经 _switchGroup 重读 shelf.listBooks（对应 ArkTS BookshelfManageController.changeGroup → observeBooks），页内头注/措辞同步修正；无新增页面文件。"
     },
     {
       "id": "flutterReplaceRuleModel",
