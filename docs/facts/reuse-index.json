@@ -1799,7 +1799,7 @@
         "PendingPage"
       ],
       "enforceTargetCmd": null,
-      "note": "2027-01-02 issue #527 文档登记批 2 补登（登记即声明唯一）：Flutter 侧迁移中清单页唯一出口 = pages/pending_page.dart（命名路由 /pending，main.dart routes 唯一入口；/pending 是清单承载页、不是 MainNavKey.ets ROUTE_* 路由，计数不计入 53 条；对应 PR #534）。当前静态清单 6 项（source/book/edit、source/rss/manage·source/rss/edit、rss/source/debug、book/read/manga、book/read/video、web/view，共 7 条路由；ai/chat 已随 #717 迁出清单；source/book/edit 条目自注编辑页已迁 /source/book/edit）；文本阅读器 /reader 不在清单内，改为直达可达。零 bus 调用，空态复用 widgets/empty_state.dart（keyEmptyState）。设备点检句柄 pendingReadout。2027-01-03 文档登记批 4 刷新计数（实读 origin/main @bc420c0）。"
+      "note": "2027-01-02 issue #527 文档登记批 2 补登（登记即声明唯一）：Flutter 侧迁移中清单页唯一出口 = pages/pending_page.dart（命名路由 /pending，main.dart routes 唯一入口；/pending 是清单承载页、不是 MainNavKey.ets ROUTE_* 路由，计数不计入 53 条；对应 PR #534）。当前静态清单 6 项（source/book/edit、source/rss/manage·source/rss/edit、rss/source/debug、book/read/manga、book/read/video、web/view，共 7 条路由；ai/chat 已随 #717 迁出清单；source/book/edit 条目自注编辑页已迁 /source/book/edit）；文本阅读器 /reader 不在清单内，改为直达可达。零 bus 调用，空态复用 widgets/empty_state.dart（keyEmptyState）。设备点检句柄 pendingReadout。2027-01-03 文档登记批 4 刷新计数（实读 origin/main @e1b5372）。"
     },
     {
       "id": "flutterReaderPage",
