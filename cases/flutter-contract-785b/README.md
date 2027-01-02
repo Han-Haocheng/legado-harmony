@@ -42,7 +42,7 @@ node scripts/gate-harmony-slice.mjs --case flutter-contract-785b --no-cache --js
 | `entry/src/main/ets/bridge/methods/CacheMethods.ets` | `fe504873f092fe41a7d699f52f89977a53fd8fffe476eef05dfc0ac22f8abcd9` |
 | `entry/src/main/ets/data/repository/BookCacheMaintenanceRepository.ets` | `c420c9691b3506783617fa757d956ed5be962138cdbfee26d42aa0b632501701` |
 | `entry/src/main/ets/data/repository/BookCacheMaintenanceRepositoryImpl.ets` | `4306e53a533028082f4443db30c2c76c907815a7d3273f98d3d40b77b6906d06` |
-| `docs/flutter-contract-requirements.md` | `ef04f836c523e251c32ee340094e5ffa75a23e384d61ab5cb9d42bad39598067` |
+| `docs/flutter-contract-requirements.md` | `fe855199f8b7b006fa048ca64d838ab08a18ea987dad61c2101a56a4cee4ee68` |
 | `flutter_module/lib/bus/bus_registry.g.dart` | `887681c1abdf5636a9fb25a2798fe48989aab3380aa7b7f757b007a27a4c2e39` |
 | `flutter_module/lib/bus/bus_typed.g.dart` | `437cf8d9facbaa49b396b76514048e4160aae1d99efef826469335ec956585b3` |
 
