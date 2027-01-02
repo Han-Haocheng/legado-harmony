@@ -37,7 +37,7 @@ node scripts/gate-harmony-slice.mjs --case remote-book-wiring --no-cache --json
 
 | 文件 | sha256 |
 |---|---|
-| `cases/remote-book-wiring/verify.mjs` | `6f96e040a49474893e3257a14fe6fb7ae9351589a4f754ba24d8c443bbe1e6e4` |
+| `cases/remote-book-wiring/verify.mjs` | `e630aaeed5cac498e63cb46009eadc1760ea0b9e1e70220ca0f97c03fbc10b69` |
 | `cases/remote-book-wiring/case.json` | `d132f3af2799ad0c148379f495cbd4b44433ea0bfc8240159dd11e5ce17a68b4` |
 | `cases/remote-book-wiring/prepare.mjs` | `e49bf77d85eb4461678a3e8238912948cbd804011114ee1add5b6b8b751480cc` |
 | `entry/src/main/ets/service/remote/RemoteBookPlatform.ets` | `3e0eddd5949aa7ec2ada5b7f115dad66b1fd752eab0681e34001071efa62afb8` |

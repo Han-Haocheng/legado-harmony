@@ -531,5 +531,3 @@ if (args.json) {
   process.stdout.write('result: ' + (pass ? 'PASS' : 'FAIL') + ' (items=' + items + ')\n');
 }
 process.exit(pass ? 0 : 1);
-
-
