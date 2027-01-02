@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 1,
+  "id": "reader-highlight-style",
+  "title": "阅读器高亮数据生产层（#792 / 784-a）：规则→ReaderCharacterStyle/ReaderStyleRange→compile→merge→runs 非空（上游 Kotlin 真身 golden + 产品 .ets 重放）",
+  "lang": "jvm",
+  "mode": "stages",
+  "layer": "logic",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/feature/reader/legacy/LegacyReaderStyleRangeMapper.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/feature/reader/legacy/LegacyReaderPaginationStyleFactory.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/feature/reader/core/layout/ReaderChapterBlockMeasurer.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/feature/reader/core/style/ReaderCharacterStyle.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/feature/reader/core/model/ReaderPage.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/feature/reader/core/model/ReaderTextBackgroundRun.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/feature/reader/core/model/ReaderUnderlineRun.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/feature/reader/core/style/ReaderBackgroundBounds.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/feature/reader/core/model/ReaderEmphasisUnderlineRun.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/entities/HighlightRule.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/config/ReadBookConfig.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "上游 pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd。闭包 = pin commit 的 6 个真实 .kt（ReaderPage/ReaderCharacterStyle/ReaderTextBackgroundRun/ReaderUnderlineRun/ReaderBackgroundBounds/ReaderEmphasisUnderlineRun）+ 3 个手工抽取件（LegacyReaderStyleRangeMapperHighlight.kt / LegacyReaderPageUnderline.kt / ReaderTextStyleMerge.kt，函数体逐行照抄上游）+ harness Main.kt；7 条边界 stub（HighlightRule / ReadBookConfig / ReaderTextBackgroundLoader / dpToPx / spToPx / ReaderBookmarkBadge / ReaderPageUnderline）只经 manual-extractions 内联注入，闭包自身干净。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "产品 sha 钉（14 文件）+ 上游闭包（pin commit 6 真身 + 3 手工抽取件）+ 产品 .ets→.ts 重放树",
+      "argv": [
+        "node",
+        "cases/reader-highlight-style/src/prepare.mjs",
+        "--refs",
+        "${refs}"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "golden",
+      "title": "golden 稳定（6 场景 / 81 项，JVM/kotlinc 两跑逐字节一致）",
+      "argv": [
+        "apk2hap",
+        "gen-golden",
+        "--lang",
+        "jvm",
+        "--src",
+        "${refs}/reader-highlight-style/closure",
+        "--main",
+        "${refs}/reader-highlight-style/closure/Main.kt",
+        "--manual-extractions",
+        "cases/reader-highlight-style/manual-extractions.json",
+        "--out",
+        "out/case/reader-highlight-style/golden",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "重放 6 场景（81 项；产品 .ets 真身 + producer 行为断言 + runs 非空）",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/reader-highlight-style/src/scenarios.ts"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（81/81 项、6/6 场景）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/reader-highlight-style/golden.json",
+        "--actual",
+        "out/case/reader-highlight-style/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "fidelityPct": 100,
+          "missingScenarios": 0,
+          "sameItems": 81,
+          "totalItems": 81,
+          "sameScenarios": 6
+        }
+      }
+    }
+  ],
+  "expected": {
+    "scenarios": 6,
+    "items": 81,
+    "note": "判据：verdict=PASS、fidelityPct=100、missingScenarios=0、totalItems=81；6 场景 / 81 项。"
+  }
+}

@@ -49,6 +49,10 @@ import {
 } from '../feature/reader/core/layout/ReaderPaginator';
 import { ParagraphMeasurer } from '../feature/reader/core/layout/ParagraphMeasurer';
 import { ReaderParagraphStyle, ReaderParagraphStyleFactory } from '../feature/reader/core/style/ReaderParagraphStyleFactory';
+import type { ReaderCompiledStyleRanges } from '../feature/reader/core/style/ReaderCharacterStyle';
+import { HighlightRuleRepository } from '../data/repository/HighlightRuleRepository';
+import { ReadStyleHighlightProducer } from '../data/repository/ReadStyleHighlightProducer';
+import type { HighlightRule } from '../data/entities/HighlightRule';
 import { SearchHit } from '../service/BookSearchService';
 import { InBookSearchModel } from '../ui/book/search/InBookSearchModel';
 import { InBookSearchSheet } from '../ui/book/search/InBookSearchSheet';
@@ -375,6 +379,11 @@ export struct ReaderView {
   private areaWidthPx: number = 0;
   /** 分页那一次的正文样式（渲染与测量同源：paginateChapter 写、renderStyle() 读，issue #362 ①） */
   private paragraphStyle: ReaderParagraphStyle | null = null;
+  /** #792：当前章启用高亮规则（loadEnabled 缓存）、章节语义文本与编译后的逐字样式区间 */
+  private chapterHighlightRules: HighlightRule[] = [];
+  private chapterSemanticTitle: string = '';
+  private chapterSemanticBody: string = '';
+  private highlightStyleRanges: ReaderCompiledStyleRanges | null = null;
   /** 进入阅读页的时间，退出时结算阅读时长 */
   private enterTimeMs: number = 0;
   private areaHeightPx: number = 0;
@@ -1482,6 +1491,10 @@ export struct ReaderView {
   }
 
   private async loadChapter(): Promise<void> {
+    this.chapterHighlightRules = [];
+    this.chapterSemanticTitle = '';
+    this.chapterSemanticBody = '';
+    this.highlightStyleRanges = null;
     if (this.chapters.length === 0) {
       this.content = '';
       this.contentBlocks = [];
@@ -1531,6 +1544,8 @@ export struct ReaderView {
         (html: string): string => this.htmlSemanticText(html);
       const source: ReaderChapterSource = processor.parseChapterSource(
         bookContent, this.chapterIndex, false, htmlResolver);
+      // #792：高亮数据生产层接线（规则 loadEnabled → compile 逐字样式区间；失败降级为无高亮，不阻塞正文）
+      await this.loadHighlightStyleRanges(source);
       // 语义块 → 渲染块分段（PageBreak 是分段边界），再把图片字节读出来解码：
       // 失败的在 prepareChapterImages 里降级成「[图片]」
       this.contentSegments = await this.prepareChapterSegments(this.buildRenderSegments(source));
@@ -1545,6 +1560,8 @@ export struct ReaderView {
       this.content = '';
       this.contentBlocks = [];
       this.contentSegments = [];
+      this.chapterHighlightRules = [];
+      this.highlightStyleRanges = null;
       // 在线书的失败原因（无书源 / 规则不支持 / 网络失败）翻成一句话直出；本地书保持原文案
       const reason: string = AppModule.isLocalBook(this.book) ? ''
         : OnlineBookParser.describe(err instanceof Error ? err as Error : new Error(String(err)));
@@ -1607,29 +1624,29 @@ export struct ReaderView {
       if (block instanceof ReaderChapterSourceBlockParagraph) {
         for (const item of block.items) {
           if (item instanceof ReaderChapterInlineSourceText) {
-            this.pushTextBlocks(current, item.value);
+            this.pushTextBlocks(current, item.value, item.chapterPosition);
           } else if (item instanceof ReaderChapterInlineSourceImage) {
             if (item.source.length > 0) {
-              current.push(ReaderContentBlock.image(item.source, item.source));
+              current.push(ReaderContentBlock.image(item.source, item.source, item.chapterPosition));
             } else {
-              current.push(ReaderContentBlock.text(IMAGE_PLACEHOLDER));
+              current.push(ReaderContentBlock.text(IMAGE_PLACEHOLDER, item.chapterPosition));
             }
           }
         }
         continue;
       }
       if (block instanceof ReaderChapterSourceBlockHtml) {
-        this.pushTextBlocks(current, this.htmlSemanticText(block.value));
+        this.pushTextBlocks(current, this.htmlSemanticText(block.value), block.chapterPosition);
         continue;
       }
       if (block instanceof ReaderChapterSourceBlockImage) {
         if (block.source.length > 0) {
-          current.push(ReaderContentBlock.image(block.source, block.source));
+          current.push(ReaderContentBlock.image(block.source, block.source, block.chapterPosition));
         }
         continue;
       }
       if (block instanceof ReaderChapterSourceBlockText) {
-        this.pushTextBlocks(current, block.value);
+        this.pushTextBlocks(current, block.value, block.chapterPosition);
       }
     }
     if (current.length > 0) {
@@ -1638,13 +1655,72 @@ export struct ReaderView {
     return segments;
   }
 
-  /** 一段文本 → 正文块：按换行拆段，段内 <img> 标签切成独立图片块（与旧 fromParagraphs 同一口径）。 */
-  private pushTextBlocks(out: ReaderContentBlock[], text: string): void {
+  /**
+   * 一段文本 → 正文块：按换行拆段，段内 <img> 标签切成独立图片块（与旧 fromParagraphs 同一口径）。
+   * #792：按章节语义坐标落 chapterPosition（图片标签在 semanticContent 里占 1 个字符，
+   * 换行占 1 个语义字符），供 ParagraphMeasurer 逐字 resolve 高亮样式。
+   */
+  private pushTextBlocks(out: ReaderContentBlock[], text: string, basePosition: number): void {
     const lines: string[] = text.split('\n');
+    let lineBase: number = basePosition;
     for (const line of lines) {
-      for (const block of ReaderImageTags.parse(line)) {
+      for (const block of ReaderImageTags.parseWithPositions(line, lineBase)) {
         out.push(block);
       }
+      const tags = ReaderImageTags.findAll(line);
+      let consumed: number = line.length;
+      for (const tag of tags) {
+        consumed -= (tag.end - tag.start) - 1;
+      }
+      lineBase += consumed + 1;
+    }
+  }
+
+  /**
+   * #792：读取当前样式绑定的启用高亮规则（HighlightRuleRepository.loadEnabled），
+   * 以 source.semanticTitle/semanticContent 为语义坐标编译逐字样式区间；失败只降级不阻塞章节加载。
+   */
+  private async loadHighlightStyleRanges(source: ReaderChapterSource): Promise<void> {
+    this.chapterSemanticTitle = source.semanticTitle;
+    this.chapterSemanticBody = source.semanticContent;
+    try {
+      let configName: string = this.config.name;
+      try {
+        configName = ReadBookConfig.durConfig().name;
+      } catch (err) {
+        configName = this.config.name;
+      }
+      const repository = new HighlightRuleRepository(
+        AppModule.highlightRule, AppModule.castCharacters, AppModule.context);
+      const producer = new ReadStyleHighlightProducer(repository);
+      const metrics = ReadStyleHighlightProducer.metricsFromConfig(
+        this.config, ReaderParagraphStyleFactory.densityPx(), this.getUIContext().fp2px(1),
+        ReadBookConfig.isEInkMode(), this.isNightTheme());
+      const produced = await producer.produce(
+        this.chapterSemanticTitle, this.chapterSemanticBody, configName, metrics, null);
+      this.chapterHighlightRules = produced.rules;
+      this.highlightStyleRanges = produced.compiled;
+    } catch (err) {
+      this.chapterHighlightRules = [];
+      this.highlightStyleRanges = null;
+      Logger.warn('highlight style ranges unavailable: ' + (err instanceof Error ? (err as Error).message : String(err)));
+    }
+  }
+
+  /** 配置（主题/下划线/字色）变更后按已加载规则同步重编译；规则或章节变更走 loadHighlightStyleRanges。 */
+  private rebuildHighlightStyleRanges(): void {
+    if (this.chapterHighlightRules.length === 0) {
+      this.highlightStyleRanges = null;
+      return;
+    }
+    try {
+      const metrics = ReadStyleHighlightProducer.metricsFromConfig(
+        this.config, ReaderParagraphStyleFactory.densityPx(), this.getUIContext().fp2px(1),
+        ReadBookConfig.isEInkMode(), this.isNightTheme());
+      this.highlightStyleRanges = ReadStyleHighlightProducer.compile(
+        this.chapterHighlightRules, this.chapterSemanticTitle, this.chapterSemanticBody, metrics, null);
+    } catch (err) {
+      Logger.warn('rebuild highlight style ranges failed: ' + (err as Error).message);
     }
   }
 
@@ -2005,7 +2081,8 @@ export struct ReaderView {
         this.getUIContext(), this.config, this.titleSizeVp(), style.colorArgb, this.titleWeight(), this.titleTextAlign());
       measured.push(ParagraphMeasurer.buildTitleBlock(
         this.getUIContext(), this.currentTitle(), titleStyle,
-        this.config.titleMode === 1 ? ReaderTextAlignment.CENTER : ReaderTextAlignment.START, constraintWidthPx));
+        this.config.titleMode === 1 ? ReaderTextAlignment.CENTER : ReaderTextAlignment.START, constraintWidthPx,
+        this.highlightStyleRanges, 0));
     }
     for (let i: number = 0; i < this.contentSegments.length; i++) {
       if (i > 0) {
@@ -2013,7 +2090,8 @@ export struct ReaderView {
       }
       // 文本块测量走唯一入口 ParagraphMeasurer（#366 W1）；图片块按原始像素尺寸单独成块（ReaderMeasuredBlockImage）
       for (const block of ReaderContentBlockLayout.buildBlocks(
-        this.getUIContext(), this.contentSegments[i], style, bodyAlignment, this.imageSizes, constraintWidthPx)) {
+        this.getUIContext(), this.contentSegments[i], style, bodyAlignment, this.imageSizes, constraintWidthPx,
+        this.highlightStyleRanges, 0, false)) {
         measured.push(block);
       }
     }
@@ -2040,6 +2118,7 @@ export struct ReaderView {
       // 与渲染侧 bodyTextAlign() 同一布尔源，分页断行与渲染换行共用一套对齐语义
       const bodyAlignment: ReaderTextAlignmentValue = this.readingSettings.textFullJustify
         ? ReaderTextAlignment.JUSTIFY : ReaderTextAlignment.START;
+      this.rebuildHighlightStyleRanges();
       const blocks: ReaderMeasuredBlock[] = this.measuredBlocks(style, bodyAlignment);
       const config = new ReaderPaginationConfig({
         chapterIndex: this.chapterIndex,
@@ -2062,7 +2141,11 @@ export struct ReaderView {
         titleBottomSpacingPx: ReaderParagraphStyleFactory.vpToPx(this.config.titleBottomSpacing),
         // #277：字距进分页——分页器在断行/推进时按字符间距累加（ReaderPaginator.ets :1109/:1437）
         // #366 W1：统一为渲染侧 fp 字距（fp2px），旧式 letterSpacing × fontSizePx 与渲染差 20 倍
-        letterSpacingPx: style.letterSpacingPx
+        letterSpacingPx: style.letterSpacingPx,
+        // #792：ReadBookConfig 的 underline / underlineHeight / underlinePadding / underlineExtend / dotted*
+        pageUnderline: ReadStyleHighlightProducer.pageUnderlineFromConfig(
+          this.config, ReaderParagraphStyleFactory.densityPx(), ReadBookConfig.isEInkMode(),
+          this.isNightTheme(), false)
       });
       const result: ReaderPage[] = ReaderPaginator.paginateBlocks(blocks, config);
       Logger.info('[ReaderPerf] paginate vp=' + this.areaWidthPx.toString() + 'x' + this.areaHeightPx.toString() + ' density=' + density.toFixed(2) + ' fs=' + style.fontSizePx.toFixed(1) + ' lh=' + style.lineHeightPx.toFixed(1) + ' pages=' + result.length.toString());

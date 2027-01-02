@@ -15,6 +15,8 @@
 import { LengthMetrics, UIContext } from '@kit.ArkUI';
 import { Logger } from '../../../../utils/AppLog';
 import { ReaderTextStyle } from '../model/ReaderPage';
+import type { ReaderCharacterStyle, ReaderCompiledStyleRanges } from '../style/ReaderCharacterStyle';
+import { ReaderHighlightStyleMapper } from '../style/ReaderHighlightStyleMapper';
 import { ReaderParagraphStyle, ReaderParagraphStyleFactory } from '../style/ReaderParagraphStyleFactory';
 import { ReaderInlineImagePlaceholder } from './ParagraphDecoration';
 import {
@@ -260,12 +262,15 @@ export class ParagraphMeasurer {
     text: string,
     style: ReaderParagraphStyle,
     alignment: ReaderTextAlignmentValue,
-    constraintWidthPx: number
+    constraintWidthPx: number,
+    compiledStyleRanges: ReaderCompiledStyleRanges | null = null,
+    basePosition: number = 0,
+    isTitle: boolean = false
   ): ReaderMeasuredText {
     const blocks: ReaderMeasuredBlock[] = [];
     const paragraphs: ReaderParagraphMeasurement[] = [];
     const lines: string[] = text.split('\n');
-    let position: number = 0;
+    let position: number = basePosition;
     for (let i = 0; i < lines.length; i++) {
       const line: string = lines[i];
       if (line.length === 0) {
@@ -278,7 +283,8 @@ export class ParagraphMeasurer {
         continue;
       }
       paragraphs.push(ParagraphMeasurer.measureParagraph(ui, line, style, constraintWidthPx));
-      blocks.push(ParagraphMeasurer.buildInlineParagraph(ui, line, style, alignment, position, false));
+      blocks.push(ParagraphMeasurer.buildInlineParagraph(
+        ui, line, style, alignment, position, false, compiledStyleRanges, isTitle));
       position += line.length + 1;
     }
     return new ReaderMeasuredText({ blocks: blocks, paragraphs: paragraphs });
@@ -293,22 +299,35 @@ export class ParagraphMeasurer {
     title: string,
     style: ReaderParagraphStyle,
     alignment: ReaderTextAlignmentValue,
-    constraintWidthPx: number
+    constraintWidthPx: number,
+    compiledStyleRanges: ReaderCompiledStyleRanges | null = null,
+    basePosition: number = 0
   ): ReaderMeasuredBlock {
     void constraintWidthPx;
     const lines: string[] = title.split('\n');
     const items: ReaderMeasuredInlineItemText[] = [];
     const textStyle: ReaderTextStyle = new ReaderTextStyle({ colorArgb: style.colorArgb, fontSizePx: style.fontSizePx });
-    let position: number = 0;
+    let position: number = basePosition;
+    let cachedRangeStyle: ReaderCharacterStyle | null = null;
+    let cachedStyle: ReaderTextStyle = textStyle;
+    let hasCachedStyle: boolean = false;
     for (let i = 0; i < lines.length; i++) {
       const line: string = lines[i];
       for (let j = 0; j < line.length; j++) {
         const ch: string = line.charAt(j);
+        const rangeStyle: ReaderCharacterStyle | null = compiledStyleRanges !== null
+          ? compiledStyleRanges.resolve(position, true) : null;
+        if (!hasCachedStyle || rangeStyle !== cachedRangeStyle) {
+          cachedRangeStyle = rangeStyle;
+          cachedStyle = ReaderHighlightStyleMapper.mergeCharacterStyle(textStyle, rangeStyle);
+          hasCachedStyle = true;
+        }
         items.push(new ReaderMeasuredInlineItemText({
           value: ch,
           widthPx: ParagraphMeasurer.charWidthPx(ui, ch, style),
-          style: textStyle,
-          chapterPosition: position
+          style: cachedStyle,
+          chapterPosition: position,
+          markingId: rangeStyle !== null ? rangeStyle.markingId : null
         }));
         position += 1;
       }
@@ -357,17 +376,30 @@ export class ParagraphMeasurer {
     style: ReaderParagraphStyle,
     alignment: ReaderTextAlignmentValue,
     basePosition: number,
-    emphasized: boolean
+    emphasized: boolean,
+    compiledStyleRanges: ReaderCompiledStyleRanges | null = null,
+    isTitle: boolean = false
   ): ReaderMeasuredBlock {
     const items: ReaderMeasuredInlineItemText[] = [];
     const textStyle: ReaderTextStyle = new ReaderTextStyle({ colorArgb: style.colorArgb, fontSizePx: style.fontSizePx });
+    let cachedRangeStyle: ReaderCharacterStyle | null = null;
+    let cachedStyle: ReaderTextStyle = textStyle;
+    let hasCachedStyle: boolean = false;
     for (let i = 0; i < line.length; i++) {
       const ch: string = line.charAt(i);
+      const rangeStyle: ReaderCharacterStyle | null = compiledStyleRanges !== null
+        ? compiledStyleRanges.resolve(basePosition + i, isTitle) : null;
+      if (!hasCachedStyle || rangeStyle !== cachedRangeStyle) {
+        cachedRangeStyle = rangeStyle;
+        cachedStyle = ReaderHighlightStyleMapper.mergeCharacterStyle(textStyle, rangeStyle);
+        hasCachedStyle = true;
+      }
       items.push(new ReaderMeasuredInlineItemText({
         value: ch,
         widthPx: ParagraphMeasurer.charWidthPx(ui, ch, style),
-        style: textStyle,
-        chapterPosition: basePosition + i
+        style: cachedStyle,
+        chapterPosition: basePosition + i,
+        markingId: rangeStyle !== null ? rangeStyle.markingId : null
       }));
     }
     return new ReaderMeasuredBlockInlineParagraph({
