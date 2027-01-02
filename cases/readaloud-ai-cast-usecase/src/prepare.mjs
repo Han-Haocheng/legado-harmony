@@ -16,6 +16,8 @@ function sha256(text) { return createHash('sha256').update(text, 'utf8').digest(
 
 // 产品钉（字面量 sha）
 const PRODUCT_PIN_SHA = [
+  ['entry/src/main/ets/data/entities/Book.ets', 'a5a847b4596133f08fa0cd8ecd3897d47e1514a695619b40308fb3bdb11a3581'],
+  ['entry/src/main/ets/constant/PageAnim.ets', '0b557b05864d8915f71362067bd2f5df6a6a2c315ee1fe3272dff243cb7e3f40'],
   ['entry/src/main/ets/data/entities/BookSource.ets', 'f9de13613d6bbd6a622e86dec52aad8040d65471a4b20a179216f826b4180c6a'],
   ['entry/src/main/ets/domain/model/AiModels.ets', '0d2f1aed494a2230ee62381ccf3a972efbb23ae27a610e9e98256c8094f8dda2'],
   ['entry/src/main/ets/help/readaloud/cast/AiCastAssignUseCase.ets', 'c077f17f8794817a10d379d246f1447873a7dc70d9669fc37f6c1337122729d1'],
@@ -99,6 +101,7 @@ const COPY_SET = [
   ['entry/src/main/ets/data/entities/VoicePoolMember.ets', 'entry/src/main/ets/data/entities/VoicePoolMember.ts'],
   ['entry/src/main/ets/data/entities/ReadAloudVoiceEntity.ets', 'entry/src/main/ets/data/entities/ReadAloudVoiceEntity.ts'],
   ['entry/src/main/ets/data/entities/Book.ets', 'entry/src/main/ets/data/entities/Book.ts'],
+  ['entry/src/main/ets/constant/PageAnim.ets', 'entry/src/main/ets/constant/PageAnim.ts'],
   ['entry/src/main/ets/data/entities/BookShelfItem.ets', 'entry/src/main/ets/data/entities/BookShelfItem.ts'],
   ['entry/src/main/ets/data/entities/BookSource.ets', 'entry/src/main/ets/data/entities/BookSource.ts'],
   ['entry/src/main/ets/data/entities/CacheableBook.ets', 'entry/src/main/ets/data/entities/CacheableBook.ts'],

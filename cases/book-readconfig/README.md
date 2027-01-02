@@ -1,7 +1,7 @@
 # case: book-readconfig（Book 访问器 + ReadConfig 懒建）
 
 > 覆盖上游 `Book.kt:179-383` 的 **38 个成员访问器**与 `val config` 懒建（`:197-204`），29 items（含 1 条 today 分支形态断言 `S5:today-form`，不进 golden）。
-> 机制：把产品 `data/entities/Book.ets` 与 4 个依赖复制成 `.ts` 由 Node 执行（只证明 ETS 语义等价）。
+> 机制：把产品 `data/entities/Book.ets` 与 5 个依赖复制成 `.ts` 由 Node 执行（只证明 ETS 语义等价）。
 
 ## 为什么有替身（C 类，需登记）
 
@@ -25,7 +25,7 @@
 
 - 真实字符集解码（`Charset`/`forName`）与 `md5Encode16` 的**内容**：只断言长度/前缀形态；`MD5Utils` 已真跑但未与上游 MD5 对拍。
 - 本地日期与时区：today 分支只做形态断言（`S5:today-form` = `/^\d{4}-\d{2}-\d{2}$/`，不进 expectedItems、不写 golden，但仍按 ok/fail 判定，不静默丢弃）；`getStartDate` 的面已改确定性断言 —— 先 `setStartDate('2020-01-01')` 再断言 `getStartDate() === '2020-01-01'`（旧口径把宿主当天日期冻进 golden，逐日漂移）。跨时区/跨午夜仍不覆盖。
-- `getPageAnim` 的全局默认值：本端 `ReadBookConfig` 会反向 import 数据层，Book 不能引，内联 `0`（`ReadBookConfig.ets:187` 初值）与 `3`（`PageAnim.kt:14`）；用户改过全局翻页动画时行为不同，已在 `Book.ets` 注释与 README 登记。
+- `getPageAnim` 的全局默认值：本端 `ReadBookConfig` 会反向 import 数据层，Book 不能引，全局默认取 `PageAnim.coverPageAnim`（= `ReadBookConfig.ets:187` 初值 0）、图片书取 `PageAnim.scrollPageAnim`（3，`constant/PageAnim.ets` 单源）；用户改过全局翻页动画时行为不同，已在 `Book.ets` 注释与本 README 登记。
 
 ## 复现
 

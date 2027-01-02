@@ -29,6 +29,7 @@ import { backgroundTaskManager } from '@kit.BackgroundTasksKit';
 import { common, wantAgent, WantAgent } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { Logger } from '../../utils/AppLog';
+import { Status } from '../../constant/Status';
 
 /** 播控中心指令出口（控制层实现；上游 MediaSessionCompat.Callback） */
 export interface AudioPlayMediaControlListener {
@@ -158,9 +159,9 @@ export class AudioPlayBackgroundTask {
       return;
     }
     let state: AVSessionManager.PlaybackState = AVSessionManager.PlaybackState.PLAYBACK_STATE_STOP;
-    if (status === 1) {
+    if (status === Status.PLAY) {
       state = AVSessionManager.PlaybackState.PLAYBACK_STATE_PLAY;
-    } else if (status === 3) {
+    } else if (status === Status.PAUSE) {
       state = AVSessionManager.PlaybackState.PLAYBACK_STATE_PAUSE;
     }
     const playbackState: AVSessionManager.AVPlaybackState = {

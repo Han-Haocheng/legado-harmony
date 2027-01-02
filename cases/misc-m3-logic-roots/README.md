@@ -49,12 +49,12 @@
 - 边界 stub 只在 `manual-extractions.json` + `cases/misc-m3-logic-roots/stubs/`（23 文件）：android.*（Context/BroadcastReceiver/Intent/IntentFilter/ConnectivityManager/Network/Build/BatteryManager/PackageManager/PackageInfo/Signature/Settings/ContentResolver/注解）、`io.legado.app.BuildConfig`、`io.legado.app.R`、`io.legado.app.help.crypto.digest/toHexString`、`io.legado.app.help.update.AppVariant`（上游枚举逐字复制）、`io.legado.app.utils.postEvent`（记录 tag:payload）、`org.apache.commons.lang3.time.FastDateFormat`（内部委托 JDK SimpleDateFormat）、`splitties.init.appCtx`、`splitties.systemservices.connectivityManager`。闭包自身不预置 stub。
 - 重放跑的是产品 `.ets` 复制出的 `.ts`（Node `--experimental-strip-types`；prepare 只改相对 import 后缀、机械展开纯值 enum `AppVariant`、把 `@kit.PerformanceAnalysisKit` 与 `help/http/HttpClientInterceptors` 换成 `__stubs` 同形边界模块），**覆盖 5 个目标文件全部真身、无 case 侧替身**；证明的是**本矩阵逐项同值**，**不是** ArkTS 运行时等价，也不代表 Android 运行时等价。
 - 时间格式对拍固定 UTC：harness `TimeZone.setDefault(UTC)`，重放 `process.env.TZ='UTC'`（不依赖宿主时区）；产品 FastDateFormat 使用 Date 本地时区。
-- 转写面（重要）：5/5 目标文件全部落盘同名 `.ets`（本批无未转目标文件）。依赖文件 `exception/NoStackTraceException.ets`（M-2 已落地）、`utils/AppEventBus.ets`/`AppLog.ets`/`constant/AppEvent.ets`（重放依赖，未改）也在 prepare 树中。平台边界类型（`NetworkChangedHostPort`/`NetworkChangedIntentFilter`/`TimeBatteryIntent` 等）为本次新增的同形承载，不是上游类名；四档登记见上表与 `docs/known-deviations.md`。
+- 转写面（重要）：5/5 目标文件全部落盘同名 `.ets`（本批无未转目标文件）。依赖文件 `exception/NoStackTraceException.ets`（M-2 已落地）、`utils/AppEventBus.ets`/`AppLog.ets`/`constant/EventBus.ets`（重放依赖，M-1 后 AppEventBus 改从 EventBus 取常量源）也在 prepare 树中。平台边界类型（`NetworkChangedHostPort`/`NetworkChangedIntentFilter`/`TimeBatteryIntent` 等）为本次新增的同形承载，不是上游类名；四档登记见上表与 `docs/known-deviations.md`。
 - 未入 golden 的面：`AppConst.androidId` / `AppConst.appInfo`（provider 注入路径）；`AppConst` 私有签名常量；`NetworkChangedListener` 接入鸿蒙真实系统回调；`TimeBatteryReceiver` 接入鸿蒙公共事件；5 个文件当前均无产品调用点。
 
 ## 受影响既有 case（同 PR 刷新并复跑）
 
-无——本 PR 只新增 5 个产品文件（未改既有产品文件），`check-case-pin-drift --changed` 只选中 `misc-m3-logic-roots`，全部 pin-current。
+无——本 PR 只新增 5 个产品文件（未改既有产品文件），`check-case-pin-drift --changed` 只选中 `misc-m3-logic-roots`，全部 pin-current。合并 M-1（#709）后：`utils/AppEventBus.ets` 改从 `constant/EventBus.ets` 取常量源（原 `constant/AppEvent.ets` 同 PR 删除），本案产品钉与重放依赖已刷新（prepare.mjs 见上表 sha），复跑见 PR #726。
 
 ## 复现
 
@@ -84,7 +84,7 @@ apk2hap gen-golden --lang jvm --src .tmp-work/refs/misc-m3-logic-roots/closure -
 | `cases/misc-m3-logic-roots/golden.json` | `290ab029eef4dda0b64aa98a4b5cc02e0164ef59dc288a972b9e44823f106d8d` |
 | `cases/misc-m3-logic-roots/harness/Main.kt` | `d3be3d0f8fa37f6a92e7c2d69039168c7977a3da5220559ff8db578b21792504` |
 | `cases/misc-m3-logic-roots/manual-extractions.json` | `9e479cd9f8bd819df77bb474afafb260092f9e486b77f8d5d68711baa1a450e1` |
-| `cases/misc-m3-logic-roots/src/prepare.mjs` | `9828ee476449c0d1704f8ca1937f3d700cfad680c15b2ff618c9f3ff991e7fdb` |
+| `cases/misc-m3-logic-roots/src/prepare.mjs` | `3eddb810c3d04bfbbf730a63adc0199dd85068aada24b70d5d8ba420420bcc6b` |
 | `cases/misc-m3-logic-roots/src/scenarios.ts` | `ea07da0d7d125b278f1d42dc254f81c946b986b53997f9a34cfedc0e0b2628e0` |
 | `cases/misc-m3-logic-roots/case.json` | `7e0abbd2e6747bc35c7f4e655a408974fd6cdc0215ff1eae1b8d87146a859ba5` |
 | `entry/src/main/ets/service/SystemTtsSpeechWindow.ets` | `f550ff36b187c4e802018b1df9ecc066c426465bc93c1528fdd0fb011685bd5a` |

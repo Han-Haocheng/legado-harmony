@@ -2841,6 +2841,89 @@
       "note": "2027-01-02 issue #686 utils 批 U6 登记。依赖 utils/Debounce.ets，平台替身同 Debounce（HandlerUtils）。"
     },
     {
+      "id": "eventBusConstants",
+      "capability": "EventBus 事件名常量表（上游 constant/EventBus.kt 37 个常量）：全仓唯一常量源；事件总线实现仍是既有 utils/AppEventBus.ets",
+      "canonical": "entry/src/main/ets/constant/EventBus.ets#EventBus",
+      "mergeTarget": "entry/src/main/ets/constant/EventBus.ets#EventBus",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/constant/EventBus.kt:1-44（pin 2e2c63c3）；golden 见 cases/misc-m1-constants",
+      "deletePlan": "",
+      "aliases": [
+        "EventBus",
+        "EventBus.kt",
+        "APP_EVENT_*"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #709 其余逻辑根批 M-1 登记。同 PR 删除旧副本 constant/AppEvent.ets（14 常量子集）；utils/AppEventBus.ets 保留 14 个 APP_EVENT_* 兼容别名并重导出（bridge/** 禁碰，bridge/BusSubscriptions.ets 仍按旧名导入），字面量单源在 constant/EventBus.ets。总线实现仍是既有同步投递替身（docs/known-deviations.md 产品树 C 类）。"
+    },
+    {
+      "id": "intentAction",
+      "capability": "IntentAction 服务/播放器 action 字符串常量表（上游 constant/IntentAction.kt 28 个常量）：全仓唯一常量源",
+      "canonical": "entry/src/main/ets/constant/IntentAction.ets#IntentAction",
+      "mergeTarget": "entry/src/main/ets/constant/IntentAction.ets#IntentAction",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/constant/IntentAction.kt:5-42（pin 2e2c63c3）；golden 见 cases/misc-m1-constants",
+      "deletePlan": "",
+      "aliases": [
+        "IntentAction",
+        "IntentAction.kt"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #709 其余逻辑根批 M-1 登记。同 PR 删除 model/SourceCallBack.ets 的 28 项注释对照表（改指针）；值==常量名，控制层直调方法，暂无常量调用点。"
+    },
+    {
+      "id": "notificationId",
+      "capability": "NotificationId 通知 ID 统一分配表（上游 constant/NotificationId.kt 11 个常量）：全仓唯一常量源",
+      "canonical": "entry/src/main/ets/constant/NotificationId.ets#NotificationId",
+      "mergeTarget": "entry/src/main/ets/constant/NotificationId.ets#NotificationId",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/constant/NotificationId.kt:1-22（pin 2e2c63c3）；golden 见 cases/misc-m1-constants",
+      "deletePlan": "",
+      "aliases": [
+        "NotificationId",
+        "NotificationId.kt"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #709 其余逻辑根批 M-1 登记。上游 11 项全量 1:1（101..109、10000、201）；本端暂无通知 ID 消费点（通知面见 docs/known-deviations.md C 类）。"
+    },
+    {
+      "id": "status",
+      "capability": "播放状态常量 STOP=0 / PLAY=1 / PAUSE=3（上游 constant/Status.kt）：全仓唯一常量源",
+      "canonical": "entry/src/main/ets/constant/Status.ets#Status",
+      "mergeTarget": "entry/src/main/ets/constant/Status.ets#Status",
+      "status": "canonical",
+      "callers": 5,
+      "upstream": "app/src/main/java/io/legado/app/constant/Status.kt:1-6（pin 2e2c63c3）；golden 见 cases/misc-m1-constants",
+      "deletePlan": "",
+      "aliases": [
+        "Status",
+        "Status.kt",
+        "AudioPlayStatus"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #709 其余逻辑根批 M-1 登记。同 PR 删除 service/audio/AudioPlayService.ets 内联 AudioPlayStatus 类；消费点（AudioPlayService/AudioPlayCoordinator/AudioPlay/AudioPlayContract/AudioPlayBackgroundTask）改引本文件，内联 0/1/3 字面量一并收口。"
+    },
+    {
+      "id": "pageAnim",
+      "capability": "PageAnim 翻页动画模式常量 0..8（上游 constant/PageAnim.kt）：全仓唯一常量源",
+      "canonical": "entry/src/main/ets/constant/PageAnim.ets#PageAnim",
+      "mergeTarget": "entry/src/main/ets/constant/PageAnim.ets#PageAnim",
+      "status": "canonical",
+      "callers": 2,
+      "upstream": "app/src/main/java/io/legado/app/constant/PageAnim.kt:1-37（pin 2e2c63c3）；golden 见 cases/misc-m1-constants",
+      "deletePlan": "",
+      "aliases": [
+        "PageAnim",
+        "PageAnim.kt",
+        "AnimOption"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #709 其余逻辑根批 M-1 登记。同 PR 收口 data/entities/Book.ets#getPageAnim 内联 3（scroll）与 view/SettingsSheet.ets 翻页选项字面量 0..8；上游仅 lint 用的 @IntDef Anim 注解不落（ArkTS 无注解约束）。"
+    },
+    {
       "id": "helpCoroutine",
       "capability": "链式协程 Coroutine<T>（onStart/onSuccess/onError/onFinally/onCancel/timeout/onErrorReturn/cancel/start/invokeOnCompletion 与确定性运行时）：全仓唯一出口",
       "canonical": "entry/src/main/ets/help/coroutine/Coroutine.ets#Coroutine",

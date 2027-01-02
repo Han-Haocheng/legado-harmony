@@ -9,7 +9,8 @@
  *  - 上游 combine(liveEvents, chapters, loading, otherSettings, aloudSettings) 状态流 → 本端 snapshot() +
  *    subscribeRefresh 回调；可证 = 字段取值与刷新时机；失效 = 每秒 AUDIO_PROGRESS 的合并/去重、章节列表 Room 流。
  *  - 上游 LiveEventBus（AUDIO_STATE/AUDIO_SUB_TITLE/AUDIO_SIZE/AUDIO_PROGRESS/AUDIO_SPEED/AUDIO_DS/PLAY_MODE_CHANGED）
- *    → 本端 onAudioEvent() 显式入口；EventBus 未移植。
+ *    → 本端 onAudioEvent() 显式入口；事件名常量表 constant/EventBus.ets 已落（M-1），事件总线替身是
+ *    utils/AppEventBus.ets（同步投递），本类仍不经总线投递。
  *  - 上游 AudioPlay.pause/resume/stop/adjustSpeed/adjustGain/setTimer 走 context.startService(Intent) →
  *    本端直接调 audioPlayService 的方法；可证 = 动作到状态的变化；失效 = 跨进程 Service 生命周期与重入。
  *  - 上游 playbackCapsuleGateway.prepareAudioBook/clearPreparedAudioBook → PlaybackCapsuleGatewayAdapter
@@ -27,7 +28,8 @@ import { BookChapterDao } from '../../data/dao/BookChapterDao';
 import { BookDao } from '../../data/dao/BookDao';
 import { PlaybackCapsuleGatewayAdapter } from '../../service/playback/PlaybackCapsuleGatewayAdapter';
 import { readAloudSessionStore } from '../../model/audio/ReadAloudSessionStore';
-import { audioPlayService, AudioPlayStatus } from '../../service/audio/AudioPlayService';
+import { audioPlayService } from '../../service/audio/AudioPlayService';
+import { Status } from '../../constant/Status';
 import { AudioPlayCoordinatorState } from './AudioPlayContract';
 import { AudioPlayCoordinatorPort, AudioPlaySettingsPort } from './AudioPlayViewModel';
 
@@ -111,9 +113,9 @@ export class AudioPlayCoordinator implements AudioPlayCoordinatorPort {
 
   /** 上游 :139-145 togglePlay：PLAY→pause、PAUSE→resume、其余→loadOrUpPlayUrl */
   togglePlay(): void {
-    if (audioPlay.status === AudioPlayStatus.PLAY) {
+    if (audioPlay.status === Status.PLAY) {
       audioPlayService.pause();
-    } else if (audioPlay.status === AudioPlayStatus.PAUSE) {
+    } else if (audioPlay.status === Status.PAUSE) {
       audioPlayService.resume();
     } else {
       audioPlay.loadOrUpPlayUrl();

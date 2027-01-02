@@ -743,6 +743,16 @@ L:warn
 | `help/book/BookContent.ets` / `help/book/ChapterImageCache.ets` | A 档（1:1，无平台偏差） | BookContent 数据类（同名异物：`model/webBook/BookContent.ets` 是上游 model/webBook 文件，不是本类）；ChapterImageCache 纯函数。golden s`bookContent`（4 项）、s`chapterImageCache`（6 项）。 |
 | case `cases/help-h1-basics`（8 件，9 场景 / 59 项） | 证据边界 | golden 由 pin `2e2c63c3` 的 12 个上游 Kotlin 文件经 kotlinc 编译执行（8 目标 + SourceType/ReplaceRule/NoStackTraceException/JsonExtensions）；边界 stub 只在 `manual-extractions.json`（共享 gson 24 文件 / jsonpath 5 类 / Room·Parcelable·Parcelize 注解 / TextUtils·AppLog·R·appCtx / GSON+fromJsonObject / BaseSource·BookSource·RssSource·BookContentProcess·ReaderLocalPresentation·SharedJsScope·Scriptable / Compose Color+toArgb+ColorUtils / TagColorPair）。replay 跑产品 `.ets` 复制出的 `.ts`（BookSource/RssSource/SourceScopeEvaluator 为同形边界替身）。**golden 基于 stub，不等于真实 Android/Gson/JsonPath/Compose 运行时等价；replay 只证 ETS 语义同值，不是 ArkTS 运行时等价。** |
 
+## 其余逻辑根批 M-1 常量表四档登记（issue #709，2027-01-02）
+
+| 项 | 类别 | 证据与理由 |
+|---|---|---|
+| `constant/{EventBus,IntentAction,NotificationId,Status,PageAnim}.ets` 5 个常量表 1:1 落盘（上游 `constant/*.kt`，pin `2e2c63c3`）；EventBus 37 / IntentAction 28 / NotificationId 11 / Status 3 / PageAnim 9 | A 档（1:1 常量表，无平台行为；按上游同名文件对应） | golden `cases/misc-m1-constants` 5 场景 / 88 项：上游 pin 的 5 个 `.kt` 真身经 kotlinc 编译执行（`gen-golden` 双跑一致 `stable=true`、`runs=2`），逐项 `NAME=VALUE` 按声明顺序对拍产品 `.ets` 重放（Node strip-types）；`@Suppress("ConstPropertyName")` 不落。唯一 stub 为 `androidx.annotation.IntDef` 注解（PageAnim.kt 的 lint 标记）。 |
+| `constant/EventBus.ets` 为 37 个事件名唯一常量源；`utils/AppEventBus.ets` 保留 14 个 `APP_EVENT_*` 兼容别名（值引自 EventBus）并继续导出 `AppEventType`（14 字面量联合，收窄自 EventBus.kt:7-19/:27） | 平台替身（事件总线替身范围不变，见上方「产品树」`utils/AppEventBus.ets` 条） | 原 `constant/AppEvent.ets`（14 常量子集）同 PR 删除；`bridge/BusSubscriptions.ets` 在禁碰写域外，仍从 `utils/AppEventBus` 按旧名导入（别名非第二份字面量；`node scripts/find-reuse.mjs EventBus` 命中 `eventBusConstants` 族）。事件总线实现未改：同步直投、无 sticky/延迟投递，可证/失效范围同上条。其余 23 个事件名常量只落常量表，本端暂无发射点，不伪造投递。 |
+| `PageAnim.kt` 的 `@IntDef Anim` 注解类与 `annotation class Anim` 不落 | 平台替身（注解仅 lint 用，无运行时语义） | 上游 `@IntDef` 约束参数取值 0..8；ArkTS 无注解约束，参数类型为 `number`，取值面由常量与调用方保证；golden 只对拍 9 个常量值。`PageAnim` 产品消费点：`data/entities/Book.ets#getPageAnim`（`scrollPageAnim`/`coverPageAnim`）与 `view/SettingsSheet.ets` 翻页选项 0..8 改引常量，原内联字面量删除。 |
+| `Book.getPageAnim()` 的全局默认仍为 `PageAnim.coverPageAnim`（0），不读用户改过的 `ReadBookConfig.pageAnim` | 已知偏差（沿用既有受限，本卡只把内联 0 换成 `PageAnim.coverPageAnim`） | `ReadBookConfig` 会反向 import 数据层，`Book.ets` 不能引；与上游 `Book.kt:278-285` 的全局回落语义差异沿用 `cases/book-readconfig` README 登记，未在本卡改变。 |
+| 同 PR 收口（§5.1 替换即删除） | 复用族登记 | `docs/facts/reuse-index.json` 新增 eventBusConstants / intentAction / notificationId / status / pageAnim 五族；删除 `constant/AppEvent.ets`（14 常量子集）；删除 `service/audio/AudioPlayService.ets` 内联 `AudioPlayStatus` 类；收口 `model/audio/AudioPlay.ets#status`、`feature/audio/AudioPlayContract.ets` 状态默认/isPlaying、`service/audio/AudioPlayBackgroundTask.ets` 1/3 分支、`model/SourceCallBack.ets` 28 项注释表；受影响既有 case 8 个（book-readconfig、b3-repoimpl-wave2、6 个 readaloud-*）补 PageAnim 拷贝/钉并复跑。 |
+
 ## help 批 H2 四档登记（help 其它域 6 件，issue #715，2027-01-02）
 
 | 项 | 类别 | 证据与理由 |
