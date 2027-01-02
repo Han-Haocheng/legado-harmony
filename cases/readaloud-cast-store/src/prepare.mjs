@@ -36,6 +36,7 @@ const PRODUCT_PIN_SHA = [
   ['entry/src/main/ets/model/audio/ReadAloudTypes.ets', '1c074a1610c6af3ec30e6797612a3981f893302bf84117fce3d8acc6bf4b0af7'],
   ['entry/src/main/ets/data/entities/BookCharacterProfile.ets', '34b20d28300476dd091713b65a21d6b203230e828f88e19d8f9d7bbaee7292a4'],
   ['entry/src/main/ets/data/entities/BookChapter.ets', '97f6740671f8326c20e50cb6316784f8dc380e263619b5d7074d7e199cf52e80'],
+  ['entry/src/main/ets/data/dao/BookChapterDao.ets', '76750ceb725e6428b0ae2102074e73ebd3945cf0e51d14fda9e0926e691321af'],
 ];
 for (const pin of PRODUCT_PIN_SHA) {
   const from = join(REPO, pin[0]);

@@ -29,7 +29,6 @@ const COPY_SET = [
   ['entry/src/main/ets/data/dao/TagGroupRuleDao.ets', 'entry/src/main/ets/data/dao/TagGroupRuleDao.ts'],
   ['entry/src/main/ets/data/BookGroupDaoImpl.ets', 'entry/src/main/ets/data/BookGroupDaoImpl.ts'],
   ['entry/src/main/ets/data/TagGroupRuleDaoImpl.ets', 'entry/src/main/ets/data/TagGroupRuleDaoImpl.ts'],
-  ['entry/src/main/ets/help/book/BookHelp.ets', 'entry/src/main/ets/help/book/BookHelp.ts'],
   ['entry/src/main/ets/help/book/BookExtensions.ets', 'entry/src/main/ets/help/book/BookExtensions.ts'],
   ['entry/src/main/ets/utils/ConvertExtensions.ets', 'entry/src/main/ets/utils/ConvertExtensions.ts'],
   ['entry/src/main/ets/help/config/AppConfigStore.ets', 'entry/src/main/ets/help/config/AppConfigStore.ts'],
@@ -87,7 +86,9 @@ assertProductPins({
     ['entry/src/main/ets/service/localBook/import/Utils.ets',
      'ff3e4a65939addedf35a3288db68ba8b9652692d837dd2b1fecc4cc8e9b9777d'],
     ['entry/src/main/ets/help/book/BookHelp.ets',
-     'e0c95ed57ced0b26a5618995bd0bf35f36defed943daa150ea39dd66f4f9a6fe'],
+     '65474dd06ec1f9ad5d79a5cfee7aa93c8ad93e264a0f041072becd1520123883'],
+    ['entry/src/main/ets/data/dao/BookChapterDao.ets',
+     '76750ceb725e6428b0ae2102074e73ebd3945cf0e51d14fda9e0926e691321af'],
     ['entry/src/main/ets/utils/StringUtils.ets',
      'c4032ffb3918d77a0e6449de5e7091c80de506775c4c64a5746fd3e5d5e77973'],
     ['entry/src/main/ets/utils/EncoderUtils.ets',
@@ -269,6 +270,16 @@ writeFileSync(join(TREE, 'entry/src/main/ets/stubs/KitCoreFileKit.ts'), [
   '  },',
   '  closeSync(fd: number): void { fdMap.delete(fd); },',
   '};',
+  '',
+].join('\n'));
+mkdirSync(join(TREE, 'entry/src/main/ets/help/book'), { recursive: true });
+writeFileSync(join(TREE, 'entry/src/main/ets/help/book/BookHelp.ts'), [
+  '// case 替身：BookHelp.updateCacheFolder/clearCache 边界桩（本 case 不测 BookHelp 内容/图片缓存；',
+  '// 真实实现与 golden 见 cases/bookhelp-content；findAndRebind 的缓存目录迁移不在本 case 断言内）。',
+  'export class BookHelp {',
+  '  static updateCacheFolder(_oldBook: any, _newBook: any): void {}',
+  '  static clearCache(_book: any): void {}',
+  '}',
   '',
 ].join('\n'));
 writeFileSync(join(TREE, 'entry/src/main/ets/stubs/KitHilog.ts'), '// case 替身：hilog 空壳（Logger 只在异常路径打日志）\nexport const hilog = { debug: () => void 0, info: () => void 0, warn: () => void 0, error: () => void 0 };\n');

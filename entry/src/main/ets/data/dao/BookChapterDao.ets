@@ -40,4 +40,18 @@ export interface BookChapterDao {
    * （书架/序号换算要一次查整架），属 BookChapterDao.ets 文件头已登记的签名偏差。
    */
   getChapterCacheInfoListForBook(bookUrl: string): Promise<BookChapterCacheInfo[]>;
+
+  /**
+   * 上游 BookChapterDao.update(vararg bookChapter: BookChapter)（Room @Update，按主键 bookUrl+index 整行更新）。
+   * ArkTS 单条形态：update(bookChapter: BookChapter) -> Promise<void>。
+   * 消费方：BookHelp.saveText / saveChapterTitle / saveToLocalTxt（wordCount / title 回写）。
+   */
+  update(bookChapter: BookChapter): Promise<void>;
+
+  /**
+   * 上游 BookChapterDao.updateOffsets(bookUrl: String, index: Int, diff: Long)：
+   * `update chapters set start = start + :diff, end = end + :diff where bookUrl = :bookUrl and index > :index`。
+   * 消费方：BookHelp.saveToLocalTxt 本地 TXT 章节正文改长/改短后平移后续章节偏移。
+   */
+  updateOffsets(bookUrl: string, index: number, diff: number): Promise<void>;
 }

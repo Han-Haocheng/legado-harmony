@@ -39,6 +39,16 @@ const SQL_VOLUME_MARKS_HEAD: string = 'SELECT book_url, chapter_index, is_volume
 
 const SQL_VOLUME_MARKS_TAIL: string = ') ORDER BY book_url ASC, chapter_index ASC';
 
+/** 上游 Room @Update：按主键（book_url + chapter_index）整行更新 */
+const SQL_UPDATE_CHAPTER: string = 'UPDATE chapters SET title = ?, url = ?, end_pos = ?, is_volume = ?, toc_level = ?,'
+  + ' base_url = ?, is_vip = ?, is_pay = ?, resource_url = ?, tag = ?, word_count = ?, chapter_start = ?,'
+  + ' chapter_end = ?, start_fragment_id = ?, end_fragment_id = ?, variable = ?, review_img = ?'
+  + ' WHERE book_url = ? AND chapter_index = ?';
+
+/** 上游 updateOffsets：update chapters set start = start + :diff, end = end + :diff where bookUrl = :bookUrl and index > :index */
+const SQL_UPDATE_OFFSETS: string = 'UPDATE chapters SET chapter_start = chapter_start + ?, chapter_end = chapter_end + ?'
+  + ' WHERE book_url = ? AND chapter_index > ?';
+
 /**
  * BookChapterDao 的 RDB 实现。整本目录覆盖写放在一个事务里。
  */
@@ -130,6 +140,49 @@ export class BookChapterDaoImpl implements BookChapterDao {
       await this.store.executeSql(SQL_DELETE_BY_BOOK, [bookUrl]);
     } catch (err) {
       Logger.error('BookChapterDaoImpl.delByBook failed: ' + (err as Error).message);
+      throw err as Error;
+    }
+  }
+
+  /**
+   * 上游 BookChapterDao.update(vararg bookChapter)：Room @Update 按主键整行更新。
+   * 本端单条形态：参数是 BookChapter（含 bookUrl / index）。
+   */
+  async update(chapter: BookChapter): Promise<void> {
+    try {
+      await this.store.executeSql(SQL_UPDATE_CHAPTER, [
+        chapter.title,
+        chapter.url,
+        chapter.endPos,
+        BookChapterDaoImpl.toInt(chapter.isVolume),
+        chapter.tocLevel,
+        chapter.baseUrl,
+        BookChapterDaoImpl.toInt(chapter.isVip),
+        BookChapterDaoImpl.toInt(chapter.isPay),
+        chapter.resourceUrl,
+        chapter.tag,
+        chapter.wordCount,
+        chapter.start,
+        chapter.end,
+        chapter.startFragmentId,
+        chapter.endFragmentId,
+        chapter.variable,
+        chapter.reviewImg,
+        chapter.bookUrl,
+        chapter.index,
+      ]);
+    } catch (err) {
+      Logger.error('BookChapterDaoImpl.update failed: ' + (err as Error).message);
+      throw err as Error;
+    }
+  }
+
+  /** 上游 BookChapterDao.updateOffsets(bookUrl, index, diff)：index 之后的章节 start/end 同加 diff */
+  async updateOffsets(bookUrl: string, index: number, diff: number): Promise<void> {
+    try {
+      await this.store.executeSql(SQL_UPDATE_OFFSETS, [diff, diff, bookUrl, index]);
+    } catch (err) {
+      Logger.error('BookChapterDaoImpl.updateOffsets failed: ' + (err as Error).message);
       throw err as Error;
     }
   }

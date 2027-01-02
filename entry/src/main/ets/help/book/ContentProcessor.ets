@@ -167,6 +167,69 @@ function isNotBlank(text: string): boolean {
  *   9. 切段（标题不缩进，其余每段加 indent）
  */
 export class ContentProcessor {
+  // ---------------------------------------------------------------------------
+  // 语义内容修订号（上游 ContentProcessor.kt:45-69 companion）
+  //   semanticRevision(bookUrl) / chapterRevision(bookUrl, chapterIndex) /
+  //   invalidateSemanticContent(bookUrl, chapterIndex = null)。
+  // 逻辑面 1:1：revision 是全局单调计数；整书失效盖过所有分章条目（并清掉分章表里该书的键）；
+  // 分章失效同时推进整书修订号（bookRevisions）。原 companion 的 processors / upReplaceRules 等
+  // 其余成员不在本端（ContentProcessor 在鸿蒙端为构造注入的处理器，无全局缓存表）。
+  // ---------------------------------------------------------------------------
+  private static revisionCounter: number = 0;
+  private static bookRevisions: Map<string, number> = new Map<string, number>();
+  private static wholeBookRevisions: Map<string, number> = new Map<string, number>();
+  private static chapterRevisions: Map<string, number> = new Map<string, number>();
+  private static readonly CHAPTER_KEY_SEP: string = "\u0000";
+
+  /** 上游 companion: semanticRevision(bookUrl): Long = bookRevisions[bookUrl] ?: 0 */
+  static semanticRevision(bookUrl: string): number {
+    const value: number | undefined = ContentProcessor.bookRevisions.get(bookUrl);
+    return value === undefined ? 0 : value;
+  }
+
+  /** 上游 companion: chapterRevision(bookUrl, chapterIndex): Long = max(whole, chapter) */
+  static chapterRevision(bookUrl: string, chapterIndex: number): number {
+    const whole: number | undefined = ContentProcessor.wholeBookRevisions.get(bookUrl);
+    const chapter: number | undefined =
+      ContentProcessor.chapterRevisions.get(ContentProcessor.chapterKey(bookUrl, chapterIndex));
+    const wholeValue: number = whole === undefined ? 0 : whole;
+    const chapterValue: number = chapter === undefined ? 0 : chapter;
+    return Math.max(wholeValue, chapterValue);
+  }
+
+  /** 上游 companion: invalidateSemanticContent(bookUrl: String, chapterIndex: Int? = null) */
+  static invalidateSemanticContent(bookUrl: string, chapterIndex: number | null = null): void {
+    ContentProcessor.revisionCounter++;
+    const next: number = ContentProcessor.revisionCounter;
+    if (chapterIndex === null) {
+      ContentProcessor.mergeMax(ContentProcessor.wholeBookRevisions, bookUrl, next);
+      const prefix: string = bookUrl + ContentProcessor.CHAPTER_KEY_SEP;
+      const toRemove: string[] = [];
+      ContentProcessor.chapterRevisions.forEach((_value: number, key: string): void => {
+        if (key.startsWith(prefix)) {
+          toRemove.push(key);
+        }
+      });
+      for (let i: number = 0; i < toRemove.length; i++) {
+        ContentProcessor.chapterRevisions.delete(toRemove[i]);
+      }
+    } else {
+      ContentProcessor.mergeMax(ContentProcessor.chapterRevisions,
+        ContentProcessor.chapterKey(bookUrl, chapterIndex), next);
+    }
+    ContentProcessor.mergeMax(ContentProcessor.bookRevisions, bookUrl, next);
+  }
+
+  private static chapterKey(bookUrl: string, chapterIndex: number): string {
+    return bookUrl + ContentProcessor.CHAPTER_KEY_SEP + chapterIndex.toString();
+  }
+
+  /** ConcurrentHashMap.merge(key, next) { a, b -> maxOf(a, b) } */
+  private static mergeMax(map: Map<string, number>, key: string, next: number): void {
+    const old: number | undefined = map.get(key);
+    map.set(key, old === undefined ? next : Math.max(old, next));
+  }
+
   private readonly book: BookLike;
   private readonly chapter: ChapterLike;
   private readonly settings: SettingsSnapshot;

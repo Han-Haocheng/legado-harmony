@@ -1,0 +1,169 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "io.legado.app.constant.Stubs",
+    "io.legado.app.data.Stubs",
+    "io.legado.app.data.entities.Entities",
+    "io.legado.app.help.book.BookHelpDeps",
+    "io.legado.app.model.localBook.LocalBookStub",
+    "io.legado.app.model.analyzeRule.AnalyzeUrlStub",
+    "io.legado.app.help.glide.progress.Progress",
+    "io.legado.app.domain.gateway.Gateways",
+    "io.legado.app.utils.UtilsStubs",
+    "io.legado.app.utils.FlowExt",
+    "android.graphics.BitmapFactory",
+    "android.util.Size",
+    "android.os.ParcelFileDescriptor",
+    "android.system.Os",
+    "android.net.Uri",
+    "android.content.Context",
+    "splitties.init.appCtx",
+    "com.script.rhino.runScriptWithContext",
+    "org.koin.core.context.GlobalContext",
+    "androidx.collection.LruCache",
+    "org.jsoup.Jsoup",
+    "org.jsoup.nodes.Document",
+    "kotlinx.coroutines.Coroutines",
+    "kotlinx.coroutines.Ensure",
+    "kotlinx.coroutines.flow.Flows",
+    "kotlinx.coroutines.flow.Extra",
+    "kotlinx.coroutines.sync.Mutex"
+  ],
+  "stubs": [
+    {
+      "symbol": "io.legado.app.constant.Stubs",
+      "path": "stubs/io/legado/app/constant/Stubs.kt",
+      "stub": "stubs/io/legado/app/constant/Stubs.kt"
+    },
+    {
+      "symbol": "io.legado.app.data.Stubs",
+      "path": "stubs/io/legado/app/data/Stubs.kt",
+      "stub": "stubs/io/legado/app/data/Stubs.kt"
+    },
+    {
+      "symbol": "io.legado.app.data.entities.Entities",
+      "path": "stubs/io/legado/app/data/entities/Entities.kt",
+      "stub": "stubs/io/legado/app/data/entities/Entities.kt"
+    },
+    {
+      "symbol": "io.legado.app.help.book.BookHelpDeps",
+      "path": "stubs/io/legado/app/help/book/BookHelpDeps.kt",
+      "stub": "stubs/io/legado/app/help/book/BookHelpDeps.kt"
+    },
+    {
+      "symbol": "io.legado.app.model.localBook.LocalBookStub",
+      "path": "stubs/io/legado/app/model/localBook/LocalBookStub.kt",
+      "stub": "stubs/io/legado/app/model/localBook/LocalBookStub.kt"
+    },
+    {
+      "symbol": "io.legado.app.model.analyzeRule.AnalyzeUrlStub",
+      "path": "stubs/io/legado/app/model/analyzeRule/AnalyzeUrlStub.kt",
+      "stub": "stubs/io/legado/app/model/analyzeRule/AnalyzeUrlStub.kt"
+    },
+    {
+      "symbol": "io.legado.app.help.glide.progress.Progress",
+      "path": "stubs/io/legado/app/help/glide/progress/Progress.kt",
+      "stub": "stubs/io/legado/app/help/glide/progress/Progress.kt"
+    },
+    {
+      "symbol": "io.legado.app.domain.gateway.Gateways",
+      "path": "stubs/io/legado/app/domain/gateway/Gateways.kt",
+      "stub": "stubs/io/legado/app/domain/gateway/Gateways.kt"
+    },
+    {
+      "symbol": "io.legado.app.utils.UtilsStubs",
+      "path": "stubs/io/legado/app/utils/UtilsStubs.kt",
+      "stub": "stubs/io/legado/app/utils/UtilsStubs.kt"
+    },
+    {
+      "symbol": "io.legado.app.utils.FlowExt",
+      "path": "stubs/io/legado/app/utils/FlowExt.kt",
+      "stub": "stubs/io/legado/app/utils/FlowExt.kt"
+    },
+    {
+      "symbol": "android.graphics.BitmapFactory",
+      "path": "stubs/android/graphics/BitmapFactory.kt",
+      "stub": "stubs/android/graphics/BitmapFactory.kt"
+    },
+    {
+      "symbol": "android.util.Size",
+      "path": "stubs/android/util/Size.kt",
+      "stub": "stubs/android/util/Size.kt"
+    },
+    {
+      "symbol": "android.os.ParcelFileDescriptor",
+      "path": "stubs/android/os/ParcelFileDescriptor.kt",
+      "stub": "stubs/android/os/ParcelFileDescriptor.kt"
+    },
+    {
+      "symbol": "android.system.Os",
+      "path": "stubs/android/system/Os.kt",
+      "stub": "stubs/android/system/Os.kt"
+    },
+    {
+      "symbol": "android.net.Uri",
+      "path": "stubs/android/net/Uri.kt",
+      "stub": "stubs/android/net/Uri.kt"
+    },
+    {
+      "symbol": "android.content.Context",
+      "path": "stubs/android/content/Context.kt",
+      "stub": "stubs/android/content/Context.kt"
+    },
+    {
+      "symbol": "splitties.init.appCtx",
+      "path": "stubs/splitties/init/Init.kt",
+      "stub": "stubs/splitties/init/Init.kt"
+    },
+    {
+      "symbol": "com.script.rhino.runScriptWithContext",
+      "path": "stubs/com/script/rhino/Rhino.kt",
+      "stub": "stubs/com/script/rhino/Rhino.kt"
+    },
+    {
+      "symbol": "org.koin.core.context.GlobalContext",
+      "path": "stubs/org/koin/core/context/GlobalContext.kt",
+      "stub": "stubs/org/koin/core/context/GlobalContext.kt"
+    },
+    {
+      "symbol": "androidx.collection.LruCache",
+      "path": "stubs/androidx/collection/LruCache.kt",
+      "stub": "stubs/androidx/collection/LruCache.kt"
+    },
+    {
+      "symbol": "org.jsoup.Jsoup",
+      "path": "stubs/org/jsoup/Jsoup.kt",
+      "stub": "stubs/org/jsoup/Jsoup.kt"
+    },
+    {
+      "symbol": "org.jsoup.nodes.Document",
+      "path": "stubs/org/jsoup/nodes/Document.kt",
+      "stub": "stubs/org/jsoup/nodes/Document.kt"
+    },
+    {
+      "symbol": "kotlinx.coroutines.Coroutines",
+      "path": "stubs/kotlinx/coroutines/Coroutines.kt",
+      "stub": "stubs/kotlinx/coroutines/Coroutines.kt"
+    },
+    {
+      "symbol": "kotlinx.coroutines.Ensure",
+      "path": "stubs/kotlinx/coroutines/Ensure.kt",
+      "stub": "stubs/kotlinx/coroutines/Ensure.kt"
+    },
+    {
+      "symbol": "kotlinx.coroutines.flow.Flows",
+      "path": "stubs/kotlinx/coroutines/flow/Flows.kt",
+      "stub": "stubs/kotlinx/coroutines/flow/Flows.kt"
+    },
+    {
+      "symbol": "kotlinx.coroutines.flow.Extra",
+      "path": "stubs/kotlinx/coroutines/flow/Extra.kt",
+      "stub": "stubs/kotlinx/coroutines/flow/Extra.kt"
+    },
+    {
+      "symbol": "kotlinx.coroutines.sync.Mutex",
+      "path": "stubs/kotlinx/coroutines/sync/Mutex.kt",
+      "stub": "stubs/kotlinx/coroutines/sync/Mutex.kt"
+    }
+  ]
+}

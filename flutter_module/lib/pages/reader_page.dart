@@ -36,6 +36,19 @@
 //   避免长章节一次性占满帧预算）；方案 b（自算行高/切行）需复刻 dart:ui 断行，无法与
 //   TextPainter 逐像素一致，风险高不选。载荷仍走 _PaginateRequest + 标量缩放因子 /
 //   TextScaler.linear 重建，布局键/回填/页眉页脚/翻页/进度口径不变。
+// #802 修复（D-R8-1）：_loadChapter 曾在 catch「不适用于卷」后递归 _loadChapter(index+1)，
+//   但入口守卫 `if (_loadingChapter || index < 0) return;` 此时仍为 true，递归调用被直接
+//   吞掉，只置了 _skippedVolume=true → banner 显示「卷章跳过」却停在卷章空正文 page=0/1。
+//   修法：卷章跳过改为同一次 _loadingChapter=true 在途保护内的 while 循环（不再递归重入），
+//   并按目录 isVolume 先行收敛落点/方向候选；后端仍报「不适用于卷」时继续循环下一候选。
+//   语义依据（ArkTS 侧）：entry/src/main/ets/view/ReaderView.ets:1382-1391（findReadable：
+//   按方向跳过卷章）、:1397-1406（normalizeReadableIndex：落点先向后、再向前兜底）、
+//   :2229-2248（goChapter：上一章/下一章跳过卷，到书首/书尾提示「已经是第一章/最后一章」
+//   并留在当前章）、:1332-1350（emptyHint：卷无正文 / 目录只有卷的空态文案）；
+//   entry/src/main/ets/bridge/methods/ReaderMethods.ets:115-117（卷章 processed=true 抛
+//   「不适用于卷」）；上游 legado-with-MD3 BookChapter.kt:45（isVolume=卷名，无正文）。
+//   _skippedVolume 只记「本次加载确实跳过了卷章」，与 _index/_content/_pages 同一次
+//   setState 落定，不再出现 skip=true 与停在卷章空页的错位。
 // boot 门沿用 B1 口径：app.bootstrap.status ready 之前不调任何其它能力（BusHub.ensureConnected）。
 
 import 'dart:async';
@@ -573,6 +586,8 @@ class _ReaderPageState extends State<ReaderPage>
   String? _paginateError;
   BusException? _error;
   bool _skippedVolume = false;
+  /// 目录只有卷、没有任何可读章节（空卷目录）：正文区按 ArkTS ReaderView.emptyHint 给空态。
+  bool _noReadableChapter = false;
   bool _loadingChapter = false;
 
   bool _lastUpPersisted = false;
@@ -700,6 +715,8 @@ class _ReaderPageState extends State<ReaderPage>
         _pendingKey = null;
         _paginateError = null;
         _error = null;
+        _skippedVolume = false;
+        _noReadableChapter = false;
         _page = 0;
         _phase = 'ready';
       });
@@ -715,7 +732,35 @@ class _ReaderPageState extends State<ReaderPage>
     }
   }
 
-  Future<void> _loadChapter(int index) async {
+  /// 目录中 index 对应条目的 isVolume 标记（目录未覆盖返回 null，交后端兜底判定）。
+  bool? _volumeFlagAt(int index) {
+    for (final _TocEntry entry in _toc) {
+      if (entry.index == index) {
+        return entry.isVolume;
+      }
+    }
+    return null;
+  }
+
+  /// 从 [from]（含）沿 [delta] 找下一个可加载候选章：跳过目录已标卷章与 [tried] 中已被
+  /// 后端判卷的索引；目录未覆盖的 index 不判卷、原样返回，等后端报「不适用于卷」再推进。
+  /// 依据 ArkTS ReaderView.findReadable（entry/src/main/ets/view/ReaderView.ets:1382-1391）。
+  int _nextReadableCandidate(int from, int delta, Set<int> tried) {
+    int target = from;
+    while (target >= 0 && target < _chapterCount) {
+      if (!tried.contains(target) && _volumeFlagAt(target) != true) {
+        return target;
+      }
+      target += delta;
+    }
+    return -1;
+  }
+
+  /// 加载章节正文。[direction] 语义：0 = 落点（打开/进度恢复/目录跳转，卷章先向后找、
+  /// 找不到再向前兜底）；+1/-1 = 下一章/上一章方向（只沿该方向跳过卷章）。
+  /// #802：卷章跳过在后端错误分支与目录 isVolume 上均走「同一次在途加载内循环」，
+  /// 不再递归调用自身，因此不会再被入口 _loadingChapter 守卫自锁。
+  Future<void> _loadChapter(int index, {int direction = 0}) async {
     if (_loadingChapter || index < 0) {
       return;
     }
@@ -725,47 +770,106 @@ class _ReaderPageState extends State<ReaderPage>
     }
     final BusClient bus = BusHub.instance.client;
     try {
-      final Map<String, Object?> chapter = await bus.readerChapterContent(
-        bookUrl: _bookUrl,
-        index: index,
-        processed: true,
-      );
-      if (!mounted) {
-        return;
-      }
-      _resetTurnTransition();
-      setState(() {
-        _content = chapter;
-        _index = ((chapter['index'] as num?) ?? index).toInt();
-        _chapterCount =
-            ((chapter['chapterCount'] as num?) ?? _chapterCount).toInt();
-        _skippedVolume = false;
-        _pages = const <_PagedPage>[];
-        _pagesValid = false;
-        _pagesKey = null;
-        _pendingKey = null;
-        _paginateError = null;
-        _error = null;
-        _page = 0;
-      });
-      await _uploadProgress();
-    } on BusException catch (error) {
-      final bool volumeSkip = error.message.contains('不适用于卷');
-      if (volumeSkip && index + 1 < _chapterCount) {
-        if (mounted) {
-          setState(() {
-            _skippedVolume = true;
-          });
+      final Set<int> tried = <int>{};
+      bool fallbackBackward = direction == 0;
+      int searchDir = direction < 0 ? -1 : 1;
+      int target;
+      if (_toc.isEmpty ||
+          _chapterCount <= 0 ||
+          (direction == 0 && index >= _chapterCount)) {
+        // 目录未就绪或落点越界：不做本地卷判定，保持原行为交后端校验。
+        // 与 ArkTS 边界偏差（#802 只修自锁不扩边界）：direction=0 且落点
+        // index >= _chapterCount 时不照 normalizeReadableIndex 回退重定位，仍保留
+        // 原行为的 bus-error。
+        target = index;
+        fallbackBackward = false;
+      } else {
+        target = _nextReadableCandidate(index, searchDir, tried);
+        if (target < 0 && fallbackBackward) {
+          // 末尾卷落点：向后再向前兜底（ArkTS normalizeReadableIndex，ReaderView.ets:1397-1406）。
+          fallbackBackward = false;
+          searchDir = -1;
+          target = _nextReadableCandidate(index - 1, -1, tried);
         }
-        await _loadChapter(index + 1);
+      }
+      if (target < 0) {
+        // 方向尽头没有可读章：当前正文/页数/进度保持不动，对齐 ArkTS goChapter 提示。
+        if (mounted) {
+          if (direction == 0) {
+            setState(() {
+              _noReadableChapter = true;
+              _skippedVolume = false;
+            });
+          } else {
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content: Text(direction < 0 ? '已经是第一章' : '已经是最后一章'),
+            ));
+          }
+        }
         return;
       }
-      if (mounted) {
-        setState(() {
-          _phase = 'bus-error';
-          _detail = error.toString();
-          _error = error;
-        });
+      bool skippedVolume = target != index;
+      while (true) {
+        tried.add(target);
+        try {
+          final Map<String, Object?> chapter = await bus.readerChapterContent(
+            bookUrl: _bookUrl,
+            index: target,
+            processed: true,
+          );
+          if (!mounted) {
+            return;
+          }
+          _resetTurnTransition();
+          setState(() {
+            _content = chapter;
+            _index = ((chapter['index'] as num?) ?? target).toInt();
+            _chapterCount =
+                ((chapter['chapterCount'] as num?) ?? _chapterCount).toInt();
+            // skip 标记只记本次加载确实跳过了卷章，与 _index/_content/_pages 同一帧落定。
+            _skippedVolume = skippedVolume;
+            _noReadableChapter = false;
+            _pages = const <_PagedPage>[];
+            _pagesValid = false;
+            _pagesKey = null;
+            _pendingKey = null;
+            _paginateError = null;
+            _error = null;
+            _page = 0;
+          });
+          await _uploadProgress();
+          return;
+        } on BusException catch (error) {
+          if (error.message.contains('不适用于卷')) {
+            // 目录未标卷或标记过期（后端 ReaderMethods.ets:115-117 仍判卷）：留在同一次
+            // 在途加载内按方向继续找下一候选，绝不递归重入 _loadChapter。
+            int next =
+                _nextReadableCandidate(target + searchDir, searchDir, tried);
+            if (next < 0 && fallbackBackward) {
+              fallbackBackward = false;
+              searchDir = -1;
+              next = _nextReadableCandidate(index - 1, -1, tried);
+            }
+            if (next >= 0) {
+              target = next;
+              skippedVolume = true;
+              continue;
+            }
+            // 卷章错误且已无可读候选：落到既有错误态（保留原提示），不置 skip。
+            // 与 ArkTS 边界偏差（#802 只修自锁不扩边界）：±1 方向且目录未标卷、
+            // 后端判卷为方向末候选时落 bus-error，而非 goChapter 的
+            // 「已经是第一章/最后一章」尽头提示（该提示只在本地目录判定已无
+            // 可读候选时给出，见上方 target < 0 分支）。
+          }
+          if (mounted) {
+            setState(() {
+              _phase = 'bus-error';
+              _detail = error.toString();
+              _error = error;
+            });
+          }
+          return;
+        }
       }
     } finally {
       _loadingChapter = false;
@@ -1112,9 +1216,9 @@ class _ReaderPageState extends State<ReaderPage>
       );
     }
     final String title = _chapterTitleOf(_index);
-    final bool hasPrevChapter = _index > 0;
+    final bool hasPrevChapter = !_noReadableChapter && _index > 0;
     final bool hasNextChapter =
-        _chapterCount <= 0 || _index + 1 < _chapterCount;
+        !_noReadableChapter && (_chapterCount <= 0 || _index + 1 < _chapterCount);
     final String readout = 'phase=ready chapter=$_index/$_chapterCount pos=$_pos'
         ' page=$_page/${_pages.length} restCount=$_restoredCount'
         ' skip=$_skippedVolume up=$_lastUpPersisted pub=$_lastUpPublished'
@@ -1162,6 +1266,13 @@ class _ReaderPageState extends State<ReaderPage>
       body: SafeArea(
         child: LayoutBuilder(
           builder: (BuildContext context, BoxConstraints constraints) {
+            // 目录只有卷、没有可读章节：与 ArkTS ReaderView.emptyHint 同口径（ReaderView.ets:1346-1348）。
+            if (_noReadableChapter) {
+              return const EmptyState(
+                icon: Icons.menu_book_outlined,
+                message: '本书目录只有卷，没有可读的章节',
+              );
+            }
             // 分页失败优先于旧页/占位：无论 _pages 是否非空都展示失败态与重试入口。
             if (_paginateError != null) {
               return ErrorView(
@@ -1311,7 +1422,8 @@ class _ReaderPageState extends State<ReaderPage>
                     child: FilledButton.tonal(
                       key: const Key('btnReaderPrev'),
                       onPressed: hasPrevChapter
-                          ? () => unawaited(_loadChapter(_index - 1))
+                          ? () => unawaited(
+                              _loadChapter(_index - 1, direction: -1))
                           : null,
                       child: const Text('上一章'),
                     ),
@@ -1327,7 +1439,8 @@ class _ReaderPageState extends State<ReaderPage>
                     child: FilledButton.tonal(
                       key: const Key('btnReaderNext'),
                       onPressed: hasNextChapter
-                          ? () => unawaited(_loadChapter(_index + 1))
+                          ? () => unawaited(
+                              _loadChapter(_index + 1, direction: 1))
                           : null,
                       child: const Text('下一章'),
                     ),

@@ -401,6 +401,33 @@ export class EpubBookParser implements BookParser {
   }
 
   /**
+   * 上游 LocalBook.getContent 的 EPUB 分支（EpubFile.getContent）的同步切片：
+   * 复用已解压目录读取本章正文；尚未解压 / 未注入缓存目录时返回 null（上游 String? 缺失语义）。
+   * 证据边界：只走已解压缓存，不在此处触发异步解压（解压仍由 ensureExtracted 承担）。
+   */
+  static loadChapterContentSync(book: Book, chapter: BookChapter): string | null {
+    const dir: string = EpubBookParser.extractedDirOf(book);
+    if (dir.length === 0) {
+      return null;
+    }
+    const href: string = Strings.substringBeforeLast(chapter.url, '#');
+    if (href.length === 0 || href.indexOf(EPUB_TOC_PREFIX) === 0) {
+      // 目录容器（卷标题页）没有正文资源，上游 getContent 同样返回空串
+      return '';
+    }
+    let raw: string = '';
+    try {
+      const opf: OpfInfo = EpubBookParser.loadOpf(dir, book.name);
+      raw = EpubBookParser.readChapterHtml(dir, opf, chapter);
+    } catch (err) {
+      Logger.error('读取 EPUB 章节失败: ' + chapter.url + ' ' + (err as Error).message);
+      return '';
+    }
+    const pretty: string = prettyPrintBlockNewlines(raw);
+    return plainText(pretty, true);
+  }
+
+  /**
    * 注入给 KitEpubInfoProvider 的 canonical 兜底构造器（旁路：直接吃解压目录）。
    *
    * 只做「定位 + 一次 tokenize → 交给唯一装配器 EpubBookAssembler.build」：
