@@ -1,0 +1,301 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "android.annotation.SuppressLint",
+    "android.app.Application",
+    "android.app.Notification",
+    "android.app.Service",
+    "android.content.ContentResolver",
+    "android.content.Context",
+    "android.content.Intent",
+    "android.content.pm.PackageInfo",
+    "android.content.pm.PackageManager",
+    "android.content.pm.Signature",
+    "android.net.Uri",
+    "android.os.Build",
+    "android.os.PowerManager",
+    "android.provider.Settings",
+    "androidx.annotation.Keep",
+    "androidx.compose.runtime.Stable",
+    "androidx.core.app.NotificationCompat",
+    "androidx.core.net.Uri",
+    "androidx.lifecycle.Lifecycle",
+    "com.jeremyliao.liveeventbus.LiveEventBus",
+    "io.legado.app.BuildConfig",
+    "io.legado.app.R",
+    "io.legado.app.base.BaseService",
+    "io.legado.app.base.BaseViewModel",
+    "io.legado.app.data.entities.Book",
+    "io.legado.app.data.entities.BookChapter",
+    "io.legado.app.data.repository.UploadRepository",
+    "io.legado.app.domain.model.readaloud.ReadAloudSessionStatus",
+    "io.legado.app.help.crypto.Digest",
+    "io.legado.app.help.crypto.ToHexString",
+    "io.legado.app.help.http.Http",
+    "io.legado.app.help.update.AppVariant",
+    "io.legado.app.model.AudioPlay",
+    "io.legado.app.model.ReadAloud",
+    "io.legado.app.model.ReadAloudSessionStore",
+    "io.legado.app.service.AudioPlayService",
+    "io.legado.app.service.BaseReadAloudService",
+    "io.legado.app.ui.main.MainActivity",
+    "io.legado.app.utils.IntentExtensions",
+    "io.legado.app.utils.TextUtils",
+    "kotlinx.coroutines.Coroutines",
+    "kotlinx.coroutines.channels.Channel",
+    "kotlinx.coroutines.flow.Flows",
+    "org.apache.commons.lang3.time.FastDateFormat",
+    "org.koin.android.ext.android.Inject",
+    "org.koin.core.context.Koin",
+    "probe.Probe",
+    "splitties.Init",
+    "splitties.SystemServices"
+  ],
+  "stubs": [
+    {
+      "symbol": "android.annotation.SuppressLint",
+      "path": "stubs/android/annotation/SuppressLint.java",
+      "stub": "stubs/android/annotation/SuppressLint.java"
+    },
+    {
+      "symbol": "android.app.Application",
+      "path": "stubs/android/app/Application.java",
+      "stub": "stubs/android/app/Application.java"
+    },
+    {
+      "symbol": "android.app.Notification",
+      "path": "stubs/android/app/Notification.java",
+      "stub": "stubs/android/app/Notification.java"
+    },
+    {
+      "symbol": "android.app.Service",
+      "path": "stubs/android/app/Service.java",
+      "stub": "stubs/android/app/Service.java"
+    },
+    {
+      "symbol": "android.content.ContentResolver",
+      "path": "stubs/android/content/ContentResolver.java",
+      "stub": "stubs/android/content/ContentResolver.java"
+    },
+    {
+      "symbol": "android.content.Context",
+      "path": "stubs/android/content/Context.java",
+      "stub": "stubs/android/content/Context.java"
+    },
+    {
+      "symbol": "android.content.Intent",
+      "path": "stubs/android/content/Intent.java",
+      "stub": "stubs/android/content/Intent.java"
+    },
+    {
+      "symbol": "android.content.pm.PackageInfo",
+      "path": "stubs/android/content/pm/PackageInfo.java",
+      "stub": "stubs/android/content/pm/PackageInfo.java"
+    },
+    {
+      "symbol": "android.content.pm.PackageManager",
+      "path": "stubs/android/content/pm/PackageManager.java",
+      "stub": "stubs/android/content/pm/PackageManager.java"
+    },
+    {
+      "symbol": "android.content.pm.Signature",
+      "path": "stubs/android/content/pm/Signature.java",
+      "stub": "stubs/android/content/pm/Signature.java"
+    },
+    {
+      "symbol": "android.net.Uri",
+      "path": "stubs/android/net/Uri.java",
+      "stub": "stubs/android/net/Uri.java"
+    },
+    {
+      "symbol": "android.os.Build",
+      "path": "stubs/android/os/Build.java",
+      "stub": "stubs/android/os/Build.java"
+    },
+    {
+      "symbol": "android.os.PowerManager",
+      "path": "stubs/android/os/PowerManager.java",
+      "stub": "stubs/android/os/PowerManager.java"
+    },
+    {
+      "symbol": "android.provider.Settings",
+      "path": "stubs/android/provider/Settings.java",
+      "stub": "stubs/android/provider/Settings.java"
+    },
+    {
+      "symbol": "androidx.annotation.Keep",
+      "path": "stubs/androidx/annotation/Keep.java",
+      "stub": "stubs/androidx/annotation/Keep.java"
+    },
+    {
+      "symbol": "androidx.compose.runtime.Stable",
+      "path": "stubs/androidx/compose/runtime/Stable.kt",
+      "stub": "stubs/androidx/compose/runtime/Stable.kt"
+    },
+    {
+      "symbol": "androidx.core.app.NotificationCompat",
+      "path": "stubs/androidx/core/app/NotificationCompat.java",
+      "stub": "stubs/androidx/core/app/NotificationCompat.java"
+    },
+    {
+      "symbol": "androidx.core.net.Uri",
+      "path": "stubs/androidx/core/net/UriKt.kt",
+      "stub": "stubs/androidx/core/net/UriKt.kt"
+    },
+    {
+      "symbol": "androidx.lifecycle.Lifecycle",
+      "path": "stubs/androidx/lifecycle/Lifecycle.kt",
+      "stub": "stubs/androidx/lifecycle/Lifecycle.kt"
+    },
+    {
+      "symbol": "com.jeremyliao.liveeventbus.LiveEventBus",
+      "path": "stubs/com/jeremyliao/liveeventbus/LiveEventBus.kt",
+      "stub": "stubs/com/jeremyliao/liveeventbus/LiveEventBus.kt"
+    },
+    {
+      "symbol": "io.legado.app.BuildConfig",
+      "path": "stubs/io/legado/app/BuildConfig.java",
+      "stub": "stubs/io/legado/app/BuildConfig.java"
+    },
+    {
+      "symbol": "io.legado.app.R",
+      "path": "stubs/io/legado/app/R.java",
+      "stub": "stubs/io/legado/app/R.java"
+    },
+    {
+      "symbol": "io.legado.app.base.BaseService",
+      "path": "stubs/io/legado/app/base/BaseService.kt",
+      "stub": "stubs/io/legado/app/base/BaseService.kt"
+    },
+    {
+      "symbol": "io.legado.app.base.BaseViewModel",
+      "path": "stubs/io/legado/app/base/BaseViewModel.kt",
+      "stub": "stubs/io/legado/app/base/BaseViewModel.kt"
+    },
+    {
+      "symbol": "io.legado.app.data.entities.Book",
+      "path": "stubs/io/legado/app/data/entities/Book.kt",
+      "stub": "stubs/io/legado/app/data/entities/Book.kt"
+    },
+    {
+      "symbol": "io.legado.app.data.entities.BookChapter",
+      "path": "stubs/io/legado/app/data/entities/BookChapter.kt",
+      "stub": "stubs/io/legado/app/data/entities/BookChapter.kt"
+    },
+    {
+      "symbol": "io.legado.app.data.repository.UploadRepository",
+      "path": "stubs/io/legado/app/data/repository/UploadRepository.kt",
+      "stub": "stubs/io/legado/app/data/repository/UploadRepository.kt"
+    },
+    {
+      "symbol": "io.legado.app.domain.model.readaloud.ReadAloudSessionStatus",
+      "path": "stubs/io/legado/app/domain/model/readaloud/ReadAloudSessionStatus.kt",
+      "stub": "stubs/io/legado/app/domain/model/readaloud/ReadAloudSessionStatus.kt"
+    },
+    {
+      "symbol": "io.legado.app.help.crypto.Digest",
+      "path": "stubs/io/legado/app/help/crypto/DigestStub.kt",
+      "stub": "stubs/io/legado/app/help/crypto/DigestStub.kt"
+    },
+    {
+      "symbol": "io.legado.app.help.crypto.ToHexString",
+      "path": "stubs/io/legado/app/help/crypto/ToHexStringStub.kt",
+      "stub": "stubs/io/legado/app/help/crypto/ToHexStringStub.kt"
+    },
+    {
+      "symbol": "io.legado.app.help.http.Http",
+      "path": "stubs/io/legado/app/help/http/HttpStub.kt",
+      "stub": "stubs/io/legado/app/help/http/HttpStub.kt"
+    },
+    {
+      "symbol": "io.legado.app.help.update.AppVariant",
+      "path": "stubs/io/legado/app/help/update/AppVariantStub.kt",
+      "stub": "stubs/io/legado/app/help/update/AppVariantStub.kt"
+    },
+    {
+      "symbol": "io.legado.app.model.AudioPlay",
+      "path": "stubs/io/legado/app/model/AudioPlay.kt",
+      "stub": "stubs/io/legado/app/model/AudioPlay.kt"
+    },
+    {
+      "symbol": "io.legado.app.model.ReadAloud",
+      "path": "stubs/io/legado/app/model/ReadAloud.kt",
+      "stub": "stubs/io/legado/app/model/ReadAloud.kt"
+    },
+    {
+      "symbol": "io.legado.app.model.ReadAloudSessionStore",
+      "path": "stubs/io/legado/app/model/ReadAloudSessionStore.kt",
+      "stub": "stubs/io/legado/app/model/ReadAloudSessionStore.kt"
+    },
+    {
+      "symbol": "io.legado.app.service.AudioPlayService",
+      "path": "stubs/io/legado/app/service/AudioPlayService.kt",
+      "stub": "stubs/io/legado/app/service/AudioPlayService.kt"
+    },
+    {
+      "symbol": "io.legado.app.service.BaseReadAloudService",
+      "path": "stubs/io/legado/app/service/BaseReadAloudService.kt",
+      "stub": "stubs/io/legado/app/service/BaseReadAloudService.kt"
+    },
+    {
+      "symbol": "io.legado.app.ui.main.MainActivity",
+      "path": "stubs/io/legado/app/ui/main/MainActivity.kt",
+      "stub": "stubs/io/legado/app/ui/main/MainActivity.kt"
+    },
+    {
+      "symbol": "io.legado.app.utils.IntentExtensions",
+      "path": "stubs/io/legado/app/utils/IntentExtensions.kt",
+      "stub": "stubs/io/legado/app/utils/IntentExtensions.kt"
+    },
+    {
+      "symbol": "io.legado.app.utils.TextUtils",
+      "path": "stubs/io/legado/app/utils/TextUtilsStub.kt",
+      "stub": "stubs/io/legado/app/utils/TextUtilsStub.kt"
+    },
+    {
+      "symbol": "kotlinx.coroutines.Coroutines",
+      "path": "stubs/kotlinx/coroutines/Coroutines.kt",
+      "stub": "stubs/kotlinx/coroutines/Coroutines.kt"
+    },
+    {
+      "symbol": "kotlinx.coroutines.channels.Channel",
+      "path": "stubs/kotlinx/coroutines/channels/Channel.kt",
+      "stub": "stubs/kotlinx/coroutines/channels/Channel.kt"
+    },
+    {
+      "symbol": "kotlinx.coroutines.flow.Flows",
+      "path": "stubs/kotlinx/coroutines/flow/Flows.kt",
+      "stub": "stubs/kotlinx/coroutines/flow/Flows.kt"
+    },
+    {
+      "symbol": "org.apache.commons.lang3.time.FastDateFormat",
+      "path": "stubs/org/apache/commons/lang3/time/FastDateFormat.java",
+      "stub": "stubs/org/apache/commons/lang3/time/FastDateFormat.java"
+    },
+    {
+      "symbol": "org.koin.android.ext.android.Inject",
+      "path": "stubs/org/koin/android/ext/android/InjectStub.kt",
+      "stub": "stubs/org/koin/android/ext/android/InjectStub.kt"
+    },
+    {
+      "symbol": "org.koin.core.context.Koin",
+      "path": "stubs/org/koin/core/context/KoinStub.kt",
+      "stub": "stubs/org/koin/core/context/KoinStub.kt"
+    },
+    {
+      "symbol": "probe.Probe",
+      "path": "stubs/probe/Probe.java",
+      "stub": "stubs/probe/Probe.java"
+    },
+    {
+      "symbol": "splitties.Init",
+      "path": "stubs/splitties/Init.kt",
+      "stub": "stubs/splitties/Init.kt"
+    },
+    {
+      "symbol": "splitties.SystemServices",
+      "path": "stubs/splitties/SystemServices.kt",
+      "stub": "stubs/splitties/SystemServices.kt"
+    }
+  ]
+}

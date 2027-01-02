@@ -3623,6 +3623,97 @@
       ],
       "enforceTargetCmd": null,
       "note": "2027-01-02 其余逻辑根批 M-4（#741）登记：唯一全局搜索 WS 处理面；KtorServer.startWebSocket 的 /searchBook 路由调用；依赖经静态 configure(useCase, cacheGateway, prefs) 注入（Koin 替身）。"
+    },
+    {
+      "id": "bookSourceCheckService",
+      "capability": "书源校验前台服务（start/stop 入口、通知/唤醒锁/前台生命周期、StartBookSourceCheckUseCase 驱动、完成/取消通知文案）",
+      "canonical": "entry/src/main/ets/service/BookSourceCheckService.ets#BookSourceCheckService",
+      "mergeTarget": "entry/src/main/ets/service/BookSourceCheckService.ets",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/service/BookSourceCheckService.kt（pin 2e2c63c3）；golden cases/misc-m5a-logic-roots s01–s08（47 项）",
+      "deletePlan": null,
+      "aliases": [
+        "bookSourceCheckService",
+        "BookSourceCheckService",
+        "书源校验服务",
+        "bookSourceCheckRequestKey"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 其余逻辑根批 M-5a（#749）登记：唯一书源校验服务实现；平台侧经 BookSourceCheckServiceHost/BookSourceCheckServiceContext 端口注入（B 档四档登记见 docs/known-deviations.md）。当前无产品调用点（死码，待接线卡；不碰 di/AppModule.ets）。"
+    },
+    {
+      "id": "playbackCapsuleGateway",
+      "capability": "播放胶囊网关（state 投影 + setSessionAvailable/prepareAudioBook/clearPreparedAudioBook/togglePause/stop）",
+      "canonical": "entry/src/main/ets/service/playback/PlaybackCapsuleGatewayAdapter.ets#PlaybackCapsuleGatewayAdapter",
+      "mergeTarget": "entry/src/main/ets/service/playback/PlaybackCapsuleGatewayAdapter.ets",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/service/playback/PlaybackCapsuleGatewayAdapter.kt + domain/gateway/PlaybackCapsuleGateway.kt（pin 2e2c63c3）；golden cases/misc-m5a-logic-roots s09–s13（44 项）",
+      "deletePlan": null,
+      "aliases": [
+        "playbackCapsuleGateway",
+        "PlaybackCapsuleGateway",
+        "PlaybackCapsuleGatewayAdapter",
+        "播放胶囊",
+        "胶囊投影"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 其余逻辑根批 M-5a（#749）登记：同 PR 删除旧日志替身 service/audio/PlaybackCapsuleGateway.ets，feature/audio/AudioPlayCoordinator.ets 改引本类并注入 readAloudSessionStore；域接口 domain/gateway/PlaybackCapsuleGateway.ets 保持契约声明。"
+    },
+    {
+      "id": "baseRuleViewModel",
+      "capability": "规则导入/导出 ViewModel 基类（过滤/搜索/分组/多选/导入状态机/导出到 Uri/上传/事件队列）",
+      "canonical": "entry/src/main/ets/base/BaseRuleViewModel.ets#BaseRuleViewModel",
+      "mergeTarget": "entry/src/main/ets/base/BaseRuleViewModel.ets",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/base/BaseRuleViewModel.kt（pin 2e2c63c3）；golden cases/misc-m5a-logic-roots s14–s16（67 项）",
+      "deletePlan": null,
+      "aliases": [
+        "baseRuleViewModel",
+        "BaseRuleViewModel",
+        "BaseRuleEvent",
+        "规则导入状态机",
+        "规则导出"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 其余逻辑根批 M-5a（#749）登记：规则类 ViewModel 的唯一基类（ArkTS 平台边界：RuleViewModelPlatform 与 UploadRepository 注入；上游 7 个子类规则 VM 尚未接线，按死码登记）。"
+    },
+    {
+      "id": "baseImportUiState",
+      "capability": "规则导入 UI 状态（ImportItemWrapper / ImportStatus / BaseImportUiState Idle·Loading·Error·Success）",
+      "canonical": "entry/src/main/ets/ui/widget/components/importComponents/ImportState.ets#BaseImportUiState",
+      "mergeTarget": "entry/src/main/ets/ui/widget/components/importComponents/ImportState.ets",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/ui/widget/components/importComponents/ImportState.kt（pin 2e2c63c3）；golden cases/misc-m5a-logic-roots s15（24 项）",
+      "deletePlan": null,
+      "aliases": [
+        "ImportState",
+        "BaseImportUiState",
+        "ImportItemWrapper",
+        "ImportStatus"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 其余逻辑根批 M-5a（#749）登记：sealed interface → 单类 + kind 标签（Idle/Loading/Error/Success）+ copyWith*；RssSourceModel 的计数摘要 RssImportResult 是页级投影，不属本类型。"
+    },
+    {
+      "id": "uploadRepository",
+      "capability": "规则上传仓库接口（upload(fileName, file, contentType)）",
+      "canonical": "entry/src/main/ets/data/repository/UploadRepository.ets#UploadRepository",
+      "mergeTarget": "entry/src/main/ets/data/repository/UploadRepository.ets",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/data/repository/UploadRepository.kt（pin 2e2c63c3）；BaseRuleViewModel.uploadSelectedRules 调用面",
+      "deletePlan": null,
+      "aliases": [
+        "uploadRepository",
+        "UploadRepository",
+        "DirectLinkUploadRepository"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 其余逻辑根批 M-5a（#749）登记：既有 canonical（DirectLinkUpload 未移植，DirectLinkUploadRepository 留空待接入）；BaseRuleViewModel 构造注入该接口，不另写上传实现。"
     }
   ],
   "exempt": [
