@@ -34,6 +34,7 @@ import {
   APP_EVENT_TTS_PROGRESS,
   AppEventBus
 } from '../../utils/AppEventBus';
+import type { AppEventType } from '../../utils/AppEventBus';
 
 /** 上游 constant/Status.kt（STOP=0/PLAY=1/PAUSE=3）；M-1 合入后改引 constant/Status */
 const STATUS_STOP: number = 0;
@@ -85,7 +86,7 @@ export class PlaybackCapsuleGatewayAdapter implements PlaybackCapsuleGateway {
     const initialBook: Book | null = audioPlay.book;
     this.serviceAudioBookUrl = audioPlayService.isRun && initialBook !== null ? initialBook.bookUrl : null;
     this.current = selectPlaybackCapsule(this.readAloudSnapshot(), this.audioBookSnapshot(), null);
-    const keys: string[] = [APP_EVENT_AUDIO_STATE, APP_EVENT_AUDIO_PROGRESS, APP_EVENT_AUDIO_SIZE,
+    const keys: AppEventType[] = [APP_EVENT_AUDIO_STATE, APP_EVENT_AUDIO_PROGRESS, APP_EVENT_AUDIO_SIZE,
       APP_EVENT_AUDIO_SUB_TITLE, APP_EVENT_ALOUD_STATE, APP_EVENT_TTS_PROGRESS];
     for (const key of keys) {
       this.unsubscribers.push(AppEventBus.subscribe(key, (): void => { this.refresh(); }));

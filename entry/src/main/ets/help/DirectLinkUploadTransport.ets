@@ -15,14 +15,14 @@
  *   带异常栈文本的 errStrResponse，本端返回固定文案「请求体不是合法的JSON格式」（随后 upLoad 抛
  *   上传失败,... 的前缀一致、正文不同）；retry/headers/Charset/JS 选项未参与上传。
  */
-import { AnalyzeUrl } from '../../model/analyzeRule/AnalyzeUrl';
-import type { UrlSpec } from '../../model/analyzeRule/AnalyzeUrl';
+import { AnalyzeUrl } from '../model/analyzeRule/AnalyzeUrl';
+import type { UrlSpec } from '../model/analyzeRule/AnalyzeUrl';
 import { fileIo as fs } from '@kit.CoreFileKit';
-import { HttpHelper } from '../http/HttpHelper';
-import { newCallResponse, postMultipart, text } from '../http/OkHttpUtils';
-import type { RequestBuilder } from '../http/Request';
-import type { Response } from '../http/Response';
-import { StrResponse } from '../http/StrResponse';
+import { HttpHelper } from './http/HttpHelper';
+import { newCallResponse, postMultipart, text } from './http/OkHttpUtils';
+import type { RequestBuilder } from './http/Request';
+import type { Response } from './http/Response';
+import { StrResponse } from './http/StrResponse';
 
 /** 上游 java.io.File 的替身：以本地路径表示文件对象（压缩后的临时 zip 也用它）。 */
 export class UploadLocalFile {
