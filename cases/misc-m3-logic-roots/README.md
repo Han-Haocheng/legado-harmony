@@ -90,5 +90,5 @@ apk2hap gen-golden --lang jvm --src .tmp-work/refs/misc-m3-logic-roots/closure -
 | `entry/src/main/ets/service/SystemTtsSpeechWindow.ets` | `f550ff36b187c4e802018b1df9ecc066c426465bc93c1528fdd0fb011685bd5a` |
 | `entry/src/main/ets/constant/AppConst.ets` | `cfb489f3496c91b032266c06c4a95f2d3d61209f36682e821dd702d31c735447` |
 | `entry/src/main/ets/exception/NoBooksDirException.ets` | `a4971bcb04a6675abbf58a9c545133cd9f9bd0d318110fa0466bcfff4568a04a` |
-| `entry/src/main/ets/receiver/NetworkChangedListener.ets` | `5b02729e699076ce693489bdf4ccbb8a53f8a32145d7f19fcf15ef0a0156c1a3` |
+| `entry/src/main/ets/receiver/NetworkChangedListener.ets` | `c2cbf431c6d2df5b0e8b2886c1dd14f4d449e5e4bb3b8b297e386065b2322402` |
 | `entry/src/main/ets/receiver/TimeBatteryReceiver.ets` | `283d39e87abd262dc0abd657447b624a3e18023d2e8708849e323ecd62057190` |
