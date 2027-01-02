@@ -120,6 +120,15 @@ extension BusClientTyped on BusClient {
   /// debug.book.reset  params=  returns=object(cleared)
   Future<Map<String, Object?>> debugBookReset() =>
       call("debug.book.reset", const <String, Object?>{}).then((value) => BusClient.asMap(value));
+  /// debug.rss.start  params=sourceUrl:string, key:string?  returns=object(sessionId)
+  Future<Map<String, Object?>> debugRssStart({String? sourceUrl, String? key}) =>
+      call("debug.rss.start", <String, Object?>{'sourceUrl': sourceUrl, 'key': key}).then((value) => BusClient.asMap(value));
+  /// debug.rss.stop  params=sessionId:string  returns=object(stopped)
+  Future<Map<String, Object?>> debugRssStop({String? sessionId}) =>
+      call("debug.rss.stop", <String, Object?>{'sessionId': sessionId}).then((value) => BusClient.asMap(value));
+  /// debug.rss.reset  params=  returns=object(cleared)
+  Future<Map<String, Object?>> debugRssReset() =>
+      call("debug.rss.reset", const <String, Object?>{}).then((value) => BusClient.asMap(value));
   /// debug.stats  params=  returns=object(books,bookSources,rssSources,bookmarks,markings,durChapterCount)
   Future<Map<String, Object?>> debugStats() =>
       call("debug.stats", const <String, Object?>{}).then((value) => BusClient.asMap(value));
