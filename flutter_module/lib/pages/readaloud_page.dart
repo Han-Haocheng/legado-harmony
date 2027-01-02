@@ -978,11 +978,15 @@ class _ReadAloudPageState extends State<ReadAloudPage> {
         _lastReadback = match
             ? '$key=$actual 一致'
             : '$key 回读不一致（期望 $expected，实际 $actual）';
-        if (_state.status == 'idle' && action == 'setTimerMinutes' && actual is num) {
-          _state = _state.copyWith(timerMinutes: actual.toInt());
-        }
-        if (_state.status == 'idle' && action == 'setTimerChapters' && actual is num) {
-          _state = _state.copyWith(timerChapters: actual.toInt());
+        if (_state.status == 'idle') {
+          _ReadAloudState next = _applyIdleTimerFallback(_state);
+          if (action == 'setTimerMinutes' && actual is num) {
+            next = next.copyWith(timerMinutes: actual.toInt());
+          }
+          if (action == 'setTimerChapters' && actual is num) {
+            next = next.copyWith(timerChapters: actual.toInt());
+          }
+          _state = next;
         }
       });
       if (!match) {
