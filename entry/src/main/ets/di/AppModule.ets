@@ -246,6 +246,13 @@ import { ReadRecordRepositoryImpl } from '../data/ReadRecordRepositoryImpl';
 import { CacheBookDownloadRepository } from '../data/repository/CacheBookDownloadRepository';
 import { BookMigrationSupportImpl } from '../data/repository/BookMigrationSupportImpl';
 import { MangaReaderActionRepository } from '../data/repository/manga/MangaReaderActionRepository';
+import { configureCacheDir, configureFilesDir } from '../help/DirectLinkUpload';
+import { VideoBookPreloader, VideoBookPreloaderDeps } from '../help/book/VideoBookPreloader';
+import { installCacheManagerDao, installCacheRoot } from '../help/CacheManager';
+import { CookieStore } from '../help/http/CookieStore';
+import { HttpHelper, HttpSettings } from '../help/http/HttpHelper';
+import { OhosCacheFileSystem } from '../help/http/CacheFileSystemOhos';
+import { DownloadCacheSettings } from '../help/config/settings/DownloadCacheSettings';
 
 /**
  * 应用级服务装配点（上游 di/appModule.kt 的鸿蒙对应物）。UI 只依赖这里暴露的接口，不直接 new 实现。
@@ -574,6 +581,10 @@ export class AppModule {
     // 上游 appCtx.externalFiles → ReadStyleResolver.configure(filesDir)（组合根注入；ReadStyleResolver
     // 不反向 import 本类，避免 AppModule→ReadBookConfig→ReadStyleResolver→AppModule 模块环）
     ReadStyleResolver.configure(context.filesDir);
+    // help/DirectLinkUpload 的路径注入：上游 appCtx.filesDir / appCtx.externalCache；本端 externalCache 无对应物，
+    // 与 ReadStyleRepository 等既有 C 类口径一致，用 context.cacheDir 顶替（未注入时 getRule/putConfig/压缩上传会抛错）。
+    configureFilesDir((): string => context.filesDir);
+    configureCacheDir((): string => context.cacheDir);
     // 朗读胶囊样式的 prefs 出口（feature/reader/core/cast/CastCapsuleStyleStore.ets；上游 Koin 里由 appCtx 现取）
     CastCapsuleStyleStore.install(context);
     try {
@@ -601,7 +612,8 @@ export class AppModule {
       AppModule.aiChatRepo = new AiChatRepository(AppModule.aiChatDao);
       AppModule.aiChatUiPort = new AiChatRepositoryPort(AppModule.aiChatRepo);
       AppModule.cacheDownloadRepo = new CacheDownloadRepository(AppModule.chapterRepo);
-      // RSS 源的删除路径与上游一致：源 + 该源文章 + 该源变量缓存（SourceHelp.deleteRssSources 的内联版）
+      // RSS 源的删除路径（源 + 该源文章 + 该源变量缓存）由 RssRepositoryImpl 委托 help/source/SourceHelp.deleteRssSources
+      // （#759/PR #761 已删旧内联）；本行只装配三个 DAO，删源逻辑不在 AppModule。
       AppModule.rssRepo = new RssRepositoryImpl(new RssSourceDaoImpl(store), new RssArticleDaoImpl(store), new CacheDaoImpl(store));
       AppModule.chapterSourceDao = new BookSourceDaoImpl(store);
       // 收口接线 第 1 批：20 个 data/*DaoImpl 的实例化（全部只依赖 store）；必须在第 2 批之前，getter 在未赋值时会抛错
@@ -853,6 +865,27 @@ export class AppModule {
           return AppModule.bookDao!.upReadAloudProgress(bookUrl, chapterIndex, chapterPosition,
             chapterTitle, updatedAt);
         }));
+
+      // ── help 接线（issue #770，收口 #759/PR #761 跨域遗留 + 审计补接）──────────────────────
+      // ① 视频书加入书架后的详情/目录预热：上游 help/book/VideoBookPreloader.kt 经 Koin 取
+      //    appDb（book / chapter / bookSource DAO）与两仓储；本端收成 VideoBookPreloaderDeps 端口，
+      //    装配点只此一处（di 组合根）；AddToBookshelfUseCase 已改调 preload。
+      VideoBookPreloader.configure(new VideoBookPreloaderDepsImpl());
+      // ② HTTP 客户端（上游 okHttpClient 懒初始化读 appCtx.cacheDir / cacheSettingsGateway）：
+      //    cache 根取 context.cacheDir（C 类口径），UA/cronet 开关在客户端创建时现取 DownloadCacheSettings。
+      HttpHelper.init(context.cacheDir, new OhosCacheFileSystem(), (): HttpSettings => {
+        const settings: DownloadCacheSettings = AppModule.downloadCacheSettingsRepository.currentSettings;
+        const out: HttpSettings = new HttpSettings();
+        out.userAgent = settings.userAgent;
+        out.cronetEnabled = settings.cronetEnabled;
+        return out;
+      });
+      // ③ CacheManager（上游 appDb.cacheDao + ACache.get() 读 appCtx.cacheDir/ACache）：
+      //    未注入时 DB/文件段 no-op（BookController webReadConfig、SourceHelp 清变量等会丢落盘）。
+      installCacheManagerDao(AppModule.cache);
+      installCacheRoot(context.cacheDir);
+      // ④ CookieStore（上游 appDb.cookieDao）：未注入时用 MemoryCookieDao，重启丢登录态。
+      CookieStore.installCookieDao(AppModule.cookie);
 
       AppModule.initialized = true;
       Logger.info('AppModule initialized');
@@ -2058,5 +2091,39 @@ class ReadConfigTrackingStore implements AppConfigStoreDao {
 
   async persist(values: Map<string, ConfigValue>): Promise<void> {
     await this.inner.persist(values);
+  }
+}
+
+/**
+ * help/book/VideoBookPreloader 的组合根适配（issue #770）：把 AppModule 既有槽位收成 VideoBookPreloaderDeps。
+ * 六个方法的去处：getBook → bookRepo；getChapterList → chapterRepo；getBookSource → bookSourceRepo；
+ * loadBookInfo / loadChapters → VideoContentRepository（上游同名方法）；replaceChaptersAndUpdateBook →
+ * 上游 BookRepository.replaceChaptersAndUpdateBook，本端 BookRepository 无该事务口，按 VideoPlayerScreen.ets:154
+ * 的既有 canonical 两步（先目录覆盖写、再书籍行）组合；oldBookUrl 的旧行迁移未实现（同该屏口径）。
+ */
+class VideoBookPreloaderDepsImpl implements VideoBookPreloaderDeps {
+  getBook(bookUrl: string): Promise<Book | null> {
+    return AppModule.books.getBook(bookUrl);
+  }
+
+  getChapterList(bookUrl: string): Promise<BookChapter[]> {
+    return AppModule.chapters.getChapterList(bookUrl);
+  }
+
+  getBookSource(origin: string): Promise<BookSource | null> {
+    return AppModule.bookSources.getBookSource(origin);
+  }
+
+  loadBookInfo(source: BookSource, book: Book): Promise<void> {
+    return AppModule.videoContentRepository.loadBookInfo(source, book);
+  }
+
+  loadChapters(source: BookSource, book: Book): Promise<BookChapter[]> {
+    return AppModule.videoContentRepository.loadChapters(source, book);
+  }
+
+  async replaceChaptersAndUpdateBook(book: Book, chapters: BookChapter[], oldBookUrl: string): Promise<void> {
+    await AppModule.books.insertChapters(book.bookUrl, chapters);
+    await AppModule.books.update(book);
   }
 }

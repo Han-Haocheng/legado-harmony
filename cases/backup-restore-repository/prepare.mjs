@@ -18,7 +18,7 @@ assertProductPins({
     ['entry/src/main/ets/domain/gateway/BackupRestoreGateway.ets',
      '984417a95dbe061af683376ffa871582a569609cb81930d52eff6dc114a687c0'],
     ['entry/src/main/ets/di/AppModule.ets',
-     'e1378ed24abd5aafbafb66c8b1f35928b1813a415ab982e3afe3a7829ad20343'],
+     'e654200ade5a0af083dfdc76a3b232c13bc05e729faa902eaf692a6018dcf373'],
     ['entry/src/main/ets/help/storage/Restore.ets',
      'ccd8c840558d8a63112ab71f27774f1468adb14717a1bf250043e8c388ae6630'],
   ],
