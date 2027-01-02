@@ -28,8 +28,9 @@
 //      boot 门沿用 ensureConnected+ensureSubscribed；加载中 LoadingView；失败 ErrorView（arktsCode + retry）。
 //   2. 顶栏：返回（搜索态=退出搜索，同 ArkTS header）；标题「书架管理」；搜索开关（激活时输入框占位
 //      「筛选书名/作者/书源/分组」，关闭清空关键字）；分组筛选菜单（全部/未分组/各分组 + 书数）；说明入口。
-//   3. 分组筛选：选「全部」(-1) / 「未分组」(0) / 自定义 groupId → 本地过滤（与 ArkTS applyFilter 同口径：
-//      group==0 只看未分组，custom 只看该书组，-1 全量）；不重新请求（同 ArkTS 一次性读）。
+//   3. 分组筛选：选「全部」(-1) / 「未分组」(0) / 自定义 groupId → 本地 applyFilter（与 ArkTS 同口径：
+//      group==0 只看未分组，custom 只看该书组，-1 全量）；切换时经 _switchGroup 重读 shelf.listBooks
+//      后再过滤（对应 ArkTS BookshelfManageController.changeGroup → observeBooks 重读，Controller.ets:403,335）。
 //   4. 搜索过滤（ArkTS visibleBooks）：书名/作者/分组名 包含（忽略大小写）；书源名不参与（投影无 origin）。
 //   5. 排序（ArkTS sortBooks + bookshelfSort/Order）：0 阅读时间、1 书名由 bridge sort 入参落到
 //      shelf.listBooks（key=durChapterTime|name，order 按 ArkTS 排序后再反转的口径换算）；2 添加时间
@@ -51,10 +52,12 @@
 //  12. 读数行 bookManageReadout：phase / group / books / visible / selected / sort / counts / events / last。
 //
 // 缺口与取舍（如实登记、不伪造）：
-//   - 下载/缓存（下载全部、缓存选中、行内缓存章数/失败文案、停止缓存、删除下载任务）：契约无
-//     cache.enqueue/下载队列读取 → 不迁，不造按钮；
-//   - 导出（导出全部、导出设置面板、导出执行、字符集/文件名模板/导出目录）：book.export 仅单本且
-//     不带导出设置参数 → 批量导出/设置面板不迁；
+//   - 下载/缓存（下载全部、缓存选中、行内缓存章数/失败文案、停止缓存、删除下载任务）：执行面/
+//     下载队列无契约（无 cache.enqueue 与队列读取）→ 不迁、不造按钮；行内缓存章数可由 cache.overview
+//     读 chapterCount，设置项与缓存读数本批未接；
+//   - 导出（导出全部、导出设置面板、字符集/文件名模板/导出目录）：bookExport 设置项可经
+//     settings.read/update 读写，但 book.export 仅单本、不带导出设置入参且无批量导出执行面 →
+//     批量导出/设置面板不迁；
 //   - 批量换源（换源弹层 + 逐本 changeTo）：契约无批量换源写路径 → 不迁；
 //   - 运行日志弹层（Logger 缓冲）：契约无日志读取 → 不迁；
 //   - 行内书源名（originName/origin）与搜索书源：shelf.listBooks 9 字段投影不含 → 不显示/不参与搜索；
@@ -93,10 +96,10 @@ const int _kSortAddTime = 2;
 
 /// 页内缺口说明（不造按钮、不伪造契约外能力）。
 const List<String> _kGapItems = <String>[
-  '未迁操作（无契约）：下载全部 / 缓存选中 / 单本缓存·停止缓存·删除下载任务 / 行内缓存章数与失败文案（无 cache.enqueue 与下载队列读取）。',
-  '未迁操作（无契约）：导出全部与导出设置面板（类型/字符集/导出目录/文件名模板/6 开关/漫画格式）——book.export 仅单本且不带导出设置入参。',
-  '未迁操作（无契约）：批量换源（换源弹层 + 逐本 changeTo）。',
-  '未迁操作（无契约）：运行日志弹层（Logger 缓冲读取）。',
+  '未迁操作（执行面/下载队列无契约）：下载全部 / 缓存选中 / 单本缓存·停止缓存·删除下载任务（无 cache.enqueue 与下载队列读取）；行内缓存章数（cache.overview.chapterCount）与失败文案本批未接。',
+  '未迁操作（批量执行面无契约）：导出全部与导出设置面板（类型/字符集/导出目录/文件名模板/6 开关/漫画格式）——bookExport 设置项可经 settings.read/update 读写，但 book.export 仅单本且不带导出设置入参。',
+  '未迁操作（批量写面无契约）：批量换源（换源弹层 + 逐本 changeTo）。',
+  '未迁操作（日志读取无契约）：运行日志弹层（Logger 缓冲读取）。',
   '行内书源名（originName/origin）与搜索「书源」：shelf.listBooks 9 字段投影不含 origin/originName。',
   '行内进度百分比（totalChapterNum）：投影不含，仅显示已读章号与位置（durChapterIndex/durChapterPos）。',
   '排序「添加时间」：bridge sort 无 addTime key 且投影无 addTime → 保持库默认顺序（读数行 sort 仍显示设置值）。',
@@ -250,7 +253,7 @@ class _BookManagePageState extends State<BookManagePage> {
   }
 
   /// 真源 controller.load() + observeGroups/observeBooks：排序设置 + 全部书 + 分组 + 分组计数。
-  Future<void> _reload({bool initial = false}) async {
+  Future<void> _reload({bool initial = false, String? action}) async {
     if (!mounted) {
       return;
     }
@@ -338,7 +341,7 @@ class _BookManagePageState extends State<BookManagePage> {
         _phase = hub.phase;
         _detail = hub.drift.isEmpty ? 'registry ok' : hub.detail;
         _selected.removeWhere((String url) => !existing.contains(url));
-        _lastAction = initial ? 'load' : 'reload';
+        _lastAction = action ?? (initial ? 'load' : 'reload');
       });
     } on BusException catch (error) {
       if (!mounted) {
@@ -607,10 +610,20 @@ class _BookManagePageState extends State<BookManagePage> {
     if (picked == null || !mounted) {
       return;
     }
+    await _switchGroup(picked);
+  }
+
+  /// 切换分组（ArkTS changeGroup → setGroup + observeBooks 重读 + refreshGroupName）：
+  /// 先改 _groupId，再重读 shelf.listBooks（契约 filter 支持 group，本页沿用「全量重读后本地
+  /// applyFilter」，与 ArkTS observeBooks 的 books.getAll()+applyFilter 同口径）。
+  Future<void> _switchGroup(int groupId) async {
     setState(() {
-      _groupId = picked;
-      _lastAction = 'group=$picked';
+      _groupId = groupId;
     });
+    if (!mounted) {
+      return;
+    }
+    await _reload(action: 'group=$groupId');
   }
 
   Widget _groupFilterTile(
@@ -835,7 +848,7 @@ class _BookManagePageState extends State<BookManagePage> {
               ),
               const Padding(
                 padding: EdgeInsets.fromLTRB(16, 4, 16, 12),
-                child: Text('缓存 / 停止缓存 / 删除下载任务：未迁移（无契约，见页内说明）'),
+                child: Text('缓存 / 停止缓存 / 删除下载任务：未迁移（执行面/下载队列无契约，见页内说明）'),
               ),
             ],
           ),
@@ -1055,10 +1068,7 @@ class _BookManagePageState extends State<BookManagePage> {
             ? _clearSearch
             : (_groupId >= 0
                   ? () {
-                      setState(() {
-                        _groupId = -1;
-                        _lastAction = 'group=-1';
-                      });
+                      unawaited(_switchGroup(-1));
                     }
                   : null),
       );
@@ -1158,7 +1168,7 @@ class _BookManagePageState extends State<BookManagePage> {
             const SizedBox(width: 6),
             Expanded(
               child: Text(
-                '未迁移：下载/缓存·批量导出·批量换源·运行日志等（契约未覆盖，点此查看说明）',
+                '未迁移：下载/缓存·批量导出·批量换源·运行日志等（执行面/队列/日志读取无契约，点此查看说明）',
                 style: theme.textTheme.labelSmall,
               ),
             ),

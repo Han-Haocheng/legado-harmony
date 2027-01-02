@@ -3,10 +3,10 @@
 // 真源（只读）：entry/src/main/ets/ui/book/info/edit/BookInfoEditScreen.ets（484 行）
 // 契约：entry/src/main/ets/bridge/methods/ShelfMethods.ets
 //   shelf.getBook(bookUrl) → bookRow 9 字段投影（bookUrl,name,author,coverUrl,latestChapterTitle,
-//     durChapterIndex,durChapterPos,group,type；ShelfMethods.ets#bookRow:20-30）
+//     durChapterIndex,durChapterPos,group,type；ShelfMethods.ets#bookRow）
 //   shelf.updateBook(patch，含 bookUrl) → bookRow（同 9 字段投影）。applyBookPatch 支持 name/author/
 //     coverUrl/latestChapterTitle/durChapterIndex/durChapterPos/durChapterTitle/group/type/order/origin/
-//     originName/tocUrl/customTag/kind/customIntro/remark/charset/isPrivate（ShelfMethods.ets:121-177）
+//     originName/tocUrl/customTag/kind/customIntro/remark/charset/isPrivate（ShelfMethods.ets#applyBookPatch）
 //   Dart typed client 见 bus_typed.g.dart 的 shelfGetBook / shelfUpdateBook（生成物只读，禁手改）。
 // 路由：MainNavKey.ets:100 ROUTE_BOOK_INFO_EDIT='book/info/edit'；MainNavKey.ets:251-253
 //   BookInfoEditParam{bookUrl}；MainNavGraph.ets:571-586 BookInfoEditScreen({bookUrl,onBack,onSaved,

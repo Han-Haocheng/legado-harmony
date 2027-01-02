@@ -3,7 +3,7 @@
 // bus.phase != ready 落引导/断连屏（重试=重拉 bootstrap.status），/pending 承载迁移中清单页。
 //
 // boot 门：先 app.bootstrap.status（BusHub.ensureConnected），ready 之前不调任何其它能力；
-// ready 后进书架页；命名路由 /settings /settings/read /settings/theme /settings/other /settings/backup /book /book/info/edit /book/manage /book/knowledge /explore/show /pending /reader /read_record /about /replace/rules /replace/edit /rss/subscription /dict/rule /highlight/tag/rule /book/readaloud /book/readaloud/cast/regex /book/readaloud/cast/effects /book/readaloud/cast/roles /book/readaloud/cast/voices /book/readaloud/cast/capsule_style /book/readaloud/cloudtts /book/readaloud/multitts/import /book/cache/manage /book/cache/maintenance /search /book/searchContent /import/local /import/remote /source/book/debug /source/book/edit /book/audio/play /ai/chat 见 routes 表（#522 缺表缺陷修复口径）。
+// ready 后进书架页；命名路由 /settings /settings/read /settings/theme /settings/other /settings/backup /book /book/info/edit /book/manage /cache /book/knowledge /explore/show /pending /reader /read_record /about /replace/rules /replace/edit /rss/subscription /dict/rule /highlight/tag/rule /book/readaloud /book/readaloud/cast/regex /book/readaloud/cast/effects /book/readaloud/cast/roles /book/readaloud/cast/voices /book/readaloud/cast/capsule_style /book/readaloud/cloudtts /book/readaloud/multitts/import /book/cache/manage /book/cache/maintenance /search /book/searchContent /import/local /import/remote /source/book/debug /source/book/edit /book/audio/play /ai/chat 见 routes 表（#522 缺表缺陷修复口径）。
 // #527 settings 子路由深链：/settings/read、/settings/theme、/settings/other 复用 SettingsPage 对应 section 面板。
 // 主题：AppThemeController 单例（state 提升），light/dark 双 ThemeData 由 app_theme.dart
 // 从 appTheme 序号 + 12 套静态色板映射；themeMode（appShell 实体）'1' 亮/'2' 暗/其它跟随系统。
@@ -133,6 +133,10 @@ class _LegadoFlutterAppState extends State<LegadoFlutterApp> {
         // MainNavKey.ets:62 ROUTE_BOOK_MANAGE='book/manage' → '/'+路径；
         // arguments = groupId（int；兼容 BookManageParam 形状 Map{groupId}；缺省 -1=全部））。
         '/book/manage': (BuildContext context) => const BookManagePage(),
+        // issue #527 评审跟进批 3b：'/cache' 路由别名（已迁路由 +1）。ArkTS MainNavGraph.ets:396-402 把
+        // ROUTE_BOOK_MANAGE 与 ROUTE_CACHE（MainNavKey.ets:41 'cache'，无 push 参数 → groupId -1）同挂
+        // BookshelfManageRouteScreen；本表同样指向 BookManagePage（无 arguments → 缺省 groupId=-1）。
+        '/cache': (BuildContext context) => const BookManagePage(),
         // issue #527 知识屏迁移（消费 knowledge.list/save/delete，registry 129；
         // MainNavKey.ets:64 ROUTE_BOOK_KNOWLEDGE='book/knowledge'）。
         // arguments = bookUrl（String；兼容 BookKnowledgeParam 形状 Map{bookUrl}）。
