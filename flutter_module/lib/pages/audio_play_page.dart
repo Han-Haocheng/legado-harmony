@@ -72,7 +72,7 @@
 //   - 进度/时长推进依赖 ArkTS 侧播放链路（批 4c 已知缺口：AudioPlay.durPlayUrl 无生产、
 //     handleProgress 无监听者 → 起播不出声、position/duration 可能恒 0）；本页照实显示回包/事件值。
 //   - 读数行 audioPlayReadout：phase/status/pos/dur/book/chapter/mode/speed/timer/loading/canPrev/canNext/
-//     chapters/urls/events/busy/action（设备点检对读面）。
+//     chapters/urls/events/busy/action（设备点检对读面）；可选尾段 bookErr（仅 _bookErrorText 非空时出现）。
 
 import 'dart:async';
 
