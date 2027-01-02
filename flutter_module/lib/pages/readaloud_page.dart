@@ -27,8 +27,9 @@
 //      「跟随系统语速」Switch → setFollowSystemRate；写后 settings.readAloud.get 回读对账（ttsSpeechRate/ttsFollowSys）。
 //   6. 定时卡 + 定时弹层：「N 分钟后停 / 再读 N 章后停 / 未设置」；分钟 Slider 0..180 step 10 → setTimerMinutes；
 //      章节 Slider 0..50 step 1 → setTimerChapters；「关闭定时」两项清零后关层；「完成」关层；
-//      写后 settings.readAloud.get 回读对账（ttsTimer/readAloudTimerChapters），空闲态以回读值呈现设置值
-//      （readaloud.control 返回的 timer* 来自会话真源，服务未运行时不会被 setTimer 改写，同 ArkTS VM 本地赋值语义）。
+//      写后 settings.readAloud.get 回读对账（ttsTimer/readAloudTimerChapters）；空闲态 timer* 统一走
+//      _applyIdleTimerFallback（按 readAloudTimerMode 从 settings 快照还原分钟/章节值，覆盖会话真源 0/0；
+//      应用于 _reload/_send/_onBusEvent 与引擎切换 load 回填，播放中仍以 session 实时倒计时为准）。
 //   7. 音色卡 + 音色弹层：readaloud.voice.list 全量分页；行显示 displayName + 引擎副标题（HTTP 源/系统不可用/
 //      已排除/不可用/已停用）与「已选」；点选 send selectVoice，effects 逐条 snack；无音色提示不弹层；
 //      系统音色记录存在时底部提示不可用。
@@ -463,6 +464,26 @@ class _ReadAloudPageState extends State<ReadAloudPage> {
 
   bool get _foregroundAvailable => _state.engineType != 'system' || _systemTtsAvailable;
 
+  /// 空闲态定时读数兜底（#733 O-R4-3）：readaloud.control/state 的 timer* 来自会话真源，
+  /// 服务未运行时不会被 setTimer 改写（回包 0/0）→ 空闲态按 settings 快照
+  /// （readAloudTimerMode / ttsTimer / readAloudTimerChapters）还原；播放中仍走 session 实时倒计时。
+  _ReadAloudState _applyIdleTimerFallback(_ReadAloudState next) {
+    if (next.status != 'idle') {
+      return next;
+    }
+    final Map<String, Object?> settings = _settingsValues;
+    if (settings['readAloudTimerMode'] == 'chapter') {
+      return next.copyWith(
+        timerMinutes: 0,
+        timerChapters: _asInt(settings['readAloudTimerChapters']),
+      );
+    }
+    return next.copyWith(
+      timerMinutes: _asInt(settings['ttsTimer']),
+      timerChapters: 0,
+    );
+  }
+
   String get _selectedEngineValue {
     final Object? raw = _settingsValues['appTtsEngine'];
     return raw is String ? raw : '';
@@ -567,7 +588,7 @@ class _ReadAloudPageState extends State<ReadAloudPage> {
     }
     setState(() {
       _eventsReceived += 1;
-      _state = _state.applyEvent(event.payload);
+      _state = _applyIdleTimerFallback(_state.applyEvent(event.payload));
     });
   }
 
@@ -671,14 +692,10 @@ class _ReadAloudPageState extends State<ReadAloudPage> {
       if (!control.containsKey('followSystemRate') && settingsValues['ttsFollowSys'] is bool) {
         next = next.copyWith(followSystemRate: settingsValues['ttsFollowSys'] as bool);
       }
-      if (!control.containsKey('timerMinutes') && settingsValues['ttsTimer'] is num) {
-        next = next.copyWith(timerMinutes: (settingsValues['ttsTimer'] as num).toInt());
-      }
-      if (!control.containsKey('timerChapters') && settingsValues['readAloudTimerChapters'] is num) {
-        next = next.copyWith(timerChapters: (settingsValues['readAloudTimerChapters'] as num).toInt());
-      }
       setState(() {
-        _state = next;
+        // 先换 settings 快照，再套空闲态定时兜底（#733 O-R4-3）。
+        _settingsValues = settingsValues;
+        _state = _applyIdleTimerFallback(next);
         _voices
           ..clear()
           ..addAll(voices);
@@ -687,7 +704,6 @@ class _ReadAloudPageState extends State<ReadAloudPage> {
           ..addAll(engines);
         _systemTtsAvailable = _asBool(capability['ready']);
         _systemTtsReason = systemReason;
-        _settingsValues = settingsValues;
         _loading = false;
         _loaded = true;
         _lastAction = 'load';
@@ -861,7 +877,7 @@ class _ReadAloudPageState extends State<ReadAloudPage> {
       if (!mounted) {
         return false;
       }
-      final _ReadAloudState next = _state.applyControl(ack);
+      final _ReadAloudState next = _applyIdleTimerFallback(_state.applyControl(ack));
       final List<String> effects = _effectsOf(ack);
       setState(() {
         _state = next;
@@ -1412,7 +1428,7 @@ class _ReadAloudPageState extends State<ReadAloudPage> {
         return false;
       }
       setState(() {
-        _state = _state.applyControl(control);
+        _state = _applyIdleTimerFallback(_state.applyControl(control));
         _lastAction = 'selectEngine ${engine.displayName}';
       });
       _showSnack('已选择引擎：${engine.displayName}');
