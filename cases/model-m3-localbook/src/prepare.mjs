@@ -39,7 +39,7 @@ assertProductPins({
     ['entry/src/main/ets/model/localBook/PdfFile.ets', '7bc0befb1d0cd2c70ae381babcd2bc9df9ac931c7b997d380afa94b7784ad3c1'],
     ['entry/src/main/ets/model/localBook/MobiFile.ets', '8811e7fa26f79be186f7b04669dcd1b4b981b9acccdf582786e2054febfa2e32'],
     ['entry/src/main/ets/model/ImageProvider.ets', 'b46e8e2703ca4e39a2883ec73df3e16a29e7b07012f7d566b7891607d617e5dc'],
-    ['entry/src/main/ets/model/localBook/LocalBook.ets', '1faaf937392eb92810ad60d1865c353c7f1e7588c6df066a45f75b810d21d2eb'],
+    ['entry/src/main/ets/model/localBook/LocalBook.ets', '8ec28472de52baf5c51fffedeefed1e8c583fe50bb1b2897996ffd6e05ca5a24'],
     ['entry/src/main/ets/model/localBook/LocalBookSemanticHtml.ets', '9751e17fd8f975e326bbf9d6ec8d6ba1c19491f998d5c986e79eee880511f118'],
     ['entry/src/main/ets/lib/umd/UmdBookParser.ets', '04505ae5c9df9778f99e915790f24c3360551205b48206c31efb2f33d985847c'],
     ['entry/src/main/ets/service/PdfBookParser.ets', '04dae5d676b50a06d194086491e73de0dc82082ba12872a7478766950e7fa86d'],

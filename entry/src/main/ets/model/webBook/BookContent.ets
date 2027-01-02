@@ -1,12 +1,13 @@
 // Kotlin 源: app/src/main/java/io/legado/app/model/webBook/BookContent.kt（265 行）
 //
 // 平台差异：
-//  1. appDb.bookChapterDao.getChapter(...)：产品 DB 单例未就绪 → nextChapterUrl 缺省保持 null（TODO），
-//     「下一章链接去重」这一支因此退化为「只用外部传入值」。
+//  1. appDb.bookChapterDao.getChapter(...)：model 不能反向依赖 di，改由 setChapterLookup 注入查询器
+//     （di/AppModule 待接线）；未注入时 nextChapterUrl 缺省保持 null（与接线前同）。
 //  2. mapAsync(threadCount.coerceIn(1,4)) 并发取后续页：本端串行（结果一致，只是慢）。
 //  3. adaptSpecialStyle / 设置网关：ReadSettingsGateway 未接入 → 先不做 usehtml 占位保护（TODO）。
 //     上游此分支只在「保留原始 usehtml 片段」时生效，正文净化本身不变。
-//  4. BookHelp.saveContent / chapterDao.update / titleMD5：产品缺 → TODO，只返回文本，不伪造落库。
+//  4. BookHelp.saveContent 已接（BookHelp.ets 内容/图片缓存批）；titleMD5 字段产品无，标题分支的
+//     chapterDao.update 仍留 TODO（见下方注释）。
 //  5. book.isVideo 扩展未移植 → 用 isType(book, BookType.video) 等价判断。
 //  6. StringEscapeUtils.unescapeHtml4 → service/source/engine/Utils.unescapeHtml4（同实现口径）。
 import { Book } from '../../data/entities/Book';
@@ -24,6 +25,7 @@ import { formatKeepImg } from '../../utils/HtmlFormatter';
 import { isAudio, isOnLineTxt, isType } from '../../help/book/BookExtensions';
 import { unescapeHtml4 } from '../../service/source/engine/Utils';
 import { getAbsoluteURL } from '../../utils/NetworkUtils';
+import { BookHelp } from '../../help/book/BookHelp';
 
 /** 上游 Pair<String, List<String>>：正文 + 后续页地址 */
 class ContentData {
@@ -31,9 +33,19 @@ class ContentData {
   nextUrls: string[] = [];
 }
 
+/** 上游 appDb.bookChapterDao.getChapter 的注入面（async：产品 DAO 统一 Promise） */
+export type BookChapterLookup = (bookUrl: string, index: number) => Promise<BookChapter | null>;
+
 /** 获取正文（上游 BookContent） */
 export class BookContent {
   private static readonly MAX_NEXT_PAGE_CONCURRENCY: number = 4;
+  /** 组合根注入的章节查询器（di/AppModule 待接线；未注入时保持旧的 null 缺省语义） */
+  private static chapterLookupProvider: BookChapterLookup | null = null;
+
+  /** 接线点：注入 appDb.bookChapterDao.getChapter 的等价查询（bookUrl, index -> chapter | null） */
+  static setChapterLookup(provider: BookChapterLookup | null): void {
+    BookContent.chapterLookupProvider = provider;
+  }
 
   /**
    * 上游 suspend fun analyzeContent(bookSource, book, bookChapter, baseUrl, redirectUrl, body,
@@ -51,9 +63,20 @@ export class BookContent {
     }
     let mNextChapterUrl: string | null = nextChapterUrl;
     if (mNextChapterUrl === null || mNextChapterUrl.length === 0) {
-      // TODO(依赖缺失): 上游 appDb.bookChapterDao.getChapter(book.bookUrl, index + 1)?.url
-      //   ?: appDb.bookChapterDao.getChapter(book.bookUrl, 0)?.url。产品 DB 单例未就绪，这里留 null。
-      mNextChapterUrl = null;
+      // 上游：appDb.bookChapterDao.getChapter(book.bookUrl, bookChapter.index + 1)?.url
+      //   ?: appDb.bookChapterDao.getChapter(book.bookUrl, 0)?.url
+      const lookup: BookChapterLookup | null = BookContent.chapterLookupProvider;
+      if (lookup === null) {
+        mNextChapterUrl = null;
+      } else {
+        const nextChapter: BookChapter | null = await lookup(book.bookUrl, bookChapter.index + 1);
+        if (nextChapter !== null) {
+          mNextChapterUrl = nextChapter.url;
+        } else {
+          const firstChapter: BookChapter | null = await lookup(book.bookUrl, 0);
+          mNextChapterUrl = firstChapter !== null ? firstChapter.url : null;
+        }
+      }
     }
     let pageCount: number = 0;
     let contentBuilder: string = '';
@@ -162,9 +185,8 @@ export class BookContent {
       throw new ContentEmptyException('内容为空');
     }
     if (needSave) {
-      // TODO(依赖缺失): BookHelp.saveContent(bookSource, book, bookChapter, contentStr) —— 产品无该方法，
-      // 正文落库依赖 BookChapterDao/正文存储，尚未接入；此处只返回文本，不伪造「已保存」。
-      Debug.log(bookSource.bookSourceUrl, '正文保存（BookHelp.saveContent）尚未移植，本次仅返回文本');
+      // 上游：BookHelp.saveContent(bookSource, book, bookChapter, contentStr)
+      BookHelp.saveContent(bookSource, book, bookChapter, contentStr);
     }
     return contentStr;
   }
