@@ -13,6 +13,7 @@ import { TtsEngineRegistry } from '../help/audio/TtsEnginePort';
 import { SystemTtsEngine } from '../help/audio/SystemTtsEngine';
 import { FlutterAbility, FlutterEngine } from '@ohos/flutter_ohos';
 import { BusChannels } from '../bridge/BusChannels';
+import { CacheBookServicePlatformHost } from '../service/cachebook/CacheBookServicePlatform';
 
 const DOMAIN: number = 0x0000;
 const TAG: string = 'Legado';
@@ -62,7 +63,17 @@ export default class EntryAbility extends FlutterAbility {  // Flutter 引擎宿
     //    可能先跑，createShell() 会拿到 null。外壳本身不在这里做异步 create()，
     //    平台不可用由 SystemTtsEngine.create()/capability() 按注册表状态显式报原因。
     TtsEngineRegistry.registerShell(() => new SystemTtsEngine());
+    // ⑥ 通知动作回链（卡 A，issue #773）：冷启参数在 launchWant；AppModule.init 尚未完成时由宿主静态队列排队，
+    //    页面在 AppModule.init 后调 drainPending() 投递。
+    const launchWant: Want | undefined = this.launchWant;
+    CacheBookServicePlatformHost.dispatchWant(launchWant !== undefined ? launchWant : want);
     hilog.info(DOMAIN, TAG, 'EntryAbility onCreate');
+  }
+
+  onNewWant(want: Want, launchParams: AbilityConstant.LaunchParam): void {
+    // FlutterAbility.onNewWant 必须先跑（delegate 转发）；随后派发缓存书通知动作（卡 A，issue #773）
+    super.onNewWant(want, launchParams);
+    CacheBookServicePlatformHost.dispatchWant(want);
   }
 
   onDestroy(): void {

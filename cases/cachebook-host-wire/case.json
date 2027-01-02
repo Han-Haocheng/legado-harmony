@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "id": "cachebook-host-wire",
+  "title": "CacheBookService 平台宿主接线（卡 A，issue #773）：源级接线读数 + 宿主生命周期/通知 spec 映射 Node 回放（无 golden）",
+  "lang": "js-ts",
+  "mode": "stages",
+  "layer": "logic",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/service/CacheBookService.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/base/BaseService.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd；本机工作副本 /mnt/d/Project/legado-with-MD3。本 case 是接线卡（卡 A，issue #773）：被测物是平台边界宿主（Android Service/NotificationCompat/PendingIntent/Runtime → 鸿蒙 API），无上游 Kotlin 产物可对拍，不产 golden；只给源级静态读数与宿主编排回放（见 README 证据边界）。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "产品依赖显式钉（#459）：产品 sha 漂移即 fail-closed 退 2",
+      "argv": [
+        "node",
+        "cases/cachebook-host-wire/prepare.mjs"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "verify",
+      "title": "源级接线读数（20 项）+ 宿主生命周期/通知 spec 映射 Node 回放（25 项）",
+      "argv": [
+        "node",
+        "cases/cachebook-host-wire/verify.mjs",
+        "--stage",
+        "all",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    }
+  ],
+  "expected": {
+    "scenarios": 2,
+    "items": 45,
+    "note": "s1 = 20 项源级读数（AppModule 宿主 import/构造/getter + CacheBook.install 第 5 参非 null；宿主 implements 接口方法清单从 CacheBookService.ets 派生并全覆盖 12+1+3+10；EntryAbility onNewWant/launchWant 回链；FlutterHostPage/Index init 后 drainPending；module.json5 权限；平台 API 与 CONTINUOUS_TASK 口径；宿主不反向依赖 AppModule 且进可达图）。s2 = 25 项 Node 回放断言（冷启动作排队/drainPending、stopSelf 微任务销毁、懒建实例与 startId、stopScheduled 重入、builder/spec 字段、notificationManager.publish 映射、wantAgent 动作注入、DATA_TRANSFER 长时任务请求/进度/按 ID 停止、资源串与 string.json 同源、hidebug 内存读数、日志映射、DataPort 委托、热启立即投递与空动作忽略）。无 golden / 无 fidelity：本卡不产等价性证据，只给接线与宿主编排的可断言读数。"
+  }
+}

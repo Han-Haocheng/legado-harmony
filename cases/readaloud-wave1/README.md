@@ -38,7 +38,7 @@ node cases/readaloud-wave1/verify.mjs --stage s2 --json # 只跑映射重放
 | `entry/src/main/ets/service/audio/BaseReadAloudService.ets` | `2303c8e911129759bbf4bf41b3910b1e4482bcaada88c5af128c213700cd320e` |
 | `entry/src/main/ets/service/audio/ReadAloudDeps.ets` | `3e43554781d3766adc872e92ea0332b8b4f0646136d5f085f04d638965026c52` |
 | `entry/src/main/ets/ui/book/readaloud/config/ReadAloudConfigContent.ets` | `46030ab2eb447ebc5ea4f8faf97c6e7a8c8169366bdf72dd73c0ca02bf544f84` |
-| `entry/src/main/ets/di/AppModule.ets` | `039a27f66d632500685edc13b7ca9c466644599eb3901cc59c7da268fb321df1` |
+| `entry/src/main/ets/di/AppModule.ets` | `b23e99bafaab28e7339f8b9c91fd4be0219ae3c213f56759f377cb9bc613c076` |
 | `entry/src/main/ets/view/ReaderView.ets` | `6438f2d6c15ef7d0d3a5590bfe01696bcfb98a9fb384cec275d8637407297d7e` |
 
 本 case 无 golden：上表锁的是**被测物与 harness 本体**（产物改动即哈希变化，便于复核）。复验方式：重跑上方「复现」两条命令，并对上表重算 `sha256sum`。
