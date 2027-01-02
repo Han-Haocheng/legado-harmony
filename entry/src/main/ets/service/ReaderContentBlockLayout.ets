@@ -20,6 +20,7 @@ import {
   ReaderTextAlignmentValue
 } from '../feature/reader/core/layout/ReaderPaginator';
 import { ParagraphMeasurer } from '../feature/reader/core/layout/ParagraphMeasurer';
+import type { ReaderCompiledStyleRanges } from '../feature/reader/core/style/ReaderCharacterStyle';
 import { ReaderParagraphStyle } from '../feature/reader/core/style/ReaderParagraphStyleFactory';
 
 export class ReaderContentBlockLayout {
@@ -34,36 +35,39 @@ export class ReaderContentBlockLayout {
     style: ReaderParagraphStyle,
     alignment: ReaderTextAlignmentValue,
     imageSizes: Map<string, ReaderImageSize>,
-    constraintWidthPx: number
+    constraintWidthPx: number,
+    compiledStyleRanges: ReaderCompiledStyleRanges | null = null,
+    basePosition: number = 0,
+    isTitle: boolean = false
   ): ReaderMeasuredBlock[] {
     const measured: ReaderMeasuredBlock[] = [];
-    // 语义坐标：与纯文本路径一致地按「字符数 + 段间换行」累加；图片占 1 个语义位置
-    let position: number = 0;
+    // 语义坐标：每个块自带 chapterPosition（#792：ReaderView.buildRenderSegments 按
+    // ReaderChapterSource 的语义坐标落位；未传时缺省 0 = 旧行为）；basePosition 是整段偏移。
     for (const block of blocks) {
+      const blockBase: number = basePosition + block.chapterPosition;
       if (block.kind === 'Image') {
         const size: ReaderImageSize | undefined = imageSizes.get(block.imagePath);
         if (size === undefined || size.widthPx <= 0 || size.heightPx <= 0) {
           ReaderContentBlockLayout.pushText(
-            measured, ui, IMAGE_PLACEHOLDER, style, alignment, constraintWidthPx);
-          position += IMAGE_PLACEHOLDER.length + 1;
+            measured, ui, IMAGE_PLACEHOLDER, style, alignment, constraintWidthPx,
+            compiledStyleRanges, blockBase, isTitle);
           continue;
         }
         measured.push(new ReaderMeasuredBlockImage({
           source: block.imagePath,
           intrinsicWidthPx: size.widthPx,
           intrinsicHeightPx: size.heightPx,
-          chapterPosition: position,
+          chapterPosition: blockBase,
           // 单张图按「不放大、完整放进内容区」处理：封面/整页扫描图不裁切，小图保持原始大小
           scaleMode: ReaderImageScaleMode.CONTAIN_NO_UPSCALE
         }));
-        position += 1;
         continue;
       }
       for (const item of ParagraphMeasurer.buildTextBlocks(
-        ui, block.text, style, alignment, constraintWidthPx).blocks) {
+        ui, block.text, style, alignment, constraintWidthPx,
+        compiledStyleRanges, blockBase, isTitle).blocks) {
         measured.push(item);
       }
-      position += block.text.length + 1;
     }
     return measured;
   }
@@ -74,9 +78,13 @@ export class ReaderContentBlockLayout {
     text: string,
     style: ReaderParagraphStyle,
     alignment: ReaderTextAlignmentValue,
-    constraintWidthPx: number
+    constraintWidthPx: number,
+    compiledStyleRanges: ReaderCompiledStyleRanges | null = null,
+    basePosition: number = 0,
+    isTitle: boolean = false
   ): void {
-    for (const item of ParagraphMeasurer.buildTextBlocks(ui, text, style, alignment, constraintWidthPx).blocks) {
+    for (const item of ParagraphMeasurer.buildTextBlocks(
+      ui, text, style, alignment, constraintWidthPx, compiledStyleRanges, basePosition, isTitle).blocks) {
       measured.push(item);
     }
   }
