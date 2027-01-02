@@ -34,7 +34,7 @@ function fail(message) {
 
 const PINS = [
   ['entry/src/main/ets/service/BookSourceCheckService.ets', '8b331fb3a1bd9238be938ecf83e68ee2a0cde4242e1afa83babe3ebe9252b23f'],
-  ['entry/src/main/ets/service/playback/PlaybackCapsuleGatewayAdapter.ets', '505eabee8d4bf5a504bff8a3f0573885fb7e4d67937cc7dc422edab00c7d0e4e'],
+  ['entry/src/main/ets/service/playback/PlaybackCapsuleGatewayAdapter.ets', '7befd1c1abeb38b6babc9f9787f6777c69ef5c8a177480db32f126168f71fee9'],
   ['entry/src/main/ets/base/BaseRuleViewModel.ets', '6c0c39e9ff54769212f45ea399ef372c597d0375ba1f26677a69bd56b8722862'],
   ['entry/src/main/ets/ui/widget/components/importComponents/ImportState.ets', '1c17e069b6aec106fd0ebdf90bb34a3f6bd7d52908f9a4413e849fcab307c732'],
   ['entry/src/main/ets/domain/model/PlaybackCapsuleState.ets', '4212e39e5b5a3f9d068ec88eae65fdde7cac543b87984baee63bffad77f78eb0'],
