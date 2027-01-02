@@ -1,5 +1,5 @@
-// backup_page.dart —— 备份与恢复屏（#527 迁移；消费 backup.export / backup.import / bookmark.list，
-// registry 135）。
+// backup_page.dart —— 备份与恢复屏（#527 迁移；消费 backup.export / backup.import / backup.restore /
+// bookmark.list，registry 142）。
 //
 // 真源（只读）：
 //   entry/src/main/ets/ui/main/routes/BackupRouteScreen.ets（本屏唯一 ArkTS 源文件）
@@ -13,13 +13,17 @@
 //     （BusPage.ets 统一分页信封：limit 默认 50/上限 200、cursor 原样回传；本页只读 total 展示书签数）
 //   backup.export() → {cancelled, uri, fileName, bytes, writtenFiles, skippedEmptyFiles, unsupportedFiles}
 //     （全量备份，无三开关；保存框取消 cancelled=true 且空路径/零计数；写盘失败走 err 信封）
-//   backup.import() → {cancelled, format, files, skipped, unsupportedFiles, counts, version, exportedAt}
+//   backup.import() → {cancelled, format, files, skipped, unsupportedFiles, counts, version, exportedAt,
+//     restorePayload}
 //     （统一 picker：.json=本应用旧版单文件备份 / .zip=Android Legado 备份；format 取消时为空串；
 //      counts 九项整数键：books/bookmarks/markings/groups/bookSources/rssSources/replaceRules/
-//      txtTocRules/readConfig(0/1)；json 的 files/skipped/unsupportedFiles 为 []）
-//   backup.restore：批 4c（#692）已在桥注册（BackupMethods.ets:413，payload 为 RestorePayload 形状）；
-//     但 backup.import 只回传统一投影、不回传 RestorePayload（books/bookmarks/.../presentFiles）→
-//     Flutter 无法构造 payload 调用 restore；本页不调用、不伪造恢复写入，backup.import 只做选择与解析投影。
+//      txtTocRules/readConfig(0/1)；json 的 files/skipped/unsupportedFiles 为 []；#804 增补
+//      restorePayload：RestorePayload 形状（books/bookmarks/markings/groups/bookSources/rssSources/
+//      replaceRules/txtTocRules/readConfig + presentFiles:string[]），取消时 null，可直接作 backup.restore 的 payload）
+//   backup.restore(payload) → {files, skipped, unsupported, books, bookmarks, markings, groups,
+//     bookSources, rssSources, replaceRules, txtTocRules, readConfigApplied, bookSourceResult}
+//     （BackupMethods.ets:393 入参归一 / :465 runBackupRestore / :475 handler / :492 注册；本页把
+//      backup.import 回传的 restorePayload 原样传给 backup.restore，选完即解析+落库）。
 // 路由：MainNavKey.ets:35 ROUTE_SETTINGS_BACKUP='settings/backup' → main.dart '/settings/backup'
 //   （无路由参数）。
 //
@@ -34,7 +38,7 @@
 //   4. 从本应用备份恢复（JSON）与从 Android 备份恢复（ZIP）：ArkTS doImport/doImportAndroid 两个入口；
 //      桥 backup.import 已把两者合并成统一 picker（.json/.zip 按扩展名分派）→ 本页只有「从备份文件恢复」
 //      一个入口，提示同时写明 .json / .zip 两种格式（等价覆盖两个 ArkTS 入口，不重复两套调用）。
-//   5. 导入前确认：本页用 AlertDialog 说明「将打开系统选择器，仅解析并显示统计，不写入数据」，
+//   5. 导入前确认：本页用 AlertDialog 说明「将打开系统选择器，解析后立即写入恢复」，
 //      确认后才调 backup.import（picker 取消 → cancelled=true →「已取消」）。
 //   6. 统计展示：counts 九项计数全量逐键展示（键名取契约字面量，标签仅作中文注释）；json 显示
 //      format/version/exportedAt；zip 显示 files/skipped/unsupportedFiles（fileName+reason）。
@@ -47,16 +51,18 @@
 //      （message + arktsCode + retry）并同步 SnackBar；boot 失败/书签数读取失败同样 ErrorView + retry。
 //  10. 进程态：ArkTS loading 遮罩「处理中…」→ 本页 busy 遮罩（colored overlay + CircularProgressIndicator
 //      +「处理中…」），期间禁点导出/导入/刷新（桥无进度事件，仅忙态，不造百分比）。
-//  11. 落库恢复缺口：ArkTS doImport/doImportAndroid 的写库（Restore.apply / deleteAll+insert）由桥
-//      backup.restore 承载并已注册（BackupMethods.ets:413，批 4c #692），但 backup.import 只回传统一投影、
-//      不回传 RestorePayload（books/bookmarks/.../presentFiles）→ Flutter 无法构造 payload 调用；
-//      本页保留不可用说明卡（不造按钮、不调 restore、不伪造恢复写入）。
+//  11. 落库恢复（#803 接线）：ArkTS doImport/doImportAndroid 选完即解析+落库（BackupRouteScreen.ets:71-113
+//      /:122-155）→ 本页 backup.import 解析后取回 restorePayload（#804），原样调用 backup.restore；
+//      空数据不恢复、restorePayload 缺失 fail-closed、恢复失败走「恢复失败：…」；成功后刷新书签数、
+//      保留导入统计卡并显示恢复结果卡。
 //
 // 设备点检句柄：backupReadout / backupBack / backupList / backupBookmarkCard / backupBookmarkCount /
 //   backupBookmarkRefresh / backupActionsCard / backupExportButton / backupImportButton /
 //   backupExportResultCard / backupExportSummary / backupImportResultCard / backupImportSummary /
 //   backupImportConfirmDialog / backupImportConfirmCancel / backupImportConfirmOk /
-//   backupBusyOverlay / backupBusyText / backupRestoreUnavailableCard / backupRestoreUnavailable；
+//   backupBusyOverlay / backupBusyText / backupRestoreResultCard / backupRestoreSummary /
+//   backupRestoreFiles / backupRestoreSkipped / backupRestoreUnsupported / backupRestoreCounts /
+//   backupRestoreBookSource / backupRestoreReadConfig；
 //   空/加载/失败复用 P6 自带句柄（keyEmptyState / keyLoadingView / keyErrorView*）。
 
 import 'dart:async';
@@ -186,6 +192,7 @@ class _ImportResult {
     required this.counts,
     required this.version,
     required this.exportedAt,
+    required this.restorePayload,
   });
 
   factory _ImportResult.fromMap(Map<String, Object?> map) {
@@ -197,6 +204,10 @@ class _ImportResult {
     for (final String key in _kImportCountLabels.keys) {
       counts[key] = _asInt(rawCounts[key]);
     }
+    final Object? rawRestorePayload = map['restorePayload'];
+    final Map<String, Object?>? restorePayload = rawRestorePayload is Map
+        ? Map<String, Object?>.from(rawRestorePayload)
+        : null;
     return _ImportResult(
       cancelled: _asBool(map['cancelled']),
       format: _asString(map['format']),
@@ -206,6 +217,7 @@ class _ImportResult {
       counts: counts,
       version: _asInt(map['version']),
       exportedAt: _asInt(map['exportedAt']),
+      restorePayload: restorePayload,
     );
   }
 
@@ -218,10 +230,80 @@ class _ImportResult {
   final int version;
   final int exportedAt;
 
+  /// #804 新增：backup.restore 的 payload（RestorePayload 形状；取消/缺字段为 null）。
+  final Map<String, Object?>? restorePayload;
+
   int get countTotal =>
       counts.values.fold(0, (int sum, int value) => sum + value);
 
   bool get isEmpty => counts.values.every((int value) => value == 0);
+}
+
+/// backup.restore() 的投影（RestoreResult 形状，字段逐项消费，不增字段）。
+class _RestoreResult {
+  const _RestoreResult({
+    required this.files,
+    required this.skipped,
+    required this.unsupported,
+    required this.books,
+    required this.bookmarks,
+    required this.markings,
+    required this.groups,
+    required this.bookSources,
+    required this.rssSources,
+    required this.replaceRules,
+    required this.txtTocRules,
+    required this.readConfigApplied,
+    required this.bookSourceResult,
+  });
+
+  factory _RestoreResult.fromMap(Map<String, Object?> map) {
+    final Object? rawBookSource = map['bookSourceResult'];
+    final Map<String, Object?>? bookSourceResult = rawBookSource is Map
+        ? Map<String, Object?>.from(rawBookSource)
+        : null;
+    return _RestoreResult(
+      files: _asStringList(map['files']),
+      skipped: _asStringList(map['skipped']),
+      unsupported: _asUnsupportedList(map['unsupported']),
+      books: _asInt(map['books']),
+      bookmarks: _asInt(map['bookmarks']),
+      markings: _asInt(map['markings']),
+      groups: _asInt(map['groups']),
+      bookSources: _asInt(map['bookSources']),
+      rssSources: _asInt(map['rssSources']),
+      replaceRules: _asInt(map['replaceRules']),
+      txtTocRules: _asInt(map['txtTocRules']),
+      readConfigApplied: _asBool(map['readConfigApplied']),
+      bookSourceResult: bookSourceResult,
+    );
+  }
+
+  final List<String> files;
+  final List<String> skipped;
+  final List<_UnsupportedFile> unsupported;
+  final int books;
+  final int bookmarks;
+  final int markings;
+  final int groups;
+  final int bookSources;
+  final int rssSources;
+  final int replaceRules;
+  final int txtTocRules;
+  final bool readConfigApplied;
+  final Map<String, Object?>? bookSourceResult;
+
+  /// 八类落库计数（readConfig 单独由 readConfigApplied 表达）。
+  Map<String, int> get counts => <String, int>{
+        'books': books,
+        'bookmarks': bookmarks,
+        'markings': markings,
+        'groups': groups,
+        'bookSources': bookSources,
+        'rssSources': rssSources,
+        'replaceRules': replaceRules,
+        'txtTocRules': txtTocRules,
+      };
 }
 
 class BackupPage extends StatefulWidget {
@@ -258,10 +340,14 @@ class BackupPage extends StatefulWidget {
   static const Key keyImportConfirmOk = Key('backupImportConfirmOk');
   static const Key keyBusyOverlay = Key('backupBusyOverlay');
   static const Key keyBusyText = Key('backupBusyText');
-  static const Key keyRestoreUnavailableCard = Key(
-    'backupRestoreUnavailableCard',
-  );
-  static const Key keyRestoreUnavailable = Key('backupRestoreUnavailable');
+  static const Key keyRestoreResultCard = Key('backupRestoreResultCard');
+  static const Key keyRestoreSummary = Key('backupRestoreSummary');
+  static const Key keyRestoreFiles = Key('backupRestoreFiles');
+  static const Key keyRestoreSkipped = Key('backupRestoreSkipped');
+  static const Key keyRestoreUnsupported = Key('backupRestoreUnsupported');
+  static const Key keyRestoreCounts = Key('backupRestoreCounts');
+  static const Key keyRestoreBookSource = Key('backupRestoreBookSource');
+  static const Key keyRestoreReadConfig = Key('backupRestoreReadConfig');
 
   @override
   State<BackupPage> createState() => _BackupPageState();
@@ -290,6 +376,10 @@ class _BackupPageState extends State<BackupPage> {
   _ImportResult? _importResult;
   BusException? _importError;
   String _importErrorText = '';
+
+  _RestoreResult? _restoreResult;
+  BusException? _restoreError;
+  String _restoreErrorText = '';
 
   @override
   void initState() {
@@ -472,8 +562,8 @@ class _BackupPageState extends State<BackupPage> {
           key: BackupPage.keyImportConfirmDialog,
           title: const Text('导入备份'),
           content: const Text(
-            '将打开系统文件选择器，选择 .json（本应用旧版备份）或 .zip（Android Legado 备份）并解析显示统计。'
-            '当前桥契约 backup.import 只解析、不写入现有数据；取消文件选择即返回。',
+            '将打开系统文件选择器，选择 .json（本应用旧版备份）或 .zip（Android Legado 备份）文件；'
+            '选完即解析并调用 backup.restore 写入恢复（按备份内类别落库）；取消文件选择即返回。',
           ),
           actions: <Widget>[
             TextButton(
@@ -505,9 +595,12 @@ class _BackupPageState extends State<BackupPage> {
       _busyAction = 'import';
       _importError = null;
       _importErrorText = '';
+      _restoreResult = null;
+      _restoreError = null;
+      _restoreErrorText = '';
       _lastAction = '正在选择并解析备份…';
     });
-    bool parsed = false;
+    bool restored = false;
     try {
       final Map<String, Object?> raw = await BusHub.instance.client
           .backupImport();
@@ -528,12 +621,24 @@ class _BackupPageState extends State<BackupPage> {
               '导入备份 → 格式 ${result.format}，书签 $markCount 条，解析计数合计 $totalCount';
         }
       });
-      _showMessage(
-        result.cancelled
-            ? '已取消'
-            : (result.isEmpty ? '备份里没有可用数据' : '备份解析完成（格式 ${result.format}）'),
-      );
-      parsed = !result.cancelled;
+      final Map<String, Object?>? payload = result.restorePayload;
+      if (result.cancelled) {
+        _showMessage('已取消');
+      } else if (result.isEmpty) {
+        _showMessage('备份里没有可用数据');
+      } else if (payload == null) {
+        setState(() {
+          _restoreError = null;
+          _restoreErrorText =
+              '恢复失败：backup.import 未回传 restorePayload，已拒绝调用 backup.restore（fail-closed）';
+          _lastAction =
+              '导入备份 → 格式 ${result.format}，restorePayload 缺失，恢复已拒绝（fail-closed）';
+        });
+        _showMessage('恢复失败：backup.import 未返回 restorePayload');
+      } else {
+        await _restoreFromImport(result, payload);
+        restored = _restoreResult != null;
+      }
     } on BusException catch (error) {
       if (!mounted) {
         return;
@@ -564,8 +669,53 @@ class _BackupPageState extends State<BackupPage> {
         });
       }
     }
-    if (parsed && mounted) {
+    if (restored && mounted) {
       await _refreshBookmarks();
+    }
+  }
+
+  /// #803：把 backup.import 回传的 restorePayload 原样交给 backup.restore 落库（空数据/取消不调用）。
+  Future<void> _restoreFromImport(
+    _ImportResult result,
+    Map<String, Object?> payload,
+  ) async {
+    try {
+      final Map<String, Object?> raw = await BusHub.instance.client
+          .backupRestore(payload: payload);
+      final _RestoreResult restoreResult = _RestoreResult.fromMap(raw);
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _restoreResult = restoreResult;
+        _restoreError = null;
+        _restoreErrorText = '';
+        _lastAction =
+            '导入并恢复 → 格式 ${result.format}，backup.restore files=${restoreResult.files.length} books=${restoreResult.books} bookmarks=${restoreResult.bookmarks} readConfigApplied=${restoreResult.readConfigApplied}';
+      });
+      _showMessage('恢复完成（格式 ${result.format}）');
+    } on BusException catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _restoreResult = null;
+        _restoreError = error;
+        _restoreErrorText = '恢复失败：${error.message}';
+        _lastAction = '恢复失败（${error.arktsCode}）：${error.message}';
+      });
+      _showMessage('恢复失败：${error.message}');
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _restoreResult = null;
+        _restoreError = null;
+        _restoreErrorText = '恢复失败：$error';
+        _lastAction = '恢复失败：$error';
+      });
+      _showMessage('恢复失败：$error');
     }
   }
 
@@ -580,7 +730,7 @@ class _BackupPageState extends State<BackupPage> {
 
   String _readout() {
     final String bookmarkText = _bookmarkLoaded ? '$_bookmarkCount 条' : '-';
-    return 'backup.export / backup.import / bookmark.list · phase=$_phase'
+    return 'backup.export / backup.import / backup.restore / bookmark.list · phase=$_phase'
         ' · 书签 $bookmarkText（bookmark.list total，limit=1）'
         ' · $_lastAction';
   }
@@ -664,8 +814,12 @@ class _BackupPageState extends State<BackupPage> {
                       const SizedBox(height: 12),
                       _buildImportResultCard(context),
                     ],
-                    const SizedBox(height: 12),
-                    _buildRestoreUnavailableCard(context),
+                    if (_restoreResult != null ||
+                        _restoreError != null ||
+                        _restoreErrorText.isNotEmpty) ...<Widget>[
+                      const SizedBox(height: 12),
+                      _buildRestoreResultCard(context),
+                    ],
                   ],
                 ),
               ),
@@ -692,7 +846,7 @@ class _BackupPageState extends State<BackupPage> {
                               Text(
                                 _busyAction == 'export'
                                     ? '正在导出全量备份，请在系统保存框确认或取消'
-                                    : '正在打开文件选择器并解析备份，取消选择即返回',
+                                    : '正在打开文件选择器解析备份并写入恢复，取消选择即返回',
                                 style: theme.textTheme.bodySmall,
                               ),
                             ],
@@ -800,7 +954,7 @@ class _BackupPageState extends State<BackupPage> {
               context,
               title: '从备份文件恢复',
               hint:
-                  '选择 .json（本应用旧版备份）或 .zip（Android Legado 备份）文件；读取并解析后显示统计（当前桥仅解析，不写入数据）',
+                  '选择 .json（本应用旧版备份）或 .zip（Android Legado 备份）文件；解析后立即调用 backup.restore 写入恢复并显示恢复结果',
               buttonKey: BackupPage.keyImportButton,
               buttonLabel: '导入',
               icon: Icons.download,
@@ -991,10 +1145,10 @@ class _BackupPageState extends State<BackupPage> {
           const SizedBox(height: 4),
           Text('统计', style: theme.textTheme.labelLarge),
           const SizedBox(height: 4),
-          ..._buildCountRows(context, result.counts),
+          ..._buildCountRows(context, result.counts, 'backupImportCount'),
           const SizedBox(height: 8),
           Text(
-            '说明：backup.import 只做选择与解析投影，本次未写入任何数据；backup.restore 已注册，但 backup.import 不返回 RestorePayload → 落库恢复仍不可用（见下方说明）。',
+            _importNoteText(),
             key: BackupPage.keyImportNoWriteNote,
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
@@ -1016,10 +1170,15 @@ class _BackupPageState extends State<BackupPage> {
     );
   }
 
-  List<Widget> _buildCountRows(BuildContext context, Map<String, int> counts) {
+  List<Widget> _buildCountRows(
+    BuildContext context,
+    Map<String, int> counts,
+    String keyPrefix,
+  ) {
     final ThemeData theme = Theme.of(context);
     final List<Widget> rows = <Widget>[];
-    for (final MapEntry<String, String> entry in _kImportCountLabels.entries) {
+    for (final MapEntry<String, int> entry in counts.entries) {
+      final String label = _kImportCountLabels[entry.key] ?? entry.key;
       rows.add(
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 2),
@@ -1027,13 +1186,13 @@ class _BackupPageState extends State<BackupPage> {
             children: <Widget>[
               Expanded(
                 child: Text(
-                  '${entry.value}（${entry.key}）',
+                  '$label（${entry.key}）',
                   style: theme.textTheme.bodySmall,
                 ),
               ),
               Text(
-                '${counts[entry.key] ?? 0}',
-                key: Key('backupImportCount-${entry.key}'),
+                '${entry.value}',
+                key: Key('$keyPrefix-${entry.key}'),
                 style: theme.textTheme.bodySmall,
               ),
             ],
@@ -1111,29 +1270,101 @@ class _BackupPageState extends State<BackupPage> {
     );
   }
 
-  Widget _buildRestoreUnavailableCard(BuildContext context) {
+  String _importNoteText() {
+    if (_restoreResult != null) {
+      return '说明：backup.import 回传的 restorePayload 已原样传给 backup.restore 落库，写入结果见下方恢复结果卡。';
+    }
+    if (_restoreErrorText.isNotEmpty) {
+      return '说明：backup.import 已解析，但本次未完成落库，原因见下方恢复结果卡。';
+    }
+    return '说明：backup.import 只做选择与解析投影，本次未调用 backup.restore（未写入任何数据）。';
+  }
+
+  String _bookSourceResultText(Map<String, Object?>? result) {
+    if (result == null) {
+      return '未写入（null）';
+    }
+    final String summary = _asString(result['summary']);
+    final String detail = summary.isNotEmpty
+        ? summary
+        : '新增 ${_asInt(result['inserted'])} · 更新 ${_asInt(result['updated'])} · '
+            '跳过 ${_asInt(result['skipped'])} · 失败 ${_asInt(result['failed'])}';
+    return '共 ${_asInt(result['total'])} 条：$detail';
+  }
+
+  Widget _buildRestoreResultCard(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final _RestoreResult? result = _restoreResult;
+    final List<Widget> children = <Widget>[
+      Text('恢复结果', style: theme.textTheme.titleSmall),
+      const SizedBox(height: 8),
+    ];
+    if (_restoreError != null || _restoreErrorText.isNotEmpty) {
+      children.add(
+        ErrorView(
+          message: _restoreErrorText,
+          error: _restoreError,
+          onRetry: _busy ? null : () => unawaited(_confirmImport()),
+        ),
+      );
+    } else if (result != null) {
+      children.addAll(<Widget>[
+        Text(
+          '已写入恢复',
+          key: BackupPage.keyRestoreSummary,
+          style: theme.textTheme.bodyLarge,
+        ),
+        const SizedBox(height: 8),
+        _buildField(
+          context,
+          '已落库文件（${result.files.length}）',
+          result.files.isEmpty ? '无' : result.files.join('、'),
+          BackupPage.keyRestoreFiles,
+        ),
+        _buildField(
+          context,
+          '跳过/缺失（${result.skipped.length}）',
+          result.skipped.isEmpty ? '无' : result.skipped.join('、'),
+          BackupPage.keyRestoreSkipped,
+        ),
+        _buildUnsupportedField(
+          context,
+          '未支持类别（${result.unsupported.length}）',
+          result.unsupported,
+          BackupPage.keyRestoreUnsupported,
+        ),
+        Column(
+          key: BackupPage.keyRestoreCounts,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text('落库计数', style: theme.textTheme.labelLarge),
+            const SizedBox(height: 4),
+            ..._buildCountRows(context, result.counts, 'backupRestoreCount'),
+          ],
+        ),
+        const SizedBox(height: 8),
+        _buildField(
+          context,
+          '阅读排版已落库（readConfigApplied）',
+          result.readConfigApplied ? '是' : '否',
+          BackupPage.keyRestoreReadConfig,
+        ),
+        _buildField(
+          context,
+          '书源写入结果（bookSourceResult）',
+          _bookSourceResultText(result.bookSourceResult),
+          BackupPage.keyRestoreBookSource,
+        ),
+      ]);
+    }
     return Card(
-      key: BackupPage.keyRestoreUnavailableCard,
+      key: BackupPage.keyRestoreResultCard,
       margin: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text('落库恢复仍不可用（契约缺口）', style: theme.textTheme.titleSmall),
-            const SizedBox(height: 4),
-            Text(
-              'ArkTS 备份屏的两个恢复入口（本应用 JSON / Android ZIP）会在选文件后写库（Restore.apply 或 deleteAll+insert）。'
-              '桥已注册 backup.restore（BackupMethods.ets:413，批 4c #692），但 backup.import 只回传统一投影、'
-              '不返回 RestorePayload（books/bookmarks/.../presentFiles），Flutter 无法构造 payload 调用 → '
-              '落库恢复仍不可用（契约缺口）；Flutter 侧只支持导出与导入解析统计，不伪造恢复成功。',
-              key: BackupPage.keyRestoreUnavailable,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
+          children: children,
         ),
       ),
     );

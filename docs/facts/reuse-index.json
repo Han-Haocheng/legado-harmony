@@ -1979,7 +1979,7 @@
     },
     {
       "id": "flutterBackupPage",
-      "capability": "Flutter 前端备份与恢复屏（/settings/backup 路由：backup.export/backup.import + bookmark.list，导出/导入两入口 + 书签数；backup.restore 已注册但页面尚未接线）",
+      "capability": "Flutter 前端备份与恢复屏（/settings/backup 路由：backup.export/backup.import/backup.restore + bookmark.list，导出/导入两入口 + 书签数；backup.restore 已接线（#803），备份导入即落库恢复）",
       "canonical": "flutter_module/lib/pages/backup_page.dart",
       "mergeTarget": "flutter_module/lib/pages/backup_page.dart",
       "status": "canonical",
@@ -1997,7 +1997,7 @@
         "BackupRouteScreen"
       ],
       "enforceTargetCmd": null,
-      "note": "2027-01-02 issue #527 PR #689 登记即声明唯一：Flutter 侧备份恢复唯一出口 = pages/backup_page.dart（命名路由 /settings/backup，main.dart routes 唯一入口；对应 ArkTS entry/src/main/ets/ui/main/routes/BackupRouteScreen.ets；MainNavKey.ets ROUTE_SETTINGS_BACKUP）。数据面当前只调用 backup.export / backup.import / bookmark.list（全量备份口径，无三开关；backup.restore 批 4c #692 已注册，本页尚未接线，保留不可用说明卡、不伪造恢复写入）。设备点检句柄 backupReadout / backupBack / backupList / backupBookmarkCard / backupBookmarkCount / backupExportButton / backupImportButton / backupExportSummary 等。"
+      "note": "2027-01-02 issue #527 PR #689 登记即声明唯一；2027-01-03 issue #803 更新：Flutter 侧备份恢复唯一出口 = pages/backup_page.dart（命名路由 /settings/backup，main.dart routes 唯一入口；对应 ArkTS entry/src/main/ets/ui/main/routes/BackupRouteScreen.ets；MainNavKey.ets ROUTE_SETTINGS_BACKUP）。数据面调用 backup.export / backup.import / backup.restore / bookmark.list（全量备份口径，无三开关；backup.restore 已接线（#803），备份导入即落库恢复：backup.import 回传 restorePayload（#804）原样作为 backup.restore 的 payload，取消/空数据不恢复、restorePayload 缺失 fail-closed；移除不可用说明卡，改为恢复结果卡）。设备点检句柄 backupReadout / backupBack / backupList / backupBookmarkCard / backupBookmarkCount / backupExportButton / backupImportButton / backupExportSummary / backupImportConfirmDialog / backupRestoreResultCard / backupRestoreSummary / backupRestoreFiles / backupRestoreSkipped / backupRestoreUnsupported / backupRestoreCounts / backupRestoreBookSource / backupRestoreReadConfig 等。"
     },
     {
       "id": "flutterImportLocalPage",
