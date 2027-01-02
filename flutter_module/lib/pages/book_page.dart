@@ -4,6 +4,7 @@
 //   1. bus shelf.getBook 渲染：封面 / 书名 / 作者 / 进度（durChapterIndex/Pos）/ 分组（groupId→groupName）；
 //   2. 操作入口：shelf.upReadProgress（+1 章演示 + 手动输入章节/进度位表单）、shelf.groups.assign（移动分组底单）、
 //      shelf.updateBook（编辑书名/作者/分组，回包行对账）、shelf.removeBooks（删除确认后退出本页）；
+//      朗读入口（/book/readaloud，常驻）与听书入口（/book/audio/play，仅 type & BookType.audio=0x20；#733 O-R4-4）；
 //   3. shelf.addBook 加书入口（AppBar 加号）：命名/作者/URL 表单，SearchBook 形状信封（ShelfMethods.ets
 //      addBook 参数：name/author/bookUrl，本地路径判 origin=local 由 ArkTS 侧做），成功后 pop 回调用方；
 //   4. 事件消费：notifyMain（ArkTS 侧落库成功后投递）触发本页重拉；
@@ -533,6 +534,8 @@ class _BookPageState extends State<BookPage> {
     final int durIndex = ((book['durChapterIndex'] as num?) ?? 0).toInt();
     final int durPos = ((book['durChapterPos'] as num?) ?? 0).toInt();
     final String latest = (book['latestChapterTitle'] as String?) ?? '';
+    // shelf.getBook bookRow 含 type；BookType.audio = 0b100000（constant/BookType.ets）。
+    final int type = ((book['type'] as num?) ?? 0).toInt();
     return Scaffold(
       appBar: AppBar(
         title: Text(name),
@@ -670,6 +673,33 @@ class _BookPageState extends State<BookPage> {
                             icon: const Icon(Icons.edit_outlined),
                             label: const Text('编辑书名/作者/分组'),
                           ),
+                          OutlinedButton.icon(
+                            key: const Key('btnReadAloud'),
+                            onPressed: () => unawaited(
+                              Navigator.of(context).pushNamed(
+                                '/book/readaloud',
+                                arguments: <String, Object?>{
+                                  'bookUrl': _bookUrl,
+                                  'bookTitle': name,
+                                  'autoPlay': false,
+                                },
+                              ),
+                            ),
+                            icon: const Icon(Icons.record_voice_over_outlined),
+                            label: const Text('朗读'),
+                          ),
+                          if ((type & 0x20) != 0)
+                            OutlinedButton.icon(
+                              key: const Key('btnAudioPlay'),
+                              onPressed: () => unawaited(
+                                Navigator.of(context).pushNamed(
+                                  '/book/audio/play',
+                                  arguments: _bookUrl,
+                                ),
+                              ),
+                              icon: const Icon(Icons.headphones_outlined),
+                              label: const Text('听书'),
+                            ),
                         ],
                       ),
                       const SizedBox(height: 12),

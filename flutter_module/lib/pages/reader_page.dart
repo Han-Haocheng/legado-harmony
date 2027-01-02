@@ -12,8 +12,10 @@
 //   - 批一的纵向滚动实现整体删除（替换即删除，无第二模式并行）。
 //
 // 数据化句柄：readerChapterBanner / readerPageReadout / readerStyleReadout / readerPageView /
-//   readerPageIndicator / btnReaderPrev / btnReaderNext / btnReaderToc / readerTocSheet /
-//   readerTocItem<i>（设备点检断言面；分页正确性断言归 gate 批）。
+//   readerPageIndicator / btnReaderPrev / btnReaderNext / btnReaderToc / btnReaderReadAloud /
+//   readerTocSheet / readerTocItem<i>（设备点检断言面；分页正确性断言归 gate 批）。
+// 批五（#733 O-R4-4）：AppBar 朗读入口 btnReaderReadAloud → 命名路由 /book/readaloud
+//   （arguments = Map{bookUrl, autoPlay:false}；reader 无 bookTitle，不传）。
 // 批三（已并 #586）：阅读器样式调节面板（btnReaderStyle 进入 → reader.style.get 初值 →
 //   面板只把改动字段组成 patch → reader.style.set → 回包全量写回 _style，布局键变化触发重排；
 //   句柄：readerStylePanel / style* 控件 / btnReaderStyleApply / readerStylePanelReadout /
@@ -1096,6 +1098,17 @@ class _ReaderPageState extends State<ReaderPage>
             icon: const Icon(Icons.tune),
             tooltip: '样式调节（reader.style.get/set）',
             onPressed: () => unawaited(_openStylePanel()),
+          ),
+          IconButton(
+            key: const Key('btnReaderReadAloud'),
+            icon: const Icon(Icons.record_voice_over_outlined),
+            tooltip: '朗读（/book/readaloud）',
+            onPressed: () => unawaited(
+              Navigator.of(context).pushNamed(
+                '/book/readaloud',
+                arguments: <String, Object?>{'bookUrl': _bookUrl, 'autoPlay': false},
+              ),
+            ),
           ),
         ],
       ),

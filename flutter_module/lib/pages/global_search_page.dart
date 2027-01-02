@@ -58,7 +58,7 @@
 //   - 发现域「打开书籍详情」：/book 只读书架书（shelf.getBook）→ 非书架书只在页内弹详情（页内可「加入书架」），
 //     在架书可跳 /book。
 //   - 订阅结果打开：网页查看 web/view 未迁 Flutter → 弹框展示链接 + 复制链接。
-//   - 书籍域非正文类型（听书/漫画/视频）阅读器未迁 Flutter → 提示走 ArkTS 侧，不跳空路由。
+//   - 书籍域非正文类型：听书已迁 Flutter（/book/audio/play）；漫画/视频阅读器未迁 Flutter → 提示走 ArkTS 侧，不跳空路由。
 //   - AppStorage 'searchEntryDomain' 入口域在 Flutter 无对应 → 默认书籍域（带 scopeRaw 时发现域）。
 
 import 'dart:async';
@@ -1598,7 +1598,8 @@ class _GlobalSearchPageState extends State<GlobalSearchPage> {
       return;
     }
     if ((book.type & _kBookTypeAudio) != 0) {
-      _showMessage('听书播放器未迁移到 Flutter（走 ArkTS 侧）');
+      // 听书播放器已迁 Flutter（pages/audio_play_page.dart）；arguments 直接传 bookUrl 字符串。
+      await Navigator.of(context).pushNamed('/book/audio/play', arguments: book.bookUrl);
       return;
     }
     await Navigator.of(context).pushNamed('/reader', arguments: book.bookUrl);
