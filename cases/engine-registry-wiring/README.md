@@ -44,7 +44,7 @@ node scripts/gate-harmony-slice.mjs --changed --json  # 切片门禁（含 conve
 | `entry/src/main/ets/help/audio/SystemTtsEngine.ets` | `42493ca984bba272c8157dcaaeb34eba466f7a30301b91d3b4c7579ffd983419` |
 | `entry/src/main/ets/help/audio/TTS.ets` | `c27721c679c3b5bcf922c354c4f1e09b1691d52498b53997b321073dccad77e0` |
 | `entry/src/main/ets/service/audio/TTSReadAloudService.ets` | `d9e8d56b2625720a21bc123ae9546e152355318b0e3f10274564ed917977372a` |
-| `entry/src/main/ets/entryability/EntryAbility.ets` | `42b77e6b7be51871e9f77d60939535b2a2ef4bba23b7717fb4f35e8ed3385529` |
+| `entry/src/main/ets/entryability/EntryAbility.ets` | `2c959780bbb75228a742ad5b963efffae7ef4f798bb659dd4767f81cdb7a1ea6` |
 
 上表锁的是**被测物与 harness 本体**：产物改动即哈希变化，便于复核。复验方式：重跑上方命令并重算 `sha256sum`。
 
