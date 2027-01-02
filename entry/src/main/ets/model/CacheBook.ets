@@ -305,7 +305,7 @@ class CacheBookCoordinator {
     }
     await Promise.all(inflight);
     if (firstError !== null) {
-      throw firstError;
+      throw firstError as Error;
     }
   }
 
@@ -429,12 +429,12 @@ export class CacheBook {
 
   private static modelHost: CacheBookModelHost = new CacheBookModelHostImpl();
   private static coordinator: CacheBookCoordinator = new CacheBookCoordinator();
-  private static explicitFifo: ExplicitCacheBookFifo = new ExplicitCacheBookFifo();
-  private static stateStore: CacheDownloadStateStore = new CacheDownloadStateStore();
+  static explicitFifo: ExplicitCacheBookFifo = new ExplicitCacheBookFifo();
+  static stateStore: CacheDownloadStateStore = new CacheDownloadStateStore();
   private static pendingRemoveRequests: Map<number, CacheBookDeferred<boolean>> =
     new Map<number, CacheBookDeferred<boolean>>();
   private static pendingRequestIdCounter: number = 0;
-  private static isPausedValue: boolean = false;
+  static isPausedValue: boolean = false;
 
   // ---- kotlinx.flow 投影：当前值 + 订阅回调 ----
   private static cacheSuccessListeners: Array<(chapter: BookChapter) => void> = [];
@@ -613,7 +613,7 @@ export class CacheBook {
     };
   }
 
-  private static emitCacheSuccess(chapter: BookChapter): void {
+  static emitCacheSuccess(chapter: BookChapter): void {
     const listeners: Array<(chapter: BookChapter) => void> = CacheBook.cacheSuccessListeners.slice();
     for (const listener of listeners) {
       listener(chapter);
@@ -629,7 +629,7 @@ export class CacheBook {
     CacheBook.onQueueChanged(bookUrl);
   }
 
-  private static emitDownloadingIndices(bookUrl: string, indices: Set<number>): void {
+  static emitDownloadingIndices(bookUrl: string, indices: Set<number>): void {
     CacheBook.downloadingIndicesValue = new CacheBookBookIndicesState(bookUrl, new Set<number>(indices));
     const listeners: Array<(state: CacheBookBookIndicesState) => void> =
       CacheBook.downloadingIndicesListeners.slice();
@@ -638,7 +638,7 @@ export class CacheBook {
     }
   }
 
-  private static emitDownloadError(bookUrl: string, indices: Set<number>): void {
+  static emitDownloadError(bookUrl: string, indices: Set<number>): void {
     CacheBook.downloadErrorValue = new CacheBookBookIndicesState(bookUrl, new Set<number>(indices));
     const listeners: Array<(state: CacheBookBookIndicesState) => void> =
       CacheBook.downloadErrorListeners.slice();
@@ -676,7 +676,7 @@ export class CacheBook {
   }
 
   /** 上游 markChapterCached（private）：返回值是本次会话的完成单元数 */
-  private static markChapterCached(bookUrl: string, chapterIndex: number): number {
+  static markChapterCached(bookUrl: string, chapterIndex: number): number {
     let indices: Set<number> | undefined = CacheBook.successChapterIndices.get(bookUrl);
     if (indices === undefined) {
       indices = new Set<number>();
@@ -738,7 +738,7 @@ export class CacheBook {
     return new CacheBookQueueStats(state.totalWaiting + pendingSum, state.totalRunning);
   }
 
-  private static updateSummary(): void {
+  static updateSummary(): void {
     const now: number = Date.now();
     if (now - CacheBook.lastSummaryUpdateTime < CacheBook.SUMMARY_UPDATE_THROTTLE_MS) {
       return;
@@ -1379,7 +1379,7 @@ export class CacheBook {
     }
   }
 
-  private static notifyTaskQueuesChanged(bookUrl: string): void {
+  static notifyTaskQueuesChanged(bookUrl: string): void {
     const model: CacheBookModel | undefined = CacheBook.cacheBookMap.get(bookUrl);
     if (model !== undefined) {
       CacheBook.stateStore.updateBookQueue(
@@ -1396,7 +1396,7 @@ export class CacheBook {
     CacheBook.notifyStateChange();
   }
 
-  private static notifyTaskRemoved(bookUrl: string, clearState: boolean = false): void {
+  static notifyTaskRemoved(bookUrl: string, clearState: boolean = false): void {
     CacheBook.cacheBookMap.delete(bookUrl);
     CacheBook.explicitFifo.remove(bookUrl);
     if (clearState) {
@@ -1407,7 +1407,7 @@ export class CacheBook {
     CacheBook.notifyStateChange();
   }
 
-  private static onExplicitBookQueued(bookUrl: string): void {
+  static onExplicitBookQueued(bookUrl: string): void {
     CacheBook.ensureExplicitFifo(bookUrl);
   }
 
