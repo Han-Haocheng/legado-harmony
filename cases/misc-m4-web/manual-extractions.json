@@ -1,0 +1,223 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "android/content/res/AssetManager.kt",
+    "android/graphics/Bitmap.kt",
+    "android/text/TextUtils.kt",
+    "androidx/datastore/preferences/core/Preferences.kt",
+    "io/ktor/http/HttpStubs.kt",
+    "io/ktor/http/content/Multipart.kt",
+    "io/ktor/serialization/gson/GsonStub.kt",
+    "io/ktor/server/application/Application.kt",
+    "io/ktor/server/cio/Cio.kt",
+    "io/ktor/server/engine/Engine.kt",
+    "io/ktor/server/plugins/contentnegotiation/ContentNegotiation.kt",
+    "io/ktor/server/plugins/cors/routing/Cors.kt",
+    "io/ktor/server/request/Request.kt",
+    "io/ktor/server/response/Response.kt",
+    "io/ktor/server/routing/Routing.kt",
+    "io/ktor/server/websocket/WebSockets.kt",
+    "io/ktor/utils/io/Channel.kt",
+    "io/ktor/websocket/WebSocket.kt",
+    "io/legado/app/R.kt",
+    "io/legado/app/api/ReturnData.kt",
+    "io/legado/app/api/controller/Controllers.kt",
+    "io/legado/app/data/DataStubs.kt",
+    "io/legado/app/data/entities/Entities.kt",
+    "io/legado/app/data/local/preferences/LocalPreferencesKeys.kt",
+    "io/legado/app/data/repository/SettingsRepository.kt",
+    "io/legado/app/domain/gateway/DownloadCacheSettingsGateway.kt",
+    "io/legado/app/domain/model/Models.kt",
+    "io/legado/app/domain/usecase/SearchBooksUseCase.kt",
+    "io/legado/app/model/Debug.kt",
+    "io/legado/app/model/localBook/LocalBook.kt",
+    "io/legado/app/service/WebService.kt",
+    "io/legado/app/utils/Utils.kt",
+    "kotlinx/coroutines/Coroutines.kt",
+    "kotlinx/coroutines/flow/Flow.kt",
+    "org/koin/core/context/GlobalContext.kt",
+    "splitties/init/AppCtx.kt"
+  ],
+  "stubs": [
+    {
+      "symbol": "android/content/res/AssetManager.kt",
+      "path": "stubs/android/content/res/AssetManager.kt",
+      "stub": "stubs/android/content/res/AssetManager.kt"
+    },
+    {
+      "symbol": "android/graphics/Bitmap.kt",
+      "path": "stubs/android/graphics/Bitmap.kt",
+      "stub": "stubs/android/graphics/Bitmap.kt"
+    },
+    {
+      "symbol": "android/text/TextUtils.kt",
+      "path": "stubs/android/text/TextUtils.kt",
+      "stub": "stubs/android/text/TextUtils.kt"
+    },
+    {
+      "symbol": "androidx/datastore/preferences/core/Preferences.kt",
+      "path": "stubs/androidx/datastore/preferences/core/Preferences.kt",
+      "stub": "stubs/androidx/datastore/preferences/core/Preferences.kt"
+    },
+    {
+      "symbol": "io/ktor/http/HttpStubs.kt",
+      "path": "stubs/io/ktor/http/HttpStubs.kt",
+      "stub": "stubs/io/ktor/http/HttpStubs.kt"
+    },
+    {
+      "symbol": "io/ktor/http/content/Multipart.kt",
+      "path": "stubs/io/ktor/http/content/Multipart.kt",
+      "stub": "stubs/io/ktor/http/content/Multipart.kt"
+    },
+    {
+      "symbol": "io/ktor/serialization/gson/GsonStub.kt",
+      "path": "stubs/io/ktor/serialization/gson/GsonStub.kt",
+      "stub": "stubs/io/ktor/serialization/gson/GsonStub.kt"
+    },
+    {
+      "symbol": "io/ktor/server/application/Application.kt",
+      "path": "stubs/io/ktor/server/application/Application.kt",
+      "stub": "stubs/io/ktor/server/application/Application.kt"
+    },
+    {
+      "symbol": "io/ktor/server/cio/Cio.kt",
+      "path": "stubs/io/ktor/server/cio/Cio.kt",
+      "stub": "stubs/io/ktor/server/cio/Cio.kt"
+    },
+    {
+      "symbol": "io/ktor/server/engine/Engine.kt",
+      "path": "stubs/io/ktor/server/engine/Engine.kt",
+      "stub": "stubs/io/ktor/server/engine/Engine.kt"
+    },
+    {
+      "symbol": "io/ktor/server/plugins/contentnegotiation/ContentNegotiation.kt",
+      "path": "stubs/io/ktor/server/plugins/contentnegotiation/ContentNegotiation.kt",
+      "stub": "stubs/io/ktor/server/plugins/contentnegotiation/ContentNegotiation.kt"
+    },
+    {
+      "symbol": "io/ktor/server/plugins/cors/routing/Cors.kt",
+      "path": "stubs/io/ktor/server/plugins/cors/routing/Cors.kt",
+      "stub": "stubs/io/ktor/server/plugins/cors/routing/Cors.kt"
+    },
+    {
+      "symbol": "io/ktor/server/request/Request.kt",
+      "path": "stubs/io/ktor/server/request/Request.kt",
+      "stub": "stubs/io/ktor/server/request/Request.kt"
+    },
+    {
+      "symbol": "io/ktor/server/response/Response.kt",
+      "path": "stubs/io/ktor/server/response/Response.kt",
+      "stub": "stubs/io/ktor/server/response/Response.kt"
+    },
+    {
+      "symbol": "io/ktor/server/routing/Routing.kt",
+      "path": "stubs/io/ktor/server/routing/Routing.kt",
+      "stub": "stubs/io/ktor/server/routing/Routing.kt"
+    },
+    {
+      "symbol": "io/ktor/server/websocket/WebSockets.kt",
+      "path": "stubs/io/ktor/server/websocket/WebSockets.kt",
+      "stub": "stubs/io/ktor/server/websocket/WebSockets.kt"
+    },
+    {
+      "symbol": "io/ktor/utils/io/Channel.kt",
+      "path": "stubs/io/ktor/utils/io/Channel.kt",
+      "stub": "stubs/io/ktor/utils/io/Channel.kt"
+    },
+    {
+      "symbol": "io/ktor/websocket/WebSocket.kt",
+      "path": "stubs/io/ktor/websocket/WebSocket.kt",
+      "stub": "stubs/io/ktor/websocket/WebSocket.kt"
+    },
+    {
+      "symbol": "io/legado/app/R.kt",
+      "path": "stubs/io/legado/app/R.kt",
+      "stub": "stubs/io/legado/app/R.kt"
+    },
+    {
+      "symbol": "io/legado/app/api/ReturnData.kt",
+      "path": "stubs/io/legado/app/api/ReturnData.kt",
+      "stub": "stubs/io/legado/app/api/ReturnData.kt"
+    },
+    {
+      "symbol": "io/legado/app/api/controller/Controllers.kt",
+      "path": "stubs/io/legado/app/api/controller/Controllers.kt",
+      "stub": "stubs/io/legado/app/api/controller/Controllers.kt"
+    },
+    {
+      "symbol": "io/legado/app/data/DataStubs.kt",
+      "path": "stubs/io/legado/app/data/DataStubs.kt",
+      "stub": "stubs/io/legado/app/data/DataStubs.kt"
+    },
+    {
+      "symbol": "io/legado/app/data/entities/Entities.kt",
+      "path": "stubs/io/legado/app/data/entities/Entities.kt",
+      "stub": "stubs/io/legado/app/data/entities/Entities.kt"
+    },
+    {
+      "symbol": "io/legado/app/data/local/preferences/LocalPreferencesKeys.kt",
+      "path": "stubs/io/legado/app/data/local/preferences/LocalPreferencesKeys.kt",
+      "stub": "stubs/io/legado/app/data/local/preferences/LocalPreferencesKeys.kt"
+    },
+    {
+      "symbol": "io/legado/app/data/repository/SettingsRepository.kt",
+      "path": "stubs/io/legado/app/data/repository/SettingsRepository.kt",
+      "stub": "stubs/io/legado/app/data/repository/SettingsRepository.kt"
+    },
+    {
+      "symbol": "io/legado/app/domain/gateway/DownloadCacheSettingsGateway.kt",
+      "path": "stubs/io/legado/app/domain/gateway/DownloadCacheSettingsGateway.kt",
+      "stub": "stubs/io/legado/app/domain/gateway/DownloadCacheSettingsGateway.kt"
+    },
+    {
+      "symbol": "io/legado/app/domain/model/Models.kt",
+      "path": "stubs/io/legado/app/domain/model/Models.kt",
+      "stub": "stubs/io/legado/app/domain/model/Models.kt"
+    },
+    {
+      "symbol": "io/legado/app/domain/usecase/SearchBooksUseCase.kt",
+      "path": "stubs/io/legado/app/domain/usecase/SearchBooksUseCase.kt",
+      "stub": "stubs/io/legado/app/domain/usecase/SearchBooksUseCase.kt"
+    },
+    {
+      "symbol": "io/legado/app/model/Debug.kt",
+      "path": "stubs/io/legado/app/model/Debug.kt",
+      "stub": "stubs/io/legado/app/model/Debug.kt"
+    },
+    {
+      "symbol": "io/legado/app/model/localBook/LocalBook.kt",
+      "path": "stubs/io/legado/app/model/localBook/LocalBook.kt",
+      "stub": "stubs/io/legado/app/model/localBook/LocalBook.kt"
+    },
+    {
+      "symbol": "io/legado/app/service/WebService.kt",
+      "path": "stubs/io/legado/app/service/WebService.kt",
+      "stub": "stubs/io/legado/app/service/WebService.kt"
+    },
+    {
+      "symbol": "io/legado/app/utils/Utils.kt",
+      "path": "stubs/io/legado/app/utils/Utils.kt",
+      "stub": "stubs/io/legado/app/utils/Utils.kt"
+    },
+    {
+      "symbol": "kotlinx/coroutines/Coroutines.kt",
+      "path": "stubs/kotlinx/coroutines/Coroutines.kt",
+      "stub": "stubs/kotlinx/coroutines/Coroutines.kt"
+    },
+    {
+      "symbol": "kotlinx/coroutines/flow/Flow.kt",
+      "path": "stubs/kotlinx/coroutines/flow/Flow.kt",
+      "stub": "stubs/kotlinx/coroutines/flow/Flow.kt"
+    },
+    {
+      "symbol": "org/koin/core/context/GlobalContext.kt",
+      "path": "stubs/org/koin/core/context/GlobalContext.kt",
+      "stub": "stubs/org/koin/core/context/GlobalContext.kt"
+    },
+    {
+      "symbol": "splitties/init/AppCtx.kt",
+      "path": "stubs/splitties/init/AppCtx.kt",
+      "stub": "stubs/splitties/init/AppCtx.kt"
+    }
+  ]
+}
