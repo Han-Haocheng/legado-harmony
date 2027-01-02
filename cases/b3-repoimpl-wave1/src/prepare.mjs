@@ -110,6 +110,8 @@ assertProductPins({
   caseDir: join(HERE, '..'),
   fail,
   pins: [
+  ['entry/src/main/ets/data/dao/BookChapterDao.ets', '76750ceb725e6428b0ae2102074e73ebd3945cf0e51d14fda9e0926e691321af'],
+    ['entry/src/main/ets/data/repository/BookContentProcessRepositoryImpl.ets', '4339a1658708ad44d922375b01fc81a696dbed833b52ce37e798bc364aa35e98'],
     ['entry/src/main/ets/help/book/BookExtensions.ets',
      '97f82f722476e920b4c507f58ece3f4b1548b6e5c9824690d1af610580e19ace'],
     ['entry/src/main/ets/utils/ConvertExtensions.ets',
@@ -229,6 +231,15 @@ writeFileSync(join(TREE, 'entry/src/main/ets/stubs/KitCoreFileKit.ts'), [
   "  closeSync(fd: number): void { fdMap.delete(fd); },",
   "};",
   "",
+].join('\n'));
+mkdirSync(join(TREE, 'entry/src/main/ets/help/book'), { recursive: true });
+writeFileSync(join(TREE, 'entry/src/main/ets/help/book/ContentProcessor.ts'), [
+  '// case 替身：ContentProcessor.invalidateSemanticContent（本 case 的 BookContentProcessRepositoryImpl 失效侧写；',
+  '// 修订号表/真实缓存由 cases/bookhelp-content s04 与 ContentProcessor 本体覆盖，本处只承接三处调用）。',
+  'export class ContentProcessor {',
+  '  static invalidateSemanticContent(_bookUrl: string, _chapterIndex: number | null = null): void {}',
+  '}',
+  '',
 ].join('\n'));
 writeFileSync(join(TREE, 'entry/src/main/ets/stubs/KitHilog.ts'), '// case 替身：hilog 空壳（Logger 只在异常路径打日志）\nexport const hilog = { debug: () => void 0, info: () => void 0, warn: () => void 0, error: () => void 0 };\n');
 writeFileSync(join(TREE, 'entry/src/main/ets/stubs/KitArkTs.ts'), '// case 替身：@kit.ArkTS 空壳\nexport const util: Record<string, Object> = {};\n');
