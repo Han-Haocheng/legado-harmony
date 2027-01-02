@@ -39,12 +39,12 @@ node scripts/gate-harmony-slice.mjs --case cachebook-host-wire --no-cache --json
 
 | 文件 | sha256 |
 |---|---|
-| `cases/cachebook-host-wire/verify.mjs` | `77fe0f4265255710c24a781d848a5f75f6cf197257e24b48fee332a65a0bd123` |
+| `cases/cachebook-host-wire/verify.mjs` | `b5c169851684f66b2fa6f90aed98a2e39b4bcaa9ce00c6eec3c6a1d0c5823b5c` |
 | `cases/cachebook-host-wire/case.json` | `213b824dc1d22dff08dee4e0e6010088756680d872555993397e0a335e5d9ed8` |
 | `cases/cachebook-host-wire/prepare.mjs` | `91b4468c9fa69b8ff1029eaac567c7837898a3d8f359491bff8deec75cdf0c41` |
 | `entry/src/main/ets/service/cachebook/CacheBookServicePlatform.ets` | `c297b66e92b84d915db8d9e588f5b5f63325d7add6b81b994ee9e9dc74939172` |
 | `entry/src/main/ets/service/CacheBookService.ets` | `ad3404b1aebd8d840a39d71c2f2d0e1042611de546f754eae3f5d4361b342393` |
-| `entry/src/main/ets/di/AppModule.ets`（组合根装配） | `b23e99bafaab28e7339f8b9c91fd4be0219ae3c213f56759f377cb9bc613c076` |
+| `entry/src/main/ets/di/AppModule.ets`（组合根装配） | `e2026e416688d950110dd19d46c964ce1ecfcd0a71182813544b3cd0bf4a7283` |
 | `entry/src/main/ets/entryability/EntryAbility.ets`（onNewWant/launchWant 回链） | `2c959780bbb75228a742ad5b963efffae7ef4f798bb659dd4767f81cdb7a1ea6` |
 | `entry/src/main/ets/pages/FlutterHostPage.ets` | `18540f988d36374a1dd3cc624b7696f46344d6a64cbc8d89f2ed5a6b5508f093` |
 | `entry/src/main/ets/pages/Index.ets` | `77738ab812277a18f308731a73b3a40c7207445d9661e97fade9cfcc1ceab0ef` |

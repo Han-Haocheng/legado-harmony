@@ -22,7 +22,7 @@ function fail(msg) { process.stderr.write('prepare(remote-book-1to1): ' + msg + 
 
 const PINS = [
   ['entry/src/main/ets/data/entities/Server.ets', '687a0f360a433f96937496f63f2053a83b629487d3adfa3d4a97e60f97c2fb6a'],
-  ['entry/src/main/ets/data/repository/RemoteBookRepository.ets', '3cf9f32ec313700e919e266e193b5d1fd328731a289c53e07822917dcc73469f'],
+  ['entry/src/main/ets/data/repository/RemoteBookRepository.ets', 'e1e71a1c14350f3d7674b0a2eb7a8b978eceeb85b9cd7149930c338bae02105c'],
   ['entry/src/main/ets/help/book/BookExtensions.ets', '97f82f722476e920b4c507f58ece3f4b1548b6e5c9824690d1af610580e19ace'],
   ['entry/src/main/ets/model/analyzeRule/AnalyzeUrl.ets', 'd449e026f4513cc48dbe7fac5ee97aee7fab5b497b80e433036c271e7114f90a'],
   ['entry/src/main/ets/help/AppWebDav.ets', '2d645c99e9c034be87fec53f6a666bf172b6049c4aac6c95462600aa5d751a5e'],

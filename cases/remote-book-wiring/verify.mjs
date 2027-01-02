@@ -54,13 +54,13 @@ const PRODUCTS = [
   ['entry/src/main/ets/service/remote/RemoteBookImportBridge.ets',
    '808e65f895d04f3f03d43541986d63403de5796bd94c2e93294507078e9b85ed'],
   ['entry/src/main/ets/di/AppModule.ets',
-   'b23e99bafaab28e7339f8b9c91fd4be0219ae3c213f56759f377cb9bc613c076'],
+   'e2026e416688d950110dd19d46c964ce1ecfcd0a71182813544b3cd0bf4a7283'],
   ['entry/src/main/ets/model/remote/RemoteBookWebDav.ets',
    '2406eb7678bc907144fffdf88897c01c62f0febb23dcd24553fc94943cc53c00'],
   ['entry/src/main/ets/model/remote/RemoteBook.ets',
    'd39449e724b0aebcd4a5cbbf9479107f62f878f265db19f36fd45f414286338f'],
   ['entry/src/main/ets/data/repository/RemoteBookRepository.ets',
-   'd0fa0327f1f95bf13ac20a2d3631325b7ef9983f1acc8f510d055338027a0a9a'],
+   'e1e71a1c14350f3d7674b0a2eb7a8b978eceeb85b9cd7149930c338bae02105c'],
   ['entry/src/main/ets/ui/book/import/RemoteBookScreen.ets',
    'b197fb3a2742ef4ca8f89aab76ca9b6b7d5a877f8480c2be8df145637d1956bc'],
 ];
@@ -163,6 +163,7 @@ function stageS1() {
   const platform = readFileSync(PLATFORM, 'utf8');
   const bridge = readFileSync(BRIDGE, 'utf8');
   const app = readFileSync(APPMODULE, 'utf8');
+  const repository = readFileSync(REPOSITORY, 'utf8');
   const webdavModel = readFileSync(MODEL_WEBDAV, 'utf8');
   const remoteBookModel = readFileSync(MODEL_REMOTE_BOOK, 'utf8');
   const screen = readFileSync(SCREEN, 'utf8');
@@ -197,7 +198,7 @@ function stageS1() {
   const idxInstallPlatform = app.indexOf('RemoteBookWebDav.installPlatform(');
   const idxInstallShelf = app.indexOf('RemoteBook.installShelfPort(');
   const idxAppWebDav = app.indexOf('AppWebDav.of(AppModule.backupSettingsRepository)');
-  const idxFirstUpConfig = app.indexOf('.upConfig()');
+  const idxFirstUpConfig = app.indexOf('appWebDav.upConfig()');
   const idxInitialized = app.indexOf('AppModule.initialized = true');
   const orderOk = idxBookRepo >= 0 && idxInstallPlatform > idxBookRepo && idxInstallShelf > idxBookRepo
     && idxAppWebDav > idxInstallPlatform && idxAppWebDav > idxInstallShelf
@@ -210,13 +211,15 @@ function stageS1() {
   const bridgeImport = app.indexOf("from '../service/remote/RemoteBookImportBridge'") >= 0;
   const bridgeCtor = countOf(app, /new RemoteBookImportBridge\(/g);
   const portClosure = app.indexOf('importFiles: (uri: string): Promise<Book[]> => remoteImportBridge.importFiles(uri)') >= 0;
+  const repoAsyncPort = repository.indexOf('importFiles: (uri: string) => Promise<Book[]>') >= 0
+    && countOf(repository, /await this\.importFilesValue\(/g) === 2;
   const oldPortHits = [];
   for (const p of walkProduct()) {
     const t = readFileSync(join(REPO, p), 'utf8');
     if (t.indexOf('importFiles 端口未装配') >= 0) oldPortHits.push(p);
   }
-  add('s1.importfiles-port-bridge', bridgeImport && bridgeCtor === 1 && portClosure && oldPortHits.length === 0,
-    'import=' + bridgeImport + ' ctor=' + bridgeCtor + ' portClosure=' + portClosure + ' oldPortHits=' + oldPortHits.join(','));
+  add('s1.importfiles-port-bridge', bridgeImport && bridgeCtor === 1 && portClosure && repoAsyncPort && oldPortHits.length === 0,
+    'import=' + bridgeImport + ' ctor=' + bridgeCtor + ' portClosure=' + portClosure + ' repoAsyncPort=' + repoAsyncPort + ' oldPortHits=' + oldPortHits.join(','));
 
   // 5) 落库桥调用序：new ImportPlatform → await prepare([uri]) → createLocalBook().importFiles(uri) → getBook 回读
   const bridgeBody = methodBodyOf(classBodyOf(bridge, 'RemoteBookImportBridge'), 'importFiles');
@@ -271,7 +274,7 @@ function stageS1() {
   add('s1.substitute-content-network-guards', contentOk, 'read=' + (readBody !== null) + ' path=' + (pathBody !== null) + ' net=' + (netBody !== null));
 
   // 10) 启动 upConfig 触发：AppWebDav.of + 初始 upConfig + subscribe 重触发
-  const upConfigCalls = countOf(app, /\.upConfig\(\)/g);
+  const upConfigCalls = countOf(app, /appWebDav\.upConfig\(\)/g);
   const subscribeOk = app.indexOf('AppModule.backupSettingsRepository.subscribe(') >= 0;
   const startupOk = idxAppWebDav > idxInstallShelf && upConfigCalls >= 2 && subscribeOk && idxInitialized > idxAppWebDav;
   add('s1.startup-upconfig-trigger', startupOk, 'appWebDav=' + idxAppWebDav + ' upConfigCalls=' + upConfigCalls + ' subscribe=' + subscribeOk + ' initialized=' + idxInitialized);

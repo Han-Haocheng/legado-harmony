@@ -9,7 +9,7 @@
  *  - 上游 appDb.serverDao -> 构造参数 serverDao（既有）。
  *  - 上游 AppWebDav.defaultBookWebDav -> 构造参数 appWebDav（AppWebDav.of(...)）。
  *  - 上游 AppConfigStore.getLong(PreferKey.remoteServerId) -> 构造参数 remoteServerId（缺省 null）。
- *  - 上游 LocalBook.importFiles(uri) -> 构造参数 importFiles（落库桥装配属 #796，产品注入点先 fail-closed）。
+ *  - 上游 LocalBook.importFiles(uri) -> 构造参数 importFiles（异步落库桥端口；#796 由 RemoteBookImportBridge 装配）。
  *  - 上游 Book.save() -> 构造参数 saveBook（AppModule 注入 AppModule.books.update；
  *    applyTagGroupRulesForBook 标签规则副作用未接，见 README/known-deviations）。
  *  - 上游 suspend fun -> Promise；Flow<List<Server>> -> Promise<Server[]>（沿用既有）。
@@ -41,8 +41,8 @@ export interface RemoteBookRepositoryDeps {
   appWebDav: AppWebDav;
   /** 上游 AppConfigStore.getLong(PreferKey.remoteServerId)：缺键/不可转换返回 null */
   remoteServerId: () => number | null;
-  /** 上游 LocalBook.importFiles(uri)（落库桥端口；装配属 #796） */
-  importFiles: (uri: string) => Book[];
+  /** 上游 LocalBook.importFiles(uri)（落库桥端口；#796 由 RemoteBookImportBridge 装配，prepare 需异步） */
+  importFiles: (uri: string) => Promise<Book[]>;
   /** 上游 Book.save()（落库/更新） */
   saveBook: (book: Book) => Promise<void>;
 }
@@ -51,7 +51,7 @@ export class RemoteBookRepository {
   private readonly serverDao: ServerDao;
   private readonly appWebDav: AppWebDav;
   private readonly remoteServerIdValue: () => number | null;
-  private readonly importFilesValue: (uri: string) => Book[];
+  private readonly importFilesValue: (uri: string) => Promise<Book[]>;
   private readonly saveBookValue: (book: Book) => Promise<void>;
 
   constructor(deps: RemoteBookRepositoryDeps) {
@@ -121,7 +121,7 @@ export class RemoteBookRepository {
     const remoteBook: RemoteBook | null = await webDav.getRemoteBook(remoteUrl);
     if (remoteBook === null) throw new NoStackTraceException('远程文件不存在');
     const downloadBookUri: string = await webDav.downloadRemoteBook(remoteBook);
-    const importedBooks: Book[] = this.importFilesValue(downloadBookUri);
+    const importedBooks: Book[] = await this.importFilesValue(downloadBookUri);
     if (importedBooks.length === 0) throw new NoStackTraceException('导入失败');
     const newBook: Book = importedBooks[0];
     newBook.durChapterIndex = book.durChapterIndex;
@@ -170,7 +170,7 @@ export class RemoteBookRepository {
    */
   async importRemoteBookToShelf(webDav: RemoteBookWebDav, remoteBook: RemoteBook): Promise<Book | null> {
     const downloadBookUri: string = await this.downloadBook(webDav, remoteBook);
-    const books: Book[] = this.importFilesValue(downloadBookUri);
+    const books: Book[] = await this.importFilesValue(downloadBookUri);
     const book: Book | null = books.length > 0 ? books[0] : null;
     if (book !== null) {
       book.origin = BookType.webDavTag + new CustomUrl(remoteBook.path)

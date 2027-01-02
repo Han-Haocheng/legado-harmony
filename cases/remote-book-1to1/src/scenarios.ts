@@ -58,7 +58,7 @@ const repo: any = new REPO.RemoteBookRepository({
   serverDao: fakeDao,
   appWebDav: appWebDav,
   remoteServerId: (): number | null => remoteServerId,
-  importFiles: (uri: string): any[] => { importCalls.push(uri); return importBooks; },
+  importFiles: async (uri: string): Promise<any[]> => { importCalls.push(uri); return importBooks; },
   saveBook: async (book: any): Promise<void> => { saveCalls.push(book); },
 });
 function mkServer(id: number, type: string, config: string | null): any {

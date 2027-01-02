@@ -1,7 +1,7 @@
 # remote-book-wiring —— 远程书导入平台装配与落库桥（issue #796；无 golden）
 
 来源：任务卡 #796（父卡 #785，blocked_by #795）；上游 pin `2e2c63c3a7d2786719919fd0b11a197af9cf29bd`（UPSTREAM.lock）；
-基线 `origin/main @ 6312143`（#795 合并后合入）。上游源码前缀 `app/src/main/java/io/legado/app/`，产品落点前缀 `entry/src/main/ets/`。
+基线 `origin/main @ d680933`（#795 合并后合入）。上游源码前缀 `app/src/main/java/io/legado/app/`，产品落点前缀 `entry/src/main/ets/`。
 
 ## 被测物（产品真身，非转写）
 
@@ -37,18 +37,18 @@ node scripts/gate-harmony-slice.mjs --case remote-book-wiring --no-cache --json
 
 | 文件 | sha256 |
 |---|---|
-| `cases/remote-book-wiring/verify.mjs` | `TBD_VERIFY` |
-| `cases/remote-book-wiring/case.json` | `TBD_CASEJSON` |
-| `cases/remote-book-wiring/prepare.mjs` | `TBD_PREPARE` |
+| `cases/remote-book-wiring/verify.mjs` | `6f96e040a49474893e3257a14fe6fb7ae9351589a4f754ba24d8c443bbe1e6e4` |
+| `cases/remote-book-wiring/case.json` | `d132f3af2799ad0c148379f495cbd4b44433ea0bfc8240159dd11e5ce17a68b4` |
+| `cases/remote-book-wiring/prepare.mjs` | `e49bf77d85eb4461678a3e8238912948cbd804011114ee1add5b6b8b751480cc` |
 | `entry/src/main/ets/service/remote/RemoteBookPlatform.ets` | `3e0eddd5949aa7ec2ada5b7f115dad66b1fd752eab0681e34001071efa62afb8` |
 | `entry/src/main/ets/service/remote/RemoteBookImportBridge.ets` | `808e65f895d04f3f03d43541986d63403de5796bd94c2e93294507078e9b85ed` |
-| `entry/src/main/ets/di/AppModule.ets`（组合根装配） | `TBD_APPMODULE` |
+| `entry/src/main/ets/di/AppModule.ets`（组合根装配：两端口安装/importFiles 真桥/启动 upConfig） | `e2026e416688d950110dd19d46c964ce1ecfcd0a71182813544b3cd0bf4a7283` |
 | `entry/src/main/ets/model/remote/RemoteBookWebDav.ets` | `2406eb7678bc907144fffdf88897c01c62f0febb23dcd24553fc94943cc53c00` |
 | `entry/src/main/ets/model/remote/RemoteBook.ets` | `d39449e724b0aebcd4a5cbbf9479107f62f878f265db19f36fd45f414286338f` |
-| `entry/src/main/ets/data/repository/RemoteBookRepository.ets` | `TBD_REPO` |
+| `entry/src/main/ets/data/repository/RemoteBookRepository.ets` | `e1e71a1c14350f3d7674b0a2eb7a8b978eceeb85b9cd7149930c338bae02105c` |
 | `entry/src/main/ets/ui/book/import/RemoteBookScreen.ets` | `b197fb3a2742ef4ca8f89aab76ca9b6b7d5a877f8480c2be8df145637d1956bc` |
 
-本 case 无 golden：上表锁的是被测物与 harness 本体（产物改动即哈希变化，便于复核）。复验方式：重跑上方「复现」命令，并对上表重算 `sha256sum`。
+本 case 无 golden；上表只锁被测物与 harness 本体的哈希（改动即变化），复核时重跑「复现」三行并对表内文件重算 sha256。
 
 ## 未覆盖（登记，不阻塞）
 
