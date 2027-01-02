@@ -16,7 +16,7 @@ const TREE = join(HERE, '..', '.tmp', 'tree');
 
 // 产品文件钉（check-case-pin-drift --changed 判据；产品再改必须重跑本 case 并刷新钉值）
 const PRODUCT_PIN_SHA = [
-  ['entry/src/main/ets/data/repository/RssSourceImporter.ets', 'da8bd2309fed4af52a5211fb99dfb7ddf42e61df38eee6cd3d7d16f1f976b384'],
+  ['entry/src/main/ets/data/repository/RssSourceImporter.ets', '0f19608371ae63c1903eeda24517096e9a6076710bb35836cb5321dfe6611816'],
   ['entry/src/main/ets/service/localBook/import/Models.ets', 'c9defba5dd561d661098f4f9d1dae73c89b906f8654f644b4965b7600a67bd80'],
   ['entry/src/main/ets/exception/NoStackTraceException.ets', '8e7ef9ea1b6b970d140c47842efc348fe3d2117e3af057c2965343ed8684a15b'],
   ['entry/src/main/ets/data/entities/RssSource.ets', 'adee434d929d696b3fdcf03167b5ba42daad877869e3bd85e81794872f1ac110'],
@@ -178,5 +178,16 @@ writeFileSync(join(TREE, 'entry/src/main/ets/stubs/HttpStub.ts'), [
   'export function decompressed(body: ResponseBody): ResponseBody { return body; }',
   '',
 ].join('\n'));
-// Models.ets 引用的 kit 面核查：它 import 什么就补什么（当前无 kit import，空过）
+// SourceHelp 边界替身：issue #759 后 RssSourceImporter.save 委托 SourceHelp.insertRssSource（与 Kotlin harness 的 SourceHelp stub 同语义：记录 insert 顺序）
+mkdirSync(join(TREE, 'entry/src/main/ets/help/source'), { recursive: true });
+writeFileSync(join(TREE, 'entry/src/main/ets/help/source/SourceHelp.ts'), [
+  '// case 替身：SourceHelp.insertRssSource（记录落库顺序）',
+  'export const sourceHelpLog: string[] = [];',
+  'export class SourceHelp {',
+  '  static async insertRssSource(sources: any[]): Promise<void> {',
+  '    for (const s of sources) sourceHelpLog.push(s.sourceUrl);',
+  '  }',
+  '}',
+  '',
+].join('\n'));
 process.stdout.write(JSON.stringify({ ok: true, copied: COPY_SET.length, tree: TREE }) + '\n');

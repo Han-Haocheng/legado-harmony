@@ -850,4 +850,3 @@ export class CacheBookService {
     this.host.startForeground(NotificationId.CacheBookService, notification);
   }
 }
-

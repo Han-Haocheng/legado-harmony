@@ -75,7 +75,7 @@ apk2hap case --case cases/misc-m5b1-cachebook --refs .tmp-work/refs --json --tim
 node scripts/gate-harmony-slice.mjs --case misc-m5b1-cachebook --no-cache --json
 
 # 单步（在仓根执行）
-node cases/misc-m5b1-cachebook/src/prepare.mjs 
+node cases/misc-m5b1-cachebook/src/prepare.mjs
 node --experimental-strip-types cases/misc-m5b1-cachebook/src/scenarios.ts
 apk2hap verify-fidelity --golden cases/misc-m5b1-cachebook/golden.json --actual out/case/misc-m5b1-cachebook/actual.json --json
 

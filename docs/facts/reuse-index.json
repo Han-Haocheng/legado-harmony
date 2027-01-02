@@ -3708,6 +3708,106 @@
       "note": "2027-01-02 其余逻辑根批 M-4（#741）登记：唯一全局搜索 WS 处理面；KtorServer.startWebSocket 的 /searchBook 路由调用；依赖经静态 configure(useCase, cacheGateway, prefs) 注入（Koin 替身）。"
     },
     {
+      "id": "directLinkUpload",
+      "capability": "直链上传（DirectLinkUpload：upLoad 校验/压缩分支/传输/下载地址规则解析 + 内置规则 + ACache 配置读写；含 Rule 数据类）",
+      "canonical": "entry/src/main/ets/help/DirectLinkUpload.ets#DirectLinkUpload",
+      "mergeTarget": "entry/src/main/ets/help/DirectLinkUpload.ets",
+      "status": "canonical",
+      "callers": 3,
+      "upstream": "app/src/main/java/io/legado/app/help/DirectLinkUpload.kt（pin 2e2c63c3）；golden cases/help-h6-direct-upload（11 场景 / 79 项）；默认传输在 help/DirectLinkUploadTransport.ets（平台替身）",
+      "deletePlan": null,
+      "aliases": [
+        "directLinkUpload",
+        "DirectLinkUpload",
+        "DirectLinkUploadRule",
+        "DirectLinkUploadTransport",
+        "UploadLocalFile",
+        "直链上传"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 help 批 H6（#753）登记：全仓唯一直链上传实现；data/repository/UploadRepository.ets（DirectLinkUploadRepository.upload）与 OtherConfigAuxiliaryRepositories.ets（DirectLinkSettingsRepository 四方法）同 PR 由 TODO 改引本文件。"
+    },
+    {
+      "id": "fontLoader",
+      "capability": "字体扫描/导入（isFontFileName / listFontFilesInDir / fontDir / FontFolderRead / FontScanResult / scanFontFiles / importFontFiles；SAF 经可注入 FontPlatform 端口）",
+      "canonical": "entry/src/main/ets/help/FontLoader.ets#FontLoader",
+      "mergeTarget": "entry/src/main/ets/help/FontLoader.ets",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/help/FontLoader.kt（pin 2e2c63c3）；golden cases/help-h6-font-loader（8 场景 / 71 项）",
+      "deletePlan": null,
+      "aliases": [
+        "fontLoader",
+        "FontLoader",
+        "FontFolderRead",
+        "FontScanResult",
+        "scanFontFiles",
+        "importFontFiles",
+        "字体加载"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 help 批 H6（#753）登记：全仓唯一字体扫描/导入实现；FileDoc 复用 service/localBook/import/Models.ets#FileDoc；尚未被 UI/仓储调用点接线。"
+    },
+    {
+      "id": "appReleaseInfo",
+      "capability": "更新 Release 解析与资产选择（AppReleaseInfo / AppVariant / AppProduct / GithubRelease / Asset / selectCompatibleAssets / gitReleaseToAppReleaseInfo / assetToAppReleaseInfo）",
+      "canonical": "entry/src/main/ets/help/update/AppReleaseInfo.ets#AppReleaseInfo",
+      "mergeTarget": "entry/src/main/ets/help/update/AppReleaseInfo.ets",
+      "status": "canonical",
+      "callers": 3,
+      "upstream": "app/src/main/java/io/legado/app/help/update/AppReleaseInfo.kt（pin 2e2c63c3）；golden cases/help-h6-update s01–s08",
+      "deletePlan": null,
+      "aliases": [
+        "appReleaseInfo",
+        "AppReleaseInfo",
+        "AppVariant",
+        "AppProduct",
+        "GithubRelease",
+        "Asset",
+        "selectCompatibleAssets"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 help 批 H6（#753）登记：AppVariant 的 canonical 唯一真源在本文件（constant/AppConst.ets 的 M-3 最小枚举同 PR 删除并改 import + re-export）；AppProduct 为类 + 静态常量实例（Kotlin enum 带 tag）。"
+    },
+    {
+      "id": "appUpdate",
+      "capability": "更新接口与模型（AppUpdate.gitHubUpdate / AppUpdateInterface / UpdateInfo→顶层 AppUpdateUpdateInfo）",
+      "canonical": "entry/src/main/ets/help/update/AppUpdate.ets#AppUpdate",
+      "mergeTarget": "entry/src/main/ets/help/update/AppUpdate.ets",
+      "status": "canonical",
+      "callers": 2,
+      "upstream": "app/src/main/java/io/legado/app/help/update/AppUpdate.kt（pin 2e2c63c3）；golden cases/help-h6-update s14",
+      "deletePlan": null,
+      "aliases": [
+        "appUpdate",
+        "AppUpdate",
+        "AppUpdateInterface",
+        "AppUpdateUpdateInfo",
+        "UpdateInfo"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 help 批 H6（#753）登记：gitHubUpdate 静态 getter 惰性返回 AppUpdateGitHub.INSTANCE（避免模块初始化环）；嵌套 UpdateInfo 打平为顶层 AppUpdateUpdateInfo。"
+    },
+    {
+      "id": "appUpdateGitHub",
+      "capability": "GitHub/镜像更新清单拉取与选择（AppUpdateGitHub：清单优先/镜像前缀/API 回落/tag 反查/SemVer/versionCompare/githubApiException）",
+      "canonical": "entry/src/main/ets/help/update/AppUpdateGitHub.ets#AppUpdateGitHub",
+      "mergeTarget": "entry/src/main/ets/help/update/AppUpdateGitHub.ets",
+      "status": "canonical",
+      "callers": 2,
+      "upstream": "app/src/main/java/io/legado/app/help/update/AppUpdateGitHub.kt（pin 2e2c63c3）；golden cases/help-h6-update s09–s14",
+      "deletePlan": null,
+      "aliases": [
+        "appUpdateGitHub",
+        "AppUpdateGitHub",
+        "SemVer",
+        "versionCompare",
+        "githubApiException"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 help 批 H6（#753）登记：全仓唯一更新清单/API 实现；object + AppUpdateInterface → 静态方法类 + INSTANCE 适配单例；HTTP 走 help/http 同栈（OkHttpUtils.newCallResponse + HttpHelper.okHttpClient）；githubApiException 的 ZoneId 参数为固定偏移分钟。"
+    },
+    {
       "id": "bookSourceCheckService",
       "capability": "书源校验前台服务（start/stop 入口、通知/唤醒锁/前台生命周期、StartBookSourceCheckUseCase 驱动、完成/取消通知文案）",
       "canonical": "entry/src/main/ets/service/BookSourceCheckService.ets#BookSourceCheckService",
@@ -3796,7 +3896,7 @@
         "DirectLinkUploadRepository"
       ],
       "enforceTargetCmd": null,
-      "note": "2027-01-02 其余逻辑根批 M-5a（#749）登记：既有 canonical（DirectLinkUpload 未移植，DirectLinkUploadRepository 留空待接入）；BaseRuleViewModel 构造注入该接口，不另写上传实现。"
+      "note": "2027-01-02 其余逻辑根批 M-5a（#749）登记：既有 canonical；同日 help 批 H6（#753）起 DirectLinkUploadRepository.upload 委托 help/DirectLinkUpload.upLoad（直链上传可用），BaseRuleViewModel 构造注入该接口，不另写上传实现。"
     },
     {
       "id": "cacheBook",

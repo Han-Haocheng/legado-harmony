@@ -340,7 +340,7 @@ object CacheBook {
     suspend fun start(context: Context, requests: List<CacheDownloadRequest>) = withContext(Dispatchers.IO) {
         val validRequests = requests.filter { it.hasValidSelection() }
         if (validRequests.isEmpty()) return@withContext
-        
+
         val urls = validRequests.map { it.bookUrl }.toSet()
         val localBookUrls = appDb.bookDao.getCacheableBooks(urls)
             .filter { it.isLocal }

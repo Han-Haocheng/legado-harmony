@@ -64,11 +64,18 @@ export interface RssRepository {
   /** 上游 suspend disableSource(source)：只关启用位（enabled = false） */
   disableSource(source: RssSource): Promise<void>;
 
-  /** 上游 suspend deleteSources(sources: List<RssSource>)：逐条删「源 + 该源的文章 + 该源的变量缓存」 */
+  /** 上游 suspend deleteSources(sources: List<RssSource>)：逐条删「源 + 该源的文章 + 该源的变量缓存」（委托 SourceHelp.deleteRssSources） */
   deleteSources(sources: RssSource[]): Promise<void>;
 
-  /** 上游 suspend deleteByIds(ids: Set<String>)：空集合提前返回（不查库） */
+  /** 上游 suspend deleteByIds(ids: Set<String>)：空集合提前返回（不查库；查到的源委托 SourceHelp.deleteRssSources） */
   deleteByIds(ids: string[]): Promise<void>;
+
+  /**
+   * DAO 级删源行端口（仅删 rss_sources 表里该 key 的行；上游 SourceHelp.deleteRssSourceInternal 里的
+   * `appDb.rssSourceDao.delete(key)`）。本端 AppModule 未单列 rssSourceDao 槽位，由本接口暴露该操作用作
+   * SourceHelp 的底层删源；业务删源请走 deleteSources / deleteByIds（委托 SourceHelp），不要用本方法代替事务编排。
+   */
+  deleteSourceRow(sourceUrl: string): Promise<void>;
 
   /** 上游 suspend saveOrder(sources: List<RssSource>)：按入参顺序重编号 1..n */
   saveOrder(sources: RssSource[]): Promise<void>;

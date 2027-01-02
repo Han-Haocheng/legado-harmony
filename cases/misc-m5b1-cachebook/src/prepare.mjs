@@ -61,7 +61,8 @@ for (const [entry, want] of UPSTREAM_FILES) {
   if (got !== want) fail('上游文件 sha256 与 pin 期望不符：' + entry + ' 实际 ' + got + ' 期望 ' + want);
   const target = resolve(closure, entry);
   mkdirSync(dirname(target), { recursive: true });
-  writeFileSync(target, blob.stdout, 'utf8');
+  // 写入闭包时去掉行尾空白（上游空行带缩进，会触发 CI git diff --check）；sha 断言仍按上游 blob 原文。
+  writeFileSync(target, blob.stdout.replace(/[ \t]+$/gm, ''), 'utf8');
 }
 copyFileSync(resolve(CASE_DIR, 'harness/Main.kt'), resolve(closure, 'Main.kt'));
 
@@ -72,14 +73,14 @@ if (args.includes('--closure-only')) {
 
 const PINS = [
   ['entry/src/main/ets/model/CacheBook.ets', '7162b6e35f40433a3ac1a24d5fc9041a61616ed4cb34bf4df45910e8eb71a3a6'],
-  ['entry/src/main/ets/service/CacheBookService.ets', '968c550697cf28517ab20577af8750329f7476596f28531addced55876e7c05a'],
+  ['entry/src/main/ets/service/CacheBookService.ets', 'ad3404b1aebd8d840a39d71c2f2d0e1042611de546f754eae3f5d4361b342393'],
   ['entry/src/main/ets/model/cache/CacheDownloadModels.ets', '6eeac905d124b3a213b4a13856a1e68dccfbd947544431fb401c33d699aa7a83'],
   ['entry/src/main/ets/model/cache/CacheDownloadStateStore.ets', 'ee8aa59a976dfb46231d94aaabb385581d265106e99a3309ef13f6d872ef1a16'],
   ['entry/src/main/ets/model/cache/ExplicitCacheBookFifo.ets', '52bda2d12b66da050db08e5255ffc212e7c7c1407a247ff4ad0e1c7953beb52c'],
   ['entry/src/main/ets/model/cache/CacheDownloadAdmissionQueue.ets', '784df752b099a647ab1f2b57feea177c778c51f0e73bc20cb2666b52383df660'],
   ['entry/src/main/ets/constant/IntentAction.ets', '0deb55cd0980cd0ff72c3c8b3404d667171bca58d46555d3c295c34dd7cd5d87'],
   ['entry/src/main/ets/constant/NotificationId.ets', 'd1867622cd139822db5d0501e58e083e15b1432471b52df0a8f03cb21ace7ea8'],
-  ['entry/src/main/ets/constant/AppConst.ets', 'cfb489f3496c91b032266c06c4a95f2d3d61209f36682e821dd702d31c735447'],
+  ['entry/src/main/ets/constant/AppConst.ets', 'ece16d693acbde3647a59ef9587b3d77ac4f935bcfbd34e4521544097791797b'],
 ];
 
 assertProductPins({ selfRoot: SELF_ROOT, caseDir: CASE_DIR, fail, pins: PINS });
