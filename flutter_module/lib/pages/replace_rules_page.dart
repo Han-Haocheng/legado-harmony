@@ -383,9 +383,13 @@ class _ReplaceRulesPageState extends State<ReplaceRulesPage> {
   }
 
   Future<void> _openEdit(int ruleId) async {
-    final bool? changed = await Navigator.of(
+    // 不能用 pushNamed<bool>：MaterialApp routes 表生成的 MaterialPageRoute<dynamic>
+    // 在 Navigator._routeNamed<T> 按 Route<T?> 做 cast，T=bool 时必抛 TypeError；
+    // 编辑页仅在保存/删除成功后 pop(true)（删除确认框的 pop(false) 只作用于对话框路由）；
+    // 返回键返回 null，由 changed == true 兜住；这里按顶层 Object? 接住再与 true 比较。
+    final Object? changed = await Navigator.of(
       context,
-    ).pushNamed<bool>('/replace/edit', arguments: ruleId);
+    ).pushNamed<Object?>('/replace/edit', arguments: ruleId);
     if (!mounted) {
       return;
     }
