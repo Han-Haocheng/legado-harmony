@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "io.legado.app.data.entities.HighlightRule",
+    "io.legado.app.help.config.ReadBookConfig",
+    "io.legado.app.feature.reader.platform.ReaderTextBackgroundLoader",
+    "io.legado.app.utils.dpToPx",
+    "io.legado.app.utils.spToPx",
+    "io.legado.app.feature.reader.core.model.ReaderBookmarkBadge",
+    "io.legado.app.feature.reader.core.layout.ReaderPageUnderline"
+  ],
+  "stubs": [
+    {
+      "symbol": "io.legado.app.data.entities.HighlightRule",
+      "path": "stubs/HighlightRule.kt",
+      "content": "package io.legado.app.data.entities\n\n/** 边界替身（#792）：上游 HighlightRule 实体的字段 / 默认值 / 三个 TARGET_* 常量（去掉 Room 注解与 Uuid 默认值）。 */\ndata class HighlightRule(\n    var id: String = \"\",\n    var name: String = \"\",\n    var pattern: String = \"\",\n    var sampleText: String = \"\",\n    var targetScope: Int = TARGET_ALL,\n    var enabled: Boolean = true,\n    var position: Int = 0,\n    var textColor: Int? = null,\n    var bgColor: Int? = null,\n    var underlineMode: Int = 0,\n    var underlineColor: Int? = null,\n    var underlineWidth: Float = 1f,\n    var underlineOffset: Float = 2f,\n    var underlineSvgPath: String? = null,\n    var bgImage: String? = null,\n    var bgImageFit: Int = 0,\n    var bgImageScale: Float = 1f,\n    var configName: String? = null,\n    var fontPath: String? = null,\n    var fontWeight: Int = 400,\n    var isItalic: Boolean = false,\n    var fontSizeOffset: Int = 0,\n    var npLeft: Float = 0.1f,\n    var npRight: Float = 0.1f,\n    var npTop: Float = 0.1f,\n    var npBottom: Float = 0.1f,\n    var manualNineSlice: Boolean = true,\n    var letterSpacingBefore: Float = 0f,\n    var letterSpacingAfter: Float = 0f,\n    var lineSpacingTop: Float = 0f,\n    var lineSpacingBottom: Float = 0f,\n    var bgLengthOffsetLeft: Float = 0f,\n    var bgLengthOffsetRight: Float = 0f,\n    var borderColor: Int? = null,\n    var borderWidth: Float = 1f,\n    var borderRadius: Float = 4f,\n) {\n    companion object {\n        const val TARGET_ALL = 0\n        const val TARGET_TITLE = 1\n        const val TARGET_BODY = 2\n    }\n}"
+    },
+    {
+      "symbol": "io.legado.app.help.config.ReadBookConfig",
+      "path": "stubs/ReadBookConfig.kt",
+      "content": "package io.legado.app.help.config\n\n/** 边界替身（#792）：上游 LegacyReaderStyleRangeMapper.toReaderStyle 只读 ReadBookConfig.textColor 兜底色。 */\nobject ReadBookConfig {\n    var textColor: Int = 0xFF3E3D3B.toInt()\n}"
+    },
+    {
+      "symbol": "io.legado.app.feature.reader.platform.ReaderTextBackgroundLoader",
+      "path": "stubs/ReaderTextBackgroundLoader.kt",
+      "content": "package io.legado.app.feature.reader.platform\n\n/** 边界替身（#792）：背景图读图依赖换成本案确定性读数（与产品回放端口 test double 同值）。 */\nobject ReaderTextBackgroundLoader {\n    data class NineSliceFractions(val left: Float, val right: Float, val top: Float, val bottom: Float)\n    data class FakeBitmap(val width: Int, val height: Int)\n\n    fun load(source: String): FakeBitmap? = null\n\n    fun dimensions(source: String): Pair<Int, Int> = when (source) {\n        \"bg/auto.9.png\" -> 66 to 26\n        \"bg/manual9.png\" -> 20 to 10\n        \"bg/manual.png\" -> 80 to 40\n        else -> 0 to 0\n    }\n\n    fun nineSliceFractions(source: String): NineSliceFractions? = when (source) {\n        \"bg/auto.9.png\" -> NineSliceFractions(0.25f, 0.25f, 0.5f, 0.25f)\n        else -> null\n    }\n}"
+    },
+    {
+      "symbol": "io.legado.app.utils.dpToPx",
+      "path": "stubs/ConvertExtensionsDp.kt",
+      "content": "package io.legado.app.utils\n\n/** 边界替身（#792）：上游 dpToPx 走 Android TypedValue；本案钉死密度 2.5（Int 版保留向零截断）。 */\nfun Int.dpToPx(): Int = (this.toFloat() * 2.5f).toInt()\nfun Float.dpToPx(): Float = this * 2.5f"
+    },
+    {
+      "symbol": "io.legado.app.utils.spToPx",
+      "path": "stubs/ConvertExtensionsSp.kt",
+      "content": "package io.legado.app.utils\n\n/** 边界替身（#792）：上游 spToPx 走 Android TypedValue；本案钉死缩放密度 3。 */\nfun Int.spToPx(): Int = (this.toFloat() * 3f).toInt()\nfun Float.spToPx(): Float = this * 3f"
+    },
+    {
+      "symbol": "io.legado.app.feature.reader.core.model.ReaderBookmarkBadge",
+      "path": "stubs/ReaderBookmarkBadge.kt",
+      "content": "package io.legado.app.feature.reader.core.model\n\n/** 边界替身（#792）：ReaderPageDecoration 只持有 bookmarkBadge 引用；字段与上游实体一致，不测其工厂。 */\ndata class ReaderBookmarkBadge(\n    val leftPx: Float,\n    val topPx: Float,\n    val widthPx: Int,\n    val heightPx: Int,\n    val imageSource: String = \"\",\n    val imageVersion: String = \"\",\n)"
+    },
+    {
+      "symbol": "io.legado.app.feature.reader.core.layout.ReaderPageUnderline",
+      "path": "stubs/ReaderPageUnderline.kt",
+      "content": "package io.legado.app.feature.reader.core.layout\n\n/** 边界替身（#792）：上游 ReaderPaginator.kt:21 的 ReaderPageUnderline 声明逐字照抄（避免整份 ReaderPaginator 进闭包）。 */\ndata class ReaderPageUnderline(\n    val colorArgb: Int,\n    val widthPx: Float,\n    val offsetPx: Float,\n    val extendToColumn: Boolean,\n    val dashed: Boolean,\n    val dashOnPx: Float = 6f,\n    val dashOffPx: Float = 6f,\n)"
+    }
+  ]
+}
