@@ -778,6 +778,9 @@ class _ReaderPageState extends State<ReaderPage>
           _chapterCount <= 0 ||
           (direction == 0 && index >= _chapterCount)) {
         // 目录未就绪或落点越界：不做本地卷判定，保持原行为交后端校验。
+        // 与 ArkTS 边界偏差（#802 只修自锁不扩边界）：direction=0 且落点
+        // index >= _chapterCount 时不照 normalizeReadableIndex 回退重定位，仍保留
+        // 原行为的 bus-error。
         target = index;
         fallbackBackward = false;
       } else {
@@ -853,6 +856,10 @@ class _ReaderPageState extends State<ReaderPage>
               continue;
             }
             // 卷章错误且已无可读候选：落到既有错误态（保留原提示），不置 skip。
+            // 与 ArkTS 边界偏差（#802 只修自锁不扩边界）：±1 方向且目录未标卷、
+            // 后端判卷为方向末候选时落 bus-error，而非 goChapter 的
+            // 「已经是第一章/最后一章」尽头提示（该提示只在本地目录判定已无
+            // 可读候选时给出，见上方 target < 0 分支）。
           }
           if (mounted) {
             setState(() {
