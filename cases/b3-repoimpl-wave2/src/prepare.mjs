@@ -78,7 +78,7 @@ assertProductPins({
     ['entry/src/main/ets/data/repository/BookGroupMutationRepositoryImpl.ets',
      '9517b42c079e9b80563aa75f5f07f084c003690b29ad27f393050b55b88d4f6f'],
     ['entry/src/main/ets/help/book/BookExtensions.ets',
-     '300f2597ff5ef85dc16827f4fb4b3d8a4605cd0108e49a31a6be456fe81ee92b'],
+     '97f82f722476e920b4c507f58ece3f4b1548b6e5c9824690d1af610580e19ace'],
     ['entry/src/main/ets/utils/ConvertExtensions.ets',
      'e7ec1c451295b1575a5dcf24428f977609d7df54195af8467e116f59d9978417'],
     ['entry/src/main/ets/service/source/engine/Utils.ets',

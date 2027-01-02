@@ -40,6 +40,8 @@ export interface ReaderContentBlockOptions {
   text?: string;
   imagePath?: string;
   imageSrc?: string;
+  /** 章节语义坐标（高亮规则按此坐标 resolve，#792）。 */
+  chapterPosition?: number;
 }
 
 /**
@@ -54,20 +56,25 @@ export class ReaderContentBlock {
   readonly imagePath: string;
   /** 图片块的原始 src（日志/诊断用）；文本块为空串 */
   readonly imageSrc: string;
+  /** 章节语义坐标（高亮规则按此坐标 resolve；缺省 0 = 旧调用点/测试口径）。 */
+  readonly chapterPosition: number;
 
   constructor(options: ReaderContentBlockOptions) {
     this.kind = options.kind;
     this.text = options.text !== undefined ? options.text : '';
     this.imagePath = options.imagePath !== undefined ? options.imagePath : '';
     this.imageSrc = options.imageSrc !== undefined ? options.imageSrc : '';
+    this.chapterPosition = options.chapterPosition ?? 0;
   }
 
-  static text(value: string): ReaderContentBlock {
-    return new ReaderContentBlock({ kind: 'Text', text: value });
+  static text(value: string, chapterPosition: number = 0): ReaderContentBlock {
+    return new ReaderContentBlock({ kind: 'Text', text: value, chapterPosition: chapterPosition });
   }
 
-  static image(imagePath: string, imageSrc: string): ReaderContentBlock {
-    return new ReaderContentBlock({ kind: 'Image', imagePath: imagePath, imageSrc: imageSrc });
+  static image(imagePath: string, imageSrc: string, chapterPosition: number = 0): ReaderContentBlock {
+    return new ReaderContentBlock({
+      kind: 'Image', imagePath: imagePath, imageSrc: imageSrc, chapterPosition: chapterPosition,
+    });
   }
 }
 
@@ -206,6 +213,47 @@ export class ReaderImageTags {
     }
     if (cursor < paragraph.length) {
       ReaderImageTags.pushText(blocks, paragraph.substring(cursor));
+    }
+    return blocks;
+  }
+
+  /**
+   * 同 parse()，但按章节语义坐标给每个块落 chapterPosition（#792 高亮规则用）：
+   * 文本块按字符数推进；图片标签在语义内容里占 1 个字符（ReaderSemanticContract.IMAGE_CHAR），
+   * 与上游 ReaderChapterSourceParser 的 position 推进一致；被丢弃的纯空白文本仍占语义坐标。
+   */
+  static parseWithPositions(paragraph: string, basePosition: number = 0): ReaderContentBlock[] {
+    const blocks: ReaderContentBlock[] = [];
+    const tags: ReaderImageTag[] = ReaderImageTags.findAll(paragraph);
+    if (tags.length === 0) {
+      if (paragraph.trim().length > 0) {
+        blocks.push(ReaderContentBlock.text(paragraph, basePosition));
+      }
+      return blocks;
+    }
+    let cursor: number = 0;
+    let position: number = basePosition;
+    for (const tag of tags) {
+      if (tag.start > cursor) {
+        const value: string = paragraph.substring(cursor, tag.start);
+        if (value.trim().length > 0) {
+          blocks.push(ReaderContentBlock.text(value, position));
+        }
+        position += value.length;
+      }
+      if (tag.src.length > 0) {
+        blocks.push(ReaderContentBlock.image(tag.src, tag.src, position));
+      } else {
+        blocks.push(ReaderContentBlock.text(IMAGE_PLACEHOLDER, position));
+      }
+      position += 1;
+      cursor = tag.end;
+    }
+    if (cursor < paragraph.length) {
+      const value: string = paragraph.substring(cursor);
+      if (value.trim().length > 0) {
+        blocks.push(ReaderContentBlock.text(value, position));
+      }
     }
     return blocks;
   }

@@ -59,6 +59,8 @@ export class UrlJsonOptions {
   js: string = '';
   /** UrlOption.bodyJs：响应正文 evalJS(bodyJs, body) 改写（上游 AnalyzeUrl.kt:523-525）。 */
   bodyJs: string = '';
+  /** UrlOption.serverID：服务器 id（上游 AnalyzeUrl.kt:918,1037-1043；字符串/数字 -> number，空/非法 -> null）。 */
+  serverID: number | null = null;
 }
 
 /** 切分后的 URL 规则：地址部分 + 选项部分。 */
@@ -82,6 +84,8 @@ export class UrlRequest {
   headers: Record<string, string> = {};
   /** UrlOption.bodyJs：响应正文 JS 重算（getStrResponseAwait / SourceScheduler.requestPage 应用）。 */
   bodyJs: string | null = null;
+  /** UrlOption.serverID（上游 AnalyzeUrl.kt:141,279）：请求携带的服务器 id，AnalyzeUrl.serverID 从此读取。 */
+  serverID: number | null = null;
 }
 
 const WEBJS_RULE: RegExp = /@webjs:/i;
@@ -351,7 +355,33 @@ export class AnalyzeUrl {
     if (parsed['bodyJs'] !== undefined) {
       options.bodyJs = String(parsed['bodyJs']);
     }
+    if (parsed['serverID'] !== undefined) {
+      options.serverID = AnalyzeUrl.parseServerId(parsed['serverID']);
+    }
     return options;
+  }
+
+  /**
+   * 上游 UrlOption.setServerID(value: String?)（AnalyzeUrl.kt:1037-1043）：
+   *   serverID = if (value.isNullOrBlank()) null else value.toLong()
+   * 本端同时接受 JSON 数字（GSON 把数字/数字串都绑到 Long?）与整数字符串；空串/非法 -> null。
+   */
+  private static parseServerId(value: Object | null): number | null {
+    if (value === null || value === undefined) {
+      return null;
+    }
+    if (typeof value === 'number') {
+      return Math.trunc(value as number);
+    }
+    if (typeof value === 'string') {
+      const text: string = (value as string).trim();
+      if (text.length === 0) {
+        return null;
+      }
+      const parsed: number = Number(text);
+      return Number.isFinite(parsed) ? Math.trunc(parsed) : null;
+    }
+    return null;
   }
 
   private static toHeaderRecord(value: Object): Record<string, string> | null {
@@ -468,6 +498,7 @@ export class AnalyzeUrl {
     // 上游只认 POST / HEAD，其它写法一律 GET
     const method: string = options.method.trim().toUpperCase();
     request.method = (method === 'POST' || method === 'HEAD') ? method : 'GET';
+    request.serverID = options.serverID;
     request.charset = options.charset.trim();
     if (options.body !== null && options.body.length > 0) {
       const bodyVars: Map<string, string> = new Map<string, string>(vars);
@@ -513,6 +544,8 @@ export class AnalyzeUrl {
   private readonly chapterValue: BookChapter | null;
   private readonly requestValue: UrlRequest;
   private readonly retryValue: number;
+  /** 上游 var serverID: Long?（AnalyzeUrl.kt:141，private set）：从 UrlOption.serverID 解析（:279）。 */
+  readonly serverID: number | null;
 
   /** 上游 var ruleUrl = ""（private set）：做完 {{}} 替换、切选项段之前的规则原文 */
   readonly ruleUrl: string;
@@ -536,6 +569,7 @@ export class AnalyzeUrl {
     this.urlNoQuery = urlNoQuery;
     this.requestValue = request;
     this.retryValue = retry;
+    this.serverID = request.serverID;
   }
 
   /**
@@ -566,7 +600,8 @@ export class AnalyzeUrl {
    * 上游 UrlOption 里会改变语义、而产品 UrlJsonOptions 没有实现的字段：出现即显式抛错。
    * （method/charset/body/headers/js/bodyJs 已由 splitSpec + applyOptions + 响应层处理，这里不重复；
    * #276：'js'（url 重算）与 'bodyJs'（正文重算）从抛错清单移除。）
-   * 不抛的字段：retry / webViewDelayTime / serverID —— 没有 WebView/并发层时不影响本路径结果；
+   * 不抛的字段：retry / webViewDelayTime —— 没有 WebView/并发层时不影响本路径结果；
+   * serverID 已在 parseOptions 解析为 UrlJsonOptions.serverID 并经请求落到 AnalyzeUrl.serverID（上游 :141/:279）；
    * useWebView 同理（webview 分支本身未移植，见类内说明）。
    */
   private static assertSupportedOptions(rendered: string): void {

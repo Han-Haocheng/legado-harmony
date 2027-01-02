@@ -4034,7 +4034,26 @@
         "缓存书服务"
       ],
       "enforceTargetCmd": null,
-      "note": "2027-01-02 其余逻辑根批 M-5b-1（#757）登记：唯一缓存书前台服务实现；平台侧经 CacheBookServiceHost / CacheBookServiceContext / CacheBookServiceDataPort 注入（B 档四档登记见 docs/known-deviations.md「其余逻辑根批 M-5b-1 四档登记」）；产品前台服务宿主待接线（AppModule 仅装配 CacheBook.install，serviceContext 传 null → startCacheBookService fail-closed）。"
+      "note": "2027-01-02 其余逻辑根批 M-5b-1（#757）登记：唯一缓存书前台服务实现；平台侧经 CacheBookServiceHost / CacheBookServiceContext / CacheBookServiceDataPort 注入（B 档四档登记见 docs/known-deviations.md「其余逻辑根批 M-5b-1 四档登记」）。卡 A（#773）已接平台宿主 service/cachebook/CacheBookServicePlatform.ets：AppModule 构造 Host/DataPort，serviceContextGetter 走宿主 getter；仅宿主层、下载未恢复（CacheBookModel.install 仍无调用点，首次下载在 CacheBookModel.createRepository 抛错）。"
+    },
+    {
+      "id": "cacheBookServicePlatformHost",
+      "capability": "CacheBookService 平台宿主（进程内服务实例生命周期 + 通知/长时任务/wantAgent/内存/日志/资源串 + 通知动作回链）",
+      "canonical": "entry/src/main/ets/service/cachebook/CacheBookServicePlatform.ets#CacheBookServicePlatformHost",
+      "mergeTarget": "entry/src/main/ets/service/cachebook/CacheBookServicePlatform.ets",
+      "status": "canonical",
+      "callers": 4,
+      "upstream": "平台边界（上游 app/src/main/java/io/legado/app/service/CacheBookService.kt，pin 2e2c63c3；经 CacheBookServiceHost/CacheBookServiceContext 端口；无 Kotlin 产物可对拍）",
+      "deletePlan": null,
+      "aliases": [
+        "cacheBookServicePlatformHost",
+        "CacheBookServicePlatformHost",
+        "CacheBookServiceDataPortImpl",
+        "CacheBookNotificationBuilderImpl",
+        "CacheBookService 平台宿主"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 卡 A（#773）登记：唯一平台宿主实现（含 CacheBookNotificationBuilderImpl / CacheBookServiceDataPortImpl）；AppModule.init 构造并注入 CacheBook.install 第五参 getter；EntryAbility/pages 通知动作回链。证据 cases/cachebook-host-wire（0 样本、无 golden，仅宿主编排）。不承载下载语义（CacheBookModel.install 属卡 C，阻塞）。"
     },
     {
       "id": "exportBookService",

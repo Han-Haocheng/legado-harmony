@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "id": "backup-import-restore-payload",
+  "title": "backup.import 回传 RestorePayload（#804）：backup.import → backup.restore 落库恢复链契约（源级断言，无 golden）",
+  "lang": "js-ts",
+  "mode": "stages",
+  "upstream": {
+    "paths": [],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "本 case 判的是 bridge 契约面（控制层），不是 1:1 数据/逻辑层的等价证据：restorePayload 形状对齐 docs/flutter-contract-requirements.md 与 help/storage/Restore.ets#RestorePayload（上游 help/storage/Restore.kt:131-416 的 presentFiles 语义）；上游无对应的 ArkTS bridge 产物可执行对拍，不产 golden。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "产品依赖显式钉（#459）：产品 sha 漂移即 fail-closed 退 2",
+      "argv": [
+        "node",
+        "cases/backup-import-restore-payload/prepare.mjs"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "verify",
+      "title": "restorePayload 接线 / presentFiles 口径 / JSON→BusMap 转换单源 / restore fail-closed / 注册表与文档同步（7 场景 26 项）",
+      "argv": [
+        "node",
+        "cases/backup-import-restore-payload/verify.mjs",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    }
+  ],
+  "expected": {
+    "scenarios": 7,
+    "items": 26,
+    "note": "7 场景 26 项源级断言；无 golden / 无 fidelity（bridge 契约投影不是等价性证据）。items 以 verify.mjs 的 total=26 为准。"
+  }
+}

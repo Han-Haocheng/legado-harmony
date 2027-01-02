@@ -54,7 +54,7 @@ const ENT = 'entry/src/main/ets/entryability/EntryAbility.ets';
 // 产品依赖显式钉（check-case-pin-drift 钉形①：成对 [路径, sha256]）。
 // 本 case 断言启动装配行 `TtsEngineRegistry.registerShell(...)` 仍在位；改 EntryAbility 后必须刷这一行。
 const PINS = [
-  ['entry/src/main/ets/entryability/EntryAbility.ets', '321cd0cc33600a5e6c1a6d528493d90df7624c0eee068d5a9a348ece83b70b0e'],
+  ['entry/src/main/ets/entryability/EntryAbility.ets', '2c959780bbb75228a742ad5b963efffae7ef4f798bb659dd4767f81cdb7a1ea6'],
 ];
 const INV = 'entry/src/main/ets/help/audio/INVENTORY.md';
 

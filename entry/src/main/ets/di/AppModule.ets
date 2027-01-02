@@ -13,7 +13,7 @@ import { BookType } from '../constant/BookType';
 import { BookRepository } from '../data/repository/BookRepository';
 import { BookChapterDao } from '../data/dao/BookChapterDao';
 import { AppConfigStoreDao } from '../data/dao/AppConfigStoreDao';
-import { ConfigValue } from '../help/config/ConfigPrefs';
+import { ConfigValue, compatDsLong } from '../help/config/ConfigPrefs';
 import { ReplaceRuleDao } from '../data/dao/ReplaceRuleDao';
 import { BookmarkDao } from '../data/dao/BookmarkDao';
 import { BookMarkingDao } from '../data/dao/BookMarkingDao';
@@ -105,6 +105,9 @@ import { AiMemoryRepository } from '../data/repository/AiMemoryRepository';
 import { BookmarkRepository } from '../data/repository/BookmarkRepository';
 import { BookmarkRepositoryImpl } from '../data/repository/BookmarkRepositoryImpl';
 import { RemoteBookRepository } from '../data/repository/RemoteBookRepository';
+import { AppWebDav } from '../help/AppWebDav';
+import { AppConfigStore } from '../help/config/AppConfigStore';
+import { PreferKey } from '../constant/PreferKey';
 import { BookContentProcessRepository } from '../data/repository/BookContentProcessRepository';
 import { AiPromptPresetRepository } from '../data/repository/AiPromptPresetRepository';
 import { RuleSubscriptionRepository } from '../data/repository/RuleSubscriptionRepository';
@@ -160,6 +163,8 @@ import { BookSourceDao } from '../data/dao/BookSourceDao';
 import { BookSource } from '../data/entities/BookSource';
 import { BookChapter } from '../data/entities/BookChapter';
 import { CacheBook } from '../model/CacheBook';
+import { CacheBookServicePlatformHost, CacheBookServiceDataPortImpl } from '../service/cachebook/CacheBookServicePlatform';
+import type { CacheBookServiceContext } from '../service/CacheBookService';
 import { BookExportService } from '../service/bookexport/BookExportService';
 import { BookSourceDaoImpl } from '../data/BookSourceDaoImpl';
 import { GetChapterContentUseCase, WebBookPort } from '../domain/usecase/GetChapterContentUseCase';
@@ -312,6 +317,8 @@ export class AppModule {
    * 用到端口的方法会抛可读错误，不会静默返回假值。
    */
   private static cacheDownloadRepo: CacheDownloadRepository | null = null;
+  /** CacheBookService 平台宿主（卡 A，issue #773）：通知/长时任务/wantAgent/内存/日志 + 进程内服务实例生命周期 */
+  private static cacheBookServiceHostInstance: CacheBookServicePlatformHost | null = null;
   /** 导出执行面（issue #155；parserOf/isLocalBook 以函数注入避免 di 循环 import） */
   private static bookExportServiceInstance: BookExportService | null = null;
   /** 知识仓库（上游 data/repository/BookKnowledgeRepository.kt；懒构造，装配 BookKnowledgeDao） */
@@ -648,7 +655,6 @@ export class AppModule {
       AppModule.aiTextRepositoryInstance = new AiTextRepositoryImpl();
       AppModule.aiMemoryRepositoryInstance = new AiMemoryRepository(AppModule.aiMemory);
       AppModule.bookmarkRepositoryInstance = new BookmarkRepositoryImpl(AppModule.bookmarks);
-      AppModule.remoteBookRepositoryInstance = new RemoteBookRepository(AppModule.server);
       AppModule.bookContentProcessRepositoryInstance = new BookContentProcessRepositoryImpl(AppModule.bookContentProcess);
       AppModule.aiPromptPresetRepositoryInstance = new AiPromptPresetRepository(AppModule.aiPromptPreset);
       AppModule.ruleSubscriptionRepositoryInstance = new RuleSubscriptionRepositoryImpl(AppModule.ruleSub);
@@ -685,6 +691,22 @@ export class AppModule {
       AppModule.backupSettingsRepositoryInstance = new BackupSettingsRepository();
       AppModule.homepageSettingsRepositoryInstance = new HomepageSettingsRepository();
       AppModule.importBookSettingsRepositoryInstance = new ImportBookSettingsRepository();
+      // #795：RemoteBookRepository 依赖 AppWebDav（defaultBookWebDav）+ 设置/导入/落库端口；须在 backupSettingsRepository 之后装配
+      AppModule.remoteBookRepositoryInstance = new RemoteBookRepository({
+        serverDao: AppModule.server,
+        appWebDav: AppWebDav.of(AppModule.backupSettingsRepository),
+        remoteServerId: (): number | null => {
+          const value: number = compatDsLong(AppConfigStore.preferences, PreferKey.remoteServerId, Number.NaN);
+          return Number.isNaN(value) ? null : value;
+        },
+        // 落库桥（LocalBook.importFiles）装配属 #796；此处 fail-closed，不伪造导入结果
+        importFiles: (_uri: string): Book[] => {
+          throw new Error('RemoteBookRepository: importFiles 端口未装配（#796 落库桥）');
+        },
+        saveBook: async (book: Book): Promise<void> => {
+          await AppModule.books.update(book);
+        },
+      });
 
       // 收口接线 第 4 批：书源校验仓储（三参齐备：书源仓储已在第 1 批、两个设置网关已在第 2/3 批就绪）
       AppModule.bookSourceCheckRepositoryInstance = new BookSourceCheckRepository(AppModule.bookSources,
@@ -751,13 +773,19 @@ export class AppModule {
       }, (oldBook: Book, newBook: Book): void => {
         AppModule.bookCacheMaintenanceRepository.moveBookCacheDir(oldBook, newBook);
       });
+      // 卡 A（issue #773）：CacheBookService 平台宿主（依赖已就绪：context :580、chapters :594、
+      // downloadCacheSettingsRepository :682、book :702）。仅宿主层，下载未恢复（CacheBookModel.install 仍无调用点）。
+      AppModule.cacheBookServiceHostInstance = new CacheBookServicePlatformHost(AppModule.context,
+        AppModule.downloadCacheSettingsRepository,
+        new CacheBookServiceDataPortImpl(AppModule.chapters, AppModule.book));
       // 1:1 协调器装配（issue #757，上游 model/CacheBook.kt）：DAO/设置网关 getter 闭包 + 前台服务上下文。
-      // CacheBookService 平台宿主（通知/前台/资源串）尚未落地 → 第五参传 null（startCacheBookService fail-closed；
-      // 失效范围与待接线卡见 docs/known-deviations.md「其余逻辑根批 M-5b-1」）。
+      // 卡 A（issue #773）：平台宿主已接（service/cachebook/CacheBookServicePlatform.ets），第五参走宿主 getter；
+      // 仅宿主层，下载未恢复：CacheBookModel.install 仍无调用点，首次下载会在 CacheBookModel.createRepository 抛错
+      // （失效范围见 docs/known-deviations.md「CacheBookService 平台宿主接线四档登记」）。
       CacheBook.install((): BookDao => AppModule.book, (): BookSourceDao => AppModule.bookSourceDao,
         (): BookChapterDao => AppModule.chapters,
         (): DownloadCacheSettingsRepository => AppModule.downloadCacheSettingsRepository,
-        null);
+        (): CacheBookServiceContext | null => AppModule.cacheBookServiceHostInstance);
       // 导出执行面（issue #155）：与 CacheBook 同一函数注入惯用法（parserOf 静态方法、isLocalBook 用
       // 本组合根的判据），tempRoot 用 cacheDir（epub 打包中转，写完即删）。
       AppModule.bookExportServiceInstance = new BookExportService(AppModule.chapters,
@@ -1013,6 +1041,14 @@ export class AppModule {
       throw new Error('AppModule not initialized');
     }
     return AppModule.cacheDownloadRepo;
+  }
+
+  /** CacheBookService 平台宿主（卡 A，issue #773）：init 时构造，未初始化时明确报错 */
+  static get cacheBookServiceHost(): CacheBookServicePlatformHost {
+    if (AppModule.cacheBookServiceHostInstance === null) {
+      throw new Error('AppModule not initialized');
+    }
+    return AppModule.cacheBookServiceHostInstance;
   }
 
   static get bookGroups(): BookGroupDao {

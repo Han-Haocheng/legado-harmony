@@ -15,10 +15,11 @@
  * 平台能力现状（与 help/webdav/WebDav.ets 文件头一致，二者必须一起读）：
  *  - PROPFIND / MKCOL 已可用（@ohos.net.http 的 customMethod，@since 23；判定见
  *    help/http/OhosHttpMethod.ets），WebDav.makeAsDir() 不再是「显式抛错的缺口」；
- *  - upConfig() 仍只做「账号非空 + 授权校验（check）」，没有像上游那样 makeAsDir() 建
- *    bookProgress/books/background 三个目录：上游紧随其后还要建 defaultBookWebDav
- *    （model/remote/RemoteBookWebDav，本端未移植），四件事属同一条装配链，等那个类落地时一起接。
- *    目录不存在的后果不变：上传拿到非 2xx -> uploadBookProgress 返回 false。
+ *  - upConfig() 已按上游（AppWebDav.kt:124-163）在 check 之后依次 makeAsDir()
+ *    root / bookProgress / books / background 四个目录，并建 defaultBookWebDav
+ *    （RemoteBookWebDav.create("${rootWebDavUrl}books/", authorization)）；
+ *    Unconfigured/Failed 清 null。RemoteBookWebDav 的平台端口未注入时 init() 的 makeAsDir 只走 WebDav，
+ *    不触碰端口；端口留待列表/下载/上传调用时 fail-closed（装配属 #796）。
  *  - 上游 isConfigured 只看「本地配了账号密码」（AppWebDav.kt:123-127），本端一致：不触发网络。
  *  - restoreWebDav 已按上游补齐全链（downloadTo → 删 backupPath → 解压 → Restore.restoreUnzipped\n *    → lastBackup），与 Backup.backupLocked 共用 BackupRestoreLock 互斥；差异见方法注释。
  */
@@ -39,6 +40,7 @@ import { ZipUtils } from '../utils/ZipUtils';
 import { Backup } from './storage/Backup';
 import { BackupRestoreLock } from './storage/BackupRestoreLock';
 import { Restore } from './storage/Restore';
+import { RemoteBookWebDav } from '../model/remote/RemoteBookWebDav';
 
 /**
  * 上游 sealed interface WebDavConfigState（AppWebDav.kt:41-60）：Idle / Unconfigured /
@@ -130,6 +132,8 @@ export class AppWebDav {
   private readonly backupGateway: BackupSettingsGateway;
   private configStateValue: WebDavConfigState = WebDavConfigState.idle();
   private authorizationValue: Authorization | null = null;
+  /** 上游 @Volatile var defaultBookWebDav: RemoteBookWebDav?（AppWebDav.kt:91-92） */
+  defaultBookWebDav: RemoteBookWebDav | null = null;
   private appliedConfigValue: AppliedWebDavConfig | null = null;
   private readonly listeners: Array<(state: WebDavConfigState) => void> = [];
   /** Mutex 替身：upConfig 串行执行 */
@@ -204,6 +208,7 @@ export class AppWebDav {
       if (config.account.length === 0 || config.password.length === 0) {
         this.appliedConfigValue = config;
         this.authorizationValue = null;
+        this.defaultBookWebDav = null;
         this.setState(WebDavConfigState.unconfigured());
         return;
       }
@@ -214,12 +219,19 @@ export class AppWebDav {
         if (!reachable) {
           throw new WebDavException('WebDAV 授权校验失败（401）：账号或密码错误');
         }
-        // 上游在这里还会 makeAsDir() 建 4 个目录；本端 MKCOL 无平台 API（见文件头）。
+        // 上游 AppWebDav.kt:147-152：先 makeAsDir 四个目录，再建 defaultBookWebDav
+        await new WebDav(this.rootWebDavUrl(), authorization).makeAsDir();
+        await new WebDav(this.bookProgressUrl(), authorization).makeAsDir();
+        await new WebDav(this.exportsWebDavUrl(), authorization).makeAsDir();
+        await new WebDav(this.bgWebDavUrl(), authorization).makeAsDir();
+        const rootBooksUrl: string = this.rootWebDavUrl() + 'books/';
+        this.defaultBookWebDav = await RemoteBookWebDav.create(rootBooksUrl, authorization);
         this.authorizationValue = authorization;
         this.setState(WebDavConfigState.ready());
         this.appliedConfigValue = config;
       } catch (err) {
         this.authorizationValue = null;
+        this.defaultBookWebDav = null;
         this.setState(WebDavConfigState.failed(messageOf(err)));
       }
     });
@@ -458,6 +470,16 @@ export class AppWebDav {
   /** 上游 private val bookProgressUrl get() = "${rootWebDavUrl}bookProgress/" */
   private bookProgressUrl(): string {
     return this.rootWebDavUrl() + 'bookProgress/';
+  }
+
+  /** 上游 private val exportsWebDavUrl get() = "${rootWebDavUrl}books/"（AppWebDav.kt:72） */
+  private exportsWebDavUrl(): string {
+    return this.rootWebDavUrl() + 'books/';
+  }
+
+  /** 上游 private val bgWebDavUrl get() = "${rootWebDavUrl}background/"（AppWebDav.kt:73） */
+  private bgWebDavUrl(): string {
+    return this.rootWebDavUrl() + 'background/';
   }
 
   /** 上游 getProgressUrl（AppWebDav.kt:410-412） */

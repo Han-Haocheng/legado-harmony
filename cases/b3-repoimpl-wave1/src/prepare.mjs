@@ -113,7 +113,7 @@ assertProductPins({
   ['entry/src/main/ets/data/dao/BookChapterDao.ets', '76750ceb725e6428b0ae2102074e73ebd3945cf0e51d14fda9e0926e691321af'],
     ['entry/src/main/ets/data/repository/BookContentProcessRepositoryImpl.ets', '4339a1658708ad44d922375b01fc81a696dbed833b52ce37e798bc364aa35e98'],
     ['entry/src/main/ets/help/book/BookExtensions.ets',
-     '300f2597ff5ef85dc16827f4fb4b3d8a4605cd0108e49a31a6be456fe81ee92b'],
+     '97f82f722476e920b4c507f58ece3f4b1548b6e5c9824690d1af610580e19ace'],
     ['entry/src/main/ets/utils/ConvertExtensions.ets',
      'e7ec1c451295b1575a5dcf24428f977609d7df54195af8467e116f59d9978417'],
     ['entry/src/main/ets/service/source/engine/Utils.ets',

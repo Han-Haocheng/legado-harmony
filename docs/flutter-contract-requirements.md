@@ -66,8 +66,8 @@
 
 | 方法 | 参数 | 返回 | 深度 | 依据（origin/main 文件:行） |
 |---|---|---|---|---|
-| `source.list` | filter:object?（enabled 分组过滤） | BookSource[]（name/sourceUrl/enabled 投影） | a | AppModule.bookSourceDao（ui/debug/DebugInterfaceScreen.ets:236 allCount；ui/book/source/debug/BookSourceDebugScreen.ets:77 getBookSource 同 DAO 面） |
-| `source.get` | sourceUrl:string | BookSource|null | a | BookSourceDebugScreen.ets:77/:122；BookSourceEditModel.ets:143-160（load 面） |
+| `source.list` | filter:object?（enabled 分组过滤） | BookSource[]（**#788 全投影**：实体 33 字段键名照 `BookSource.ets`/`BookSource.kt` + 兼容别名 `sourceUrl`/`name`/`group`/`type`（同 `bookSourceUrl`/`bookSourceName`/`bookSourceGroup`/`bookSourceType`，共 37 键）；规则子对象 `ruleExplore`/`ruleSearch`/`ruleBookInfo`/`ruleToc`/`ruleContent`/`ruleReview` 缺失为 `null`，存在时全字段（11/11/13/10/11/10）） | a | AppModule.bookSourceDao（ui/debug/DebugInterfaceScreen.ets:236 allCount；ui/book/source/debug/BookSourceDebugScreen.ets:77 getBookSource 同 DAO 面）；投影实现 SourceMethods.ets#sourceRow |
+| `source.get` | sourceUrl:string | BookSource|null（行投影同 `source.list`） | a | BookSourceDebugScreen.ets:77/:122；BookSourceEditModel.ets:143-160（load 面） |
 | `source.save` | patch:object（含 sourceUrl） | object(sourceUrl,saved) | c | BookSourceEditModel.ets:143-160（校验→补 lastUpdateTime→改 URL 删旧行→upsert） |
 | `source.delete` | sourceUrl:string | object(removed) | c | BookSourceEditModel.ets:160（repo.delete） |
 | `source.import` | text:string（书源 JSON） | object(added,updated) | c | ui/debug/DebugInterfaceScreen.ets:23（service/BookSourceImport） |
@@ -83,15 +83,15 @@
 
 | 方法 | 参数 | 返回 | 深度 | 依据（origin/main 文件:行） |
 |---|---|---|---|---|
-| `rssSource.list` | filter:object? | RssSource[] | a | ui/rss/source/RssSourceModel.ets（dao.flowAll / flowGroupsUnProcessed） |
-| `rssSource.get` | sourceUrl:string | RssSource|null | a | ui/rss/source/debug/RssSourceDebugScreen.ets:69/:83；ui/rss/source/edit/RssSourceEditView.ets:100 |
+| `rssSource.list` | filter:object? | RssSource[]（**#788 全投影**：实体 45 字段键名照 `RssSource.ets`/`RssSource.kt` + 兼容别名 `name`/`group`（同 `sourceName`/`sourceGroup`；`sourceUrl`/`enabled` 与实体同名），共 47 键） | a | ui/rss/source/RssSourceModel.ets（dao.flowAll / flowGroupsUnProcessed）；投影实现 RssMethods.ets#rssSourceRow |
+| `rssSource.get` | sourceUrl:string | RssSource|null（行投影同 `rssSource.list`） | a | ui/rss/source/debug/RssSourceDebugScreen.ets:69/:83；ui/rss/source/edit/RssSourceEditView.ets:100 |
 | `rssSource.save` | patch:object | object(sourceUrl,saved) | c | RssSourceEditView.ets:213-217（getByKey 判重 → insert/update） |
 | `rssSource.delete` | sourceUrl:string | object(removed) | c | RssSourceEditView.ets:249（deleteByUrl） |
 | `rssSource.import` | text:string（订阅源 JSON） | object(count) | c | ui/rss/source/RssSourceImport.ets:6（parseImportSources/rssSourcesToJson） |
 | `rssRuleSub.list` | 无 | RuleSub[] | a | ui/rss/subscription/RuleSubScreen.ets:79（ruleSubscriptionRepository.all） |
 | `rssRuleSub.save` | rule:object | RuleSub | c | RuleSubScreen.ets:167/:169/:227/:249（update/insert） |
 | `rssRuleSub.delete` | id:number | object(removed) | c | RuleSubScreen.ets:190/:206 |
-| `rss.article.listByOrigin` | origin:string, sort?:string | RssArticle[] | a | ui/main/search/GlobalSearchScreen.ets:265（RssModule.articles.flowByOriginSort） |
+| `rss.article.listByOrigin` | origin:string, sort?:string | RssArticle[]（**#788 全投影**：实体 14 字段键名照 `RssArticle.ets`/`BaseRssArticle.ets`，含补入的 `content`/`type`/`variable`/`durPos`） | a | ui/main/search/GlobalSearchScreen.ets:265（RssModule.articles.flowByOriginSort）；投影实现 RssMethods.ets#rssArticleRow |
 
 ### 搜索（全局搜索 / 书内搜索）
 
@@ -234,8 +234,8 @@
 | 方法 | 参数 | 返回 | 深度 | 依据（origin/main 文件:行） |
 |---|---|---|---|---|
 | `backup.export` | 无（**冻结为全量备份**，不提供 bookmarks/rules/config 三开关） | object(cancelled,uri,fileName,bytes,writtenFiles,skippedEmptyFiles,unsupportedFiles) | c | ui/main/routes/BackupRouteScreen.ets:52（BackupService.build/exportToFile；源数据 bookmarks.flowAll:48 + replaceRules.getAll:49）；批 4b：bytes 由落盘 uri 的 fileIo.stat 如实取；保存框取消 cancelled=true；BackupExporter.collect 恒读全量 |
-| `backup.import` | 无（ArkTS 侧统一 picker 选 .json/.zip，按扩展名分派） | object(cancelled,format,files,skipped,unsupportedFiles,counts,version,exportedAt)（统一 projection；format=zip/json，counts 九项整数计数含 readConfig 0/1；json 的 files/skipped/unsupportedFiles 为 []） | c | BackupRouteScreen.ets:71（readAndroidZip）/:130/:135（importFromFile + parse）；批 4b：BackupService.pickBackupFile 统一 picker → json: importFromFile+parse / zip: readAndroidZip；不复制第二套解析，坏文件/未知扩展名 fail-closed |
-| `backup.restore` | payload:object（RestorePayload 形状：books/bookmarks/markings/groups/bookSources/rssSources/replaceRules/txtTocRules/readConfig + presentFiles:string[] 必填） | object(files,skipped,unsupported,books,bookmarks,markings,groups,bookSources,rssSources,replaceRules,txtTocRules,readConfigApplied,bookSourceResult)（RestoreResult 投影） | c | BackupRouteScreen.ets:83-98（help/storage/Restore.apply canonical 执行面，上游 Restore.kt:131-416）；批 4c：payload 经 RestoreDataParser 归一 → Restore.apply（事务）；presentFiles 缺键/坏类型 fail-closed；不调 ArkTS UI 刷新（readConfigApplied 交调用方） |
+| `backup.import` | 无（ArkTS 侧统一 picker 选 .json/.zip，按扩展名分派） | object(cancelled,format,files,skipped,unsupportedFiles,counts,version,exportedAt,restorePayload)（统一 projection；format=zip/json，counts 九项整数计数含 readConfig 0/1；json 的 files/skipped/unsupportedFiles 为 []；#804 新增向后兼容字段 restorePayload：RestorePayload 形状 books/bookmarks/markings/groups/bookSources/rssSources/replaceRules/txtTocRules/readConfig + presentFiles:string[]，取消时 null，zip 的 presentFiles=实际解析成功的包内条目 `files`，json 的 presentFiles=bookmark.json/replaceRule.json/readConfig.json，可直接作 backup.restore 的 payload） | c | BackupRouteScreen.ets:71（readAndroidZip）/:130/:135（importFromFile + parse）；批 4b：BackupService.pickBackupFile 统一 picker → json: importFromFile+parse / zip: readAndroidZip；不复制第二套解析，坏文件/未知扩展名 fail-closed；#804：restorePayload 为加法字段（既有字段/语义不变），实体经 JSON 往返转 BusMap/数组（不手写第二份字段表），registry 142 不变（未新增/改名方法、returns 串不变，`gen-flutter-bus --check` 通过） |
+| `backup.restore` | payload:object（RestorePayload 形状：books/bookmarks/markings/groups/bookSources/rssSources/replaceRules/txtTocRules/readConfig + presentFiles:string[] 必填；可直接用 backup.import 回传的 restorePayload） | object(files,skipped,unsupported,books,bookmarks,markings,groups,bookSources,rssSources,replaceRules,txtTocRules,readConfigApplied,bookSourceResult)（RestoreResult 投影） | c | BackupRouteScreen.ets:83-98（help/storage/Restore.apply canonical 执行面，上游 Restore.kt:131-416）；批 4c：payload 经 RestoreDataParser 归一 → Restore.apply（事务）；presentFiles 缺键/坏类型 fail-closed；不调 ArkTS UI 刷新（readConfigApplied 交调用方）；#804：接收 backup.import 回传的归一 RestorePayload，restore 自身校验/落库语义不变 |
 | `bookmark.list` | 无 | Bookmark[] | a | BackupRouteScreen.ets:48（bookmarks.flowAll） |
 
 ### 文件管理 / 调试接口 / 关于
