@@ -3173,6 +3173,120 @@
       ],
       "enforceTargetCmd": "",
       "note": "2027-01-02 issue #727 其余逻辑根批 M-2 登记。同 PR 删除 help/ConcurrentRateLimiter.ets 内联 ConcurrentException 类，model/CacheBookModel.ets 的 error.name 判定改 instanceof 本类；help 批 H2 的 concurrentRateLimiter 族只保留 ConcurrentRateLimiter 本体。"
+    },
+    {
+      "id": "cryptoUtils",
+      "capability": "加解密工具 CryptoUtils（toHexString/hexToByteArray/toBase64/base64ToByteArray/digest/hmac）：全仓唯一通用摘要/HMAC/hex/Base64 出口",
+      "canonical": "entry/src/main/ets/help/crypto/CryptoUtils.ets",
+      "mergeTarget": "entry/src/main/ets/help/crypto/CryptoUtils.ets",
+      "status": "canonical",
+      "callers": 4,
+      "upstream": "app/src/main/java/io/legado/app/help/crypto/CryptoUtils.kt:1-55（pin 2e2c63c3）；golden 见 cases/help-h4-crypto（场景 cryptoUtils）",
+      "deletePlan": "utils/Crypto.ets 内联 SHA-256 实现已在本 PR 删除，sha256/sha256Bytes 改委托本文件 digest + utils/Charsets.ets#utf8Encode",
+      "aliases": [
+        "CryptoUtils",
+        "toHexString",
+        "hexToByteArray",
+        "toBase64",
+        "base64ToByteArray",
+        "digest",
+        "hmac"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #736 help 批 H4 登记。JCA MessageDigest/Mac → @kit.CryptoArchitectureKit 同步接口；Base64 编码复用 utils/EncoderUtils.ets，Hutool 宽容解码按 Base64Decoder 语义清洗后复用 EncoderUtils.base64DecodeToByteArray；utils/Crypto.ets 收口为委托（旧内联实现同 PR 删除）。"
+    },
+    {
+      "id": "symmetricCryptoAndroid",
+      "capability": "对称加解密基类 SymmetricCryptoAndroid（setIv/encrypt/decrypt/encryptBase64/decryptStr/encryptHex/decryptHex/decryptBase64/encryptStr）：全仓唯一对称加解密出口",
+      "canonical": "entry/src/main/ets/help/crypto/SymmetricCryptoAndroid.ets#SymmetricCryptoAndroid",
+      "mergeTarget": "entry/src/main/ets/help/crypto/SymmetricCryptoAndroid.ets#SymmetricCryptoAndroid",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/help/crypto/SymmetricCryptoAndroid.kt:1-109（pin 2e2c63c3）；golden 见 cases/help-h4-crypto（场景 symmetric）",
+      "deletePlan": "",
+      "aliases": [
+        "SymmetricCryptoAndroid",
+        "setIv",
+        "encryptBase64",
+        "encryptHex",
+        "decryptHex",
+        "decryptBase64",
+        "encryptStr"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #736 help 批 H4 登记。JCA Cipher/KeyGenerator/SecretKeySpec/IvParameterSpec → @kit.CryptoArchitectureKit 同步接口；JCA 变换串映射鸿蒙规格串（AES/DES/DESede/SM4 | ECB/CBC/CTR/OFB/CFB | PKCS5/PKCS7/NoPadding）；Kotlin 重载合并联合入参、InputStream 折叠 Uint8Array。"
+    },
+    {
+      "id": "asymmetricCrypto",
+      "capability": "非对称加解密 AsymmetricCrypto（setPrivateKey/setPublicKey/encrypt/decrypt/encryptHex/encryptBase64/decryptHex/decryptBase64/decryptStr）：全仓唯一非对称加解密出口",
+      "canonical": "entry/src/main/ets/help/crypto/AsymmetricCrypto.ets#AsymmetricCrypto",
+      "mergeTarget": "entry/src/main/ets/help/crypto/AsymmetricCrypto.ets#AsymmetricCrypto",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/help/crypto/AsymmetricCrypto.kt:1-135（pin 2e2c63c3）；golden 见 cases/help-h4-crypto（场景 asymmetric）",
+      "deletePlan": "",
+      "aliases": [
+        "AsymmetricCrypto",
+        "setPrivateKey",
+        "setPublicKey",
+        "encryptBase64",
+        "decryptStr",
+        "rsaEncryptBlockSize"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #736 help 批 H4 登记。JCA KeyFactory/KeyPairGenerator/Cipher → @kit.CryptoArchitectureKit；DER 解析密钥位数/曲线走 CryptoKeySupport.ets；RSA 分块与 hex-or-base64 decode 照抄；构造器缺省密钥对延迟到首次缺省密钥使用时生成。"
+    },
+    {
+      "id": "sign",
+      "capability": "签名验签 Sign（setPrivateKey/setPublicKey/sign/signHex/verify）：全仓唯一签名验签出口",
+      "canonical": "entry/src/main/ets/help/crypto/Sign.ets#Sign",
+      "mergeTarget": "entry/src/main/ets/help/crypto/Sign.ets#Sign",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/help/crypto/Sign.kt:1-70（pin 2e2c63c3）；golden 见 cases/help-h4-crypto（场景 sign）",
+      "deletePlan": "",
+      "aliases": [
+        "Sign",
+        "signHex",
+        "verify"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #736 help 批 H4 登记。JCA Signature → @kit.CryptoArchitectureKit createSign/createVerify；`<md>withRSA` → RSA<bits>|PKCS1|<md>、`<md>withECDSA` → ECC<bits>|<md>；错误文案照抄 requireNotNull。"
+    },
+    {
+      "id": "backupAes",
+      "capability": "备份加密器 BackupAES（继承 SymmetricCryptoAndroid，密钥=MD5(本地密码) hex 前 16 字节 UTF-8）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/help/storage/BackupAES.ets#BackupAES",
+      "mergeTarget": "entry/src/main/ets/help/storage/BackupAES.ets#BackupAES",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/help/storage/BackupAES.kt:1-10（pin 2e2c63c3）；golden 见 cases/help-h4-crypto（场景 backupAes）",
+      "deletePlan": "",
+      "aliases": [
+        "BackupAES",
+        "deriveBackupKey"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #736 help 批 H4 登记。复用 help/config/LocalConfig.ets#password（H3 落地）+ utils/MD5Utils.ets#md5Encode + utils/Charsets.ets#utf8Encode，不另写第二份。"
+    },
+    {
+      "id": "cryptoKeySupport",
+      "capability": "非对称密钥 DER 解析 helper CryptoKeySupport（parseAsymKey/deriveKeyAlgorithm/defaultAsyKeyGenerator/isRsaKeyAlgorithm）：AsymmetricCrypto/Sign 共用的唯一密钥规格推导出口",
+      "canonical": "entry/src/main/ets/help/crypto/CryptoKeySupport.ets",
+      "mergeTarget": "entry/src/main/ets/help/crypto/CryptoKeySupport.ets",
+      "status": "canonical",
+      "callers": 2,
+      "upstream": "非上游文件（本地 helper）：支撑 help/crypto/AsymmetricCrypto.kt:19-22 与 Sign.kt:16-20 的 keyAlgorithm 派生，以及鸿蒙 AsyKeyGenerator 规格名推导（PKCS#8/X.509 DER 解析）",
+      "deletePlan": "",
+      "aliases": [
+        "CryptoKeySupport",
+        "parseAsymKey",
+        "deriveKeyAlgorithm",
+        "defaultAsyKeyGenerator",
+        "AsymmetricKeyInfo"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #736 help 批 H4 登记。RSA 模数位数 / EC 曲线 OID → RSA<bits>/ECC<bits>；RSA/EC 以外抛不支持；DER 畸形抛错。"
     }
   ],
   "exempt": [
