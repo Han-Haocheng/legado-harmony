@@ -91,7 +91,8 @@ const DEFAULT_REPORT_PATH = join(HARMONY_DIR, '.tmp-work', 'gates', 'reach.json'
 // 复制工程时跳过的构建产物/依赖目录；默认保留 oh_modules/node_modules（见文件头实测记录），
 // --without-oh-modules 时它们也跳过。
 // refs/ 是入仓的冷证据（与编译无关），不进派生副本，否则每次 --product-tree 白拷一遍。
-const COPY_SKIP = new Set(['.git', '.hvigor', '.cxx', '.preview', 'build', 'dist', '.tmp-work', 'refs'])
+// .agents/ 是 gitignored 的本地兼容链接 + worktrees（含多树 out/*.hap），不参与产品编译/staging。
+const COPY_SKIP = new Set(['.git', '.hvigor', '.cxx', '.preview', 'build', 'dist', '.tmp-work', 'refs', '.agents'])
 
 import { EXIT_OK, EXIT_FAIL, EXIT_USAGE } from './_cli.mjs';
 

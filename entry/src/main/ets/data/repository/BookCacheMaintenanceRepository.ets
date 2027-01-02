@@ -37,6 +37,9 @@ export interface BookCacheMaintenanceRepository extends BookCacheMaintenanceGate
   /** 缓存管理屏：单章是否已缓存（上游 BookHelp.hasContent 公开入口） */
   isChapterContentCached(book: Book, chapter: BookChapter): boolean;
 
+  /** 缓存管理：单章已缓存正文文件字节（本端平台补充，无上游同名方法；卷/未缓存/无文件为 0，仅正文面不含图片） */
+  chapterCacheBytes(book: Book, chapter: BookChapter): number;
+
   /** 缓存管理屏：删除单章正文缓存 */
   deleteChapterContent(book: Book, chapter: BookChapter): boolean;
 }
