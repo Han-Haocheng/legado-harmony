@@ -1,0 +1,217 @@
+[
+  {
+    "scenario": "s01 import-given-files 放行并进入写链",
+    "pages": [
+      {
+        "text": "mobi.threw=false"
+      },
+      {
+        "text": "mobi.writeChain=construct|prepare|createLocalBook|importFilesBatch"
+      },
+      {
+        "text": "azw3.threw=false"
+      },
+      {
+        "text": "azw3.writeChain=construct|prepare|createLocalBook|importFilesBatch"
+      },
+      {
+        "text": "azw.threw=false"
+      },
+      {
+        "text": "azw.writeChain=construct|prepare|createLocalBook|importFilesBatch"
+      },
+      {
+        "text": "upper.threw=false"
+      },
+      {
+        "text": "upper.writeChain=construct|prepare|createLocalBook|importFilesBatch"
+      },
+      {
+        "text": "mixed.threw=false"
+      },
+      {
+        "text": "mixed.writeChain=construct|prepare|createLocalBook|importFilesBatch"
+      },
+      {
+        "text": "txtControl.threw=false"
+      },
+      {
+        "text": "txtControl.writeChain=construct|prepare|createLocalBook|importFilesBatch"
+      }
+    ]
+  },
+  {
+    "scenario": "s02 parseChaptersFor 分派到 mobiParser（txt 对照不误入）",
+    "pages": [
+      {
+        "text": "mobiDispatch.mobiCalls=sample.mobi"
+      },
+      {
+        "text": "mobiDispatch.txtCalls=<none>"
+      },
+      {
+        "text": "mobiDispatch.inserted=1"
+      },
+      {
+        "text": "mobiDispatch.totalChapterNum=1"
+      },
+      {
+        "text": "mobiDispatch.latestChapterTitle=C1"
+      },
+      {
+        "text": "txtDispatch.mobiCalls=<none>"
+      },
+      {
+        "text": "txtDispatch.txtCalls=sample.txt"
+      },
+      {
+        "text": "txtDispatch.inserted=1"
+      }
+    ]
+  },
+  {
+    "scenario": "s03 阳性对照：禁用 MOBI 分支的篡改副本回落 TXT",
+    "pages": [
+      {
+        "text": "tampered.mobiCalls=<none>"
+      },
+      {
+        "text": "tampered.txtCalls=sample.mobi"
+      },
+      {
+        "text": "tampered.inserted=1"
+      },
+      {
+        "text": "tampered.totalChapterNum=1"
+      }
+    ]
+  },
+  {
+    "scenario": "s04 合成 PDB kf6_basic 真解析 smoke（MobiBookParser→MobiFile→lib/mobi）",
+    "pages": [
+      {
+        "text": "chapters=1"
+      },
+      {
+        "text": "title0=卷首"
+      },
+      {
+        "text": "url0=0:filepos:0000000000"
+      },
+      {
+        "text": "content=AAABBBCCCZZ"
+      },
+      {
+        "text": "contentHasRawImg=false"
+      }
+    ]
+  },
+  {
+    "scenario": "s05 合成 PDB exth upBookInfo smoke",
+    "pages": [
+      {
+        "text": "name=EXTH Title"
+      },
+      {
+        "text": "author=Alice"
+      },
+      {
+        "text": "intro=A desc"
+      },
+      {
+        "text": "coverUrlEndsJpg=true"
+      },
+      {
+        "text": "coverUrlInCoversDir=true"
+      },
+      {
+        "text": "coverUrlStartsCacheDir=true"
+      }
+    ]
+  },
+  {
+    "scenario": "s06 坏样本归一：parseChapters→[]、loadChapterContent→空串、upBookInfo→书籍导入异常",
+    "pages": [
+      {
+        "text": "parseThrew=false"
+      },
+      {
+        "text": "chapters=0"
+      },
+      {
+        "text": "content=<empty>"
+      },
+      {
+        "text": "intro=书籍导入异常"
+      }
+    ]
+  },
+  {
+    "scenario": "s07 源级接线静态读数（ImportService/AppModule/ImportPlatform/MobiBookParser/BookExtensions）",
+    "pages": [
+      {
+        "text": "svc.importMobi=true"
+      },
+      {
+        "text": "svc.mobiParserField=true"
+      },
+      {
+        "text": "svc.noGateSymbols=true"
+      },
+      {
+        "text": "svc.noFileDocOrIsMobiFileName=true"
+      },
+      {
+        "text": "svc.dispatchOrder=true"
+      },
+      {
+        "text": "svc.suffixFilterKept=true"
+      },
+      {
+        "text": "app.importMobi=true"
+      },
+      {
+        "text": "app.mobiParserField=true"
+      },
+      {
+        "text": "app.initMobi=true"
+      },
+      {
+        "text": "app.parserOfMobiBranch=true"
+      },
+      {
+        "text": "app.parserOfOrder=true"
+      },
+      {
+        "text": "plat.importMobi=true"
+      },
+      {
+        "text": "plat.mobiUpBookInfoDelegates=true"
+      },
+      {
+        "text": "plat.noEmptyMobiLambda=true"
+      },
+      {
+        "text": "parser.implementsBookParser=true"
+      },
+      {
+        "text": "parser.delegatesAll=true"
+      },
+      {
+        "text": "parser.normalizes=true"
+      },
+      {
+        "text": "ext.mobiSuffix=true"
+      },
+      {
+        "text": "ext.azw3Suffix=true"
+      },
+      {
+        "text": "ext.azwSuffix=true"
+      },
+      {
+        "text": "ext.isMobiFileNameKept=true"
+      }
+    ]
+  }
+]
