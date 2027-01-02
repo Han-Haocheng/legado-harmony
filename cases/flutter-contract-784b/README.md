@@ -41,8 +41,8 @@ node scripts/gate-harmony-slice.mjs --case flutter-contract-784b --no-cache --js
 | `entry/src/main/ets/di/AppModule.ets` | `5fb5f85ab8ed564e70588bfaf08945f919e545a2452e487b7706c0cf0443ece4` |
 | `entry/src/main/ets/feature/reader/core/style/ReaderCharacterStyle.ets` | `7494de221153de3b2c94286423ced4425fb169365ba4943a1518062dc7311770` |
 | `entry/src/main/ets/data/repository/ReadStyleHighlightProducer.ets` | `f49d6310b4da71015f277276a06cb8bbb939f01a8bcc047037a2dfa8dc315ff5` |
-| `docs/flutter-contract-requirements.md` | `a9577bd0e811d94ce0d0737e2437a6f211260d411faa49726fc26a0b3c468d7f` |
-| `docs/known-deviations.md` | `7fa3de1780a9f85baaa3efb41e5142f1b8124c0bd18a5e9fe65d0ab640556bc8` |
+| `docs/flutter-contract-requirements.md` | `4a64a410a8874ec7281e9c1f7fc8f7928149652de16ccafdd4a095a8926562c6` |
+| `docs/known-deviations.md` | `36fb17b0f1b5bed15b19aede4035d49813009fbf54a23fa463d2f1bec8e6566b` |
 | `flutter_module/lib/bus/bus_registry.g.dart` | `7b66830e2faf3556bc6d55e632bbe901dde11d6e99aaf9936f068b2b4aeccb36` |
 | `flutter_module/lib/bus/bus_typed.g.dart` | `619296e8fc52e196a8c253cdbe22a2596485bacc92b60e2e23508a032558a8ec` |
 
