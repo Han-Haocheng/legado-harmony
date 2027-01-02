@@ -14,7 +14,7 @@ assertProductPins({
   fail,
   pins: [
     ['entry/src/main/ets/help/AppWebDav.ets',
-     '526609ae2e8f4a44f3e7c4174e51cc3ff6ac809f50fba5a6c30e810b6768d200'],
+     '2d645c99e9c034be87fec53f6a666bf172b6049c4aac6c95462600aa5d751a5e'],
     ['entry/src/main/ets/help/storage/Backup.ets',
      '9750fa30040c03ab3c046d8f11f0cf2fef9880105396026238dbb8f5138e3c20'],
     ['entry/src/main/ets/data/repository/WebDavBackupRepository.ets',

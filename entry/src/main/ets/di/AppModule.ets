@@ -13,7 +13,7 @@ import { BookType } from '../constant/BookType';
 import { BookRepository } from '../data/repository/BookRepository';
 import { BookChapterDao } from '../data/dao/BookChapterDao';
 import { AppConfigStoreDao } from '../data/dao/AppConfigStoreDao';
-import { ConfigValue } from '../help/config/ConfigPrefs';
+import { ConfigValue, compatDsLong } from '../help/config/ConfigPrefs';
 import { ReplaceRuleDao } from '../data/dao/ReplaceRuleDao';
 import { BookmarkDao } from '../data/dao/BookmarkDao';
 import { BookMarkingDao } from '../data/dao/BookMarkingDao';
@@ -105,6 +105,9 @@ import { AiMemoryRepository } from '../data/repository/AiMemoryRepository';
 import { BookmarkRepository } from '../data/repository/BookmarkRepository';
 import { BookmarkRepositoryImpl } from '../data/repository/BookmarkRepositoryImpl';
 import { RemoteBookRepository } from '../data/repository/RemoteBookRepository';
+import { AppWebDav } from '../help/AppWebDav';
+import { AppConfigStore } from '../help/config/AppConfigStore';
+import { PreferKey } from '../constant/PreferKey';
 import { BookContentProcessRepository } from '../data/repository/BookContentProcessRepository';
 import { AiPromptPresetRepository } from '../data/repository/AiPromptPresetRepository';
 import { RuleSubscriptionRepository } from '../data/repository/RuleSubscriptionRepository';
@@ -648,7 +651,6 @@ export class AppModule {
       AppModule.aiTextRepositoryInstance = new AiTextRepositoryImpl();
       AppModule.aiMemoryRepositoryInstance = new AiMemoryRepository(AppModule.aiMemory);
       AppModule.bookmarkRepositoryInstance = new BookmarkRepositoryImpl(AppModule.bookmarks);
-      AppModule.remoteBookRepositoryInstance = new RemoteBookRepository(AppModule.server);
       AppModule.bookContentProcessRepositoryInstance = new BookContentProcessRepositoryImpl(AppModule.bookContentProcess);
       AppModule.aiPromptPresetRepositoryInstance = new AiPromptPresetRepository(AppModule.aiPromptPreset);
       AppModule.ruleSubscriptionRepositoryInstance = new RuleSubscriptionRepositoryImpl(AppModule.ruleSub);
@@ -685,6 +687,22 @@ export class AppModule {
       AppModule.backupSettingsRepositoryInstance = new BackupSettingsRepository();
       AppModule.homepageSettingsRepositoryInstance = new HomepageSettingsRepository();
       AppModule.importBookSettingsRepositoryInstance = new ImportBookSettingsRepository();
+      // #795：RemoteBookRepository 依赖 AppWebDav（defaultBookWebDav）+ 设置/导入/落库端口；须在 backupSettingsRepository 之后装配
+      AppModule.remoteBookRepositoryInstance = new RemoteBookRepository({
+        serverDao: AppModule.server,
+        appWebDav: AppWebDav.of(AppModule.backupSettingsRepository),
+        remoteServerId: (): number | null => {
+          const value: number = compatDsLong(AppConfigStore.preferences, PreferKey.remoteServerId, Number.NaN);
+          return Number.isNaN(value) ? null : value;
+        },
+        // 落库桥（LocalBook.importFiles）装配属 #796；此处 fail-closed，不伪造导入结果
+        importFiles: (_uri: string): Book[] => {
+          throw new Error('RemoteBookRepository: importFiles 端口未装配（#796 落库桥）');
+        },
+        saveBook: async (book: Book): Promise<void> => {
+          await AppModule.books.update(book);
+        },
+      });
 
       // 收口接线 第 4 批：书源校验仓储（三参齐备：书源仓储已在第 1 批、两个设置网关已在第 2/3 批就绪）
       AppModule.bookSourceCheckRepositoryInstance = new BookSourceCheckRepository(AppModule.bookSources,
