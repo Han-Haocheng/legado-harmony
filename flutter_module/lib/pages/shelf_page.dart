@@ -7,6 +7,7 @@
 //      (filter:{group:id}) 服务端过滤重拉，抽屉显示本组本书数；全部视图不带 filter；
 //   4. 卡片点击 / 菜单「书籍详情」→ 命名路由 /book（arguments = bookUrl 字符串），
 //      详情承载移入 pages/book_page.dart，本页内嵌详情弹窗删除（§5.2 替换即删除）；
+//      听书类书籍（type & BookType.audio=0x20）卡片点击 → 命名路由 /book/audio/play（arguments = bookUrl 字符串）；
 //   5. shelf.groups.assign 移动分组（长按卡片或卡片菜单），写后重拉对账；
 //   6. bus.subscribe 事件消费：sourceChanged / notifyMain 触发书架重拉（消费 ArkTS 落库成功
 //      后投递的通知，维持当前分组视图语义），事件计数进读数行；
@@ -187,6 +188,12 @@ class _ShelfPageState extends State<ShelfPage> {
 
   Future<void> _openBook(Map<String, Object?> book) async {
     final String bookUrl = (book['bookUrl'] as String?) ?? '';
+    // shelf.listBooks bookRow 含 type；BookType.audio = 0b100000（constant/BookType.ets）。
+    final int type = ((book['type'] as num?) ?? 0).toInt();
+    if ((type & 0x20) != 0) {
+      await Navigator.of(context).pushNamed('/book/audio/play', arguments: bookUrl);
+      return;
+    }
     await _openBookFlow(bookUrl);
   }
 
