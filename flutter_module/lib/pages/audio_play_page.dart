@@ -13,6 +13,10 @@
 // 路由：MainNavKey.ets:55 ROUTE_AUDIO_PLAY='book/audio/play' → main.dart 命名路由 '/book/audio/play'；
 //   arguments = bookUrl（String；兼容 AudioPlayParam 形状 Map{bookUrl}）。
 // 事件：BusHub.events 广播流（bus_hub.dart kBusTopics 已含 'audio.state'），首帧订阅、dispose 取消。
+//   audio.state 帧计数 events（_eventsReceived，与 readaloud_page.dart 同口径）：只统计通过
+//   topic=='audio.state' + 本书 bookUrl 过滤后进入 _onEvent 的 audio.state 事件（audio.control 回包不计）。
+//   桥侧 ControlMethods.ets 的 ControlState.lastAudioState 对连续同值状态签名去重 → 同进程二次进入本屏
+//   若签名与上次相同，首帧可能不发布（events 停留 0）；改状态动作触发新帧后递增。
 //
 // 契约（Dart typed client 见 bus/bus_typed.g.dart；生成物只读，禁手改）：
 //   audio.control(action, bookUrl, params?) → {status,position,duration,bookUrl,chapterIndex,chapterTitle,
@@ -67,8 +71,8 @@
 //   - 换源 / 登录 / 日志：ArkTS 真源即未移植提示，Flutter 保持同样提示文案。
 //   - 进度/时长推进依赖 ArkTS 侧播放链路（批 4c 已知缺口：AudioPlay.durPlayUrl 无生产、
 //     handleProgress 无监听者 → 起播不出声、position/duration 可能恒 0）；本页照实显示回包/事件值。
-//   - 读数行 audioPlayReadout：phase/status/pos/dur/chapter/mode/speed/timer/loading/canPrev/canNext/
-//     chapters/busy/action（设备点检对读面）。
+//   - 读数行 audioPlayReadout：phase/status/pos/dur/book/chapter/mode/speed/timer/loading/canPrev/canNext/
+//     chapters/urls/events/busy/action（设备点检对读面）；可选尾段 bookErr（仅 _bookErrorText 非空时出现）。
 
 import 'dart:async';
 
@@ -260,6 +264,11 @@ class _AudioPlayPageState extends State<AudioPlayPage> {
   bool _canPrevious = false;
   bool _canNext = false;
 
+  // audio.state 帧计数（与 readaloud_page.dart 同口径）：只计通过 topic+本书 bookUrl 过滤的 audio.state 帧
+  // （audio.control 回包不计）；桥侧对连续同值状态签名去重，同进程二次进入签名相同可能首帧不出，
+  // 改状态动作触发新帧后才递增。
+  int _eventsReceived = 0;
+
   // 目录（audio.playlist.get）
   List<_AudioChapter> _chapters = <_AudioChapter>[];
   List<String> _urls = <String>[];
@@ -423,6 +432,7 @@ class _AudioPlayPageState extends State<AudioPlayPage> {
     }
     final String? eventError = event.error;
     setState(() {
+      _eventsReceived += 1;
       _applyState(payload);
       if (eventError != null && eventError.isNotEmpty) {
         _lastError = 'audio.state 事件错误：$eventError';
@@ -631,7 +641,8 @@ class _AudioPlayPageState extends State<AudioPlayPage> {
     return 'phase=$_phase status=$_status pos=$_position dur=$_duration '
         'book=$_stateBookUrl chapter=$_chapterIndex/${_chapters.length} mode=$_playMode speed=$_speed '
         'timer=$_timerMinutes loading=$_isLoading canPrev=$_canPrevious canNext=$_canNext '
-        'chapters=${_chapters.length} urls=${_urls.length} busy=$_busy action=$_lastAction'
+        'chapters=${_chapters.length} urls=${_urls.length} events=$_eventsReceived busy=$_busy '
+        'action=$_lastAction'
         '${_bookErrorText.isEmpty ? '' : ' bookErr=$_bookErrorText'}';
   }
 

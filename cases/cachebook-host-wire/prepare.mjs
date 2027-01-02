@@ -30,7 +30,7 @@ assertProductPins({
     ['entry/src/main/module.json5',
      '043778e69b5d31610b7df1fbe09a0ac3ebebdcc4b5d19e892f7f553d197ef772'],
     ['entry/src/main/ets/data/dao/BookChapterDao.ets',
-     'fbe61ea49f4c8c05c9bfae1fc119d8d369196cfa93845af4f5fa0fcee1e335dd'],
+     '76750ceb725e6428b0ae2102074e73ebd3945cf0e51d14fda9e0926e691321af'],
     ['entry/src/main/ets/data/dao/BookDao.ets',
      'e576b4b446a8e5881fa2acc46ea7e52b9c5daaabdf2dad57d253ac98f616c65b'],
     ['entry/src/main/ets/data/entities/BookChapter.ets',

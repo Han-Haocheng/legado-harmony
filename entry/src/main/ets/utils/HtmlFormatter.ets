@@ -20,7 +20,7 @@
 //   5. 不「修好」任何怪行为：format() 不解实体、整段删 <img>、全角空格不归一、尾部保留 \n　　、
 //      [^<>]* 在属性值的 > 处截断——都按原实现保留。
 
-import { replaceMapped } from "./TextProjectionExtensions";
+import { replaceMapped, unescapeHtml4 } from "./TextProjectionExtensions";
 import { TextProjection, TextProjectionEdit } from "../domain/model/TextProjection";
 import { getAbsoluteURL, PARAM_PATTERN } from "../service/epub/HtmlFormatterDependencies";
 
@@ -153,4 +153,100 @@ export function formatKeepImgMapped(html: string | null, redirectUrl: string | n
     projection.replaceEdits(edits);
   }
   return sb;
+}
+
+// ===========================================================================
+// 字数统计：上游 utils/HtmlFormatter.kt:233-245 countReadableTextLength
+// ===========================================================================
+//
+// 上游：剔除容器型媒体标签及内容、未闭合 <svg>、空元素媒体标签、Markdown 媒体语法、
+// XML 声明/doctype、data: URI，再交给 Jsoup.parse(text).text() 解出纯文本并计数
+// （不计空白、U+00A0、U+3000）。
+//
+// 与 JVM 语义显式对齐：
+//   1. 上游正则 (?i) 只做 ASCII 折叠，JS /i 是 Unicode 折叠；本段模式只含 ASCII 字面量，
+//      等价（不含非 ASCII 字母）。
+//   2. 上游 (?s) 使 . 匹配任意字符；JS 用 [\s\S]。
+//   3. Jsoup.parse(text).text() 在本端由「去注释 → 去 script/style → 剥标签（引号感知）→
+//      HTML4 实体解码」实现；计数只关心非空白字符，与 Jsoup 空白归一化无关。
+//   4. Character.isWhitespace() || Character.isSpaceChar() 的并集由 isKotlinWhitespace 复刻。
+
+const COUNT_MEDIA_BLOCK_REGEX: RegExp =
+  /<(script|style|svg|math|video|audio|canvas|picture|iframe|object|embed|figure|template)\b[^>]*>[\s\S]*?<\/\1\s*>/gi;
+const COUNT_UNCLOSED_SVG_REGEX: RegExp = /<svg\b[^>]*>[\s\S]*$/i;
+const COUNT_VOID_MEDIA_REGEX: RegExp =
+  /<(?:img|br|hr|input|source|track|area|col|link|meta)\b[^>]*\/?>/gi;
+const COUNT_DATA_URI_REGEX: RegExp =
+  /['"(]?data:[a-z0-9.+-]+\/[a-z0-9.+,-]+(?:;[a-z0-9.+-]+)?(?:;base64)?[^\s'"<>)]*['")]?/gi;
+const COUNT_XML_DECL_REGEX: RegExp = /<\?[\s\S]*?\?>|<!doctype[^>]*>/gi;
+const COUNT_MARKDOWN_MEDIA_REGEX: RegExp = /!\[[^\]]*\]\([^)]*\)/g;
+
+/** Kotlin Char.isWhitespace() || Char.isSpaceChar() */
+function isCountWhitespace(code: number): boolean {
+  if (code >= 0x0009 && code <= 0x000d) return true;
+  if (code >= 0x001c && code <= 0x0020) return true;
+  if (code === 0x1680) return true;
+  if (code >= 0x2000 && code <= 0x200a) return true;
+  if (code === 0x2028 || code === 0x2029) return true;
+  if (code === 0x202f || code === 0x205f || code === 0x3000) return true;
+  if (code === 0x00a0 || code === 0x2007) return true;
+  return false;
+}
+
+/** 等价 Jsoup.parse(html).text() 的去标签 + 实体解码（计数只需非空白字符）。 */
+function htmlToReadableText(html: string): string {
+  let text: string = html.replace(/<!--[\s\S]*?-->/g, "");
+  text = text.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, " ");
+  let stripped: string = "";
+  let i: number = 0;
+  while (i < text.length) {
+    const ch: string = text.charAt(i);
+    if (ch !== "<") {
+      stripped += ch;
+      i++;
+      continue;
+    }
+    let j: number = i + 1;
+    let quote: string = "";
+    let closed: boolean = false;
+    while (j < text.length) {
+      const c: string = text.charAt(j);
+      if (quote.length > 0) {
+        if (c === quote) quote = "";
+      } else if (c === '"' || c === "'") {
+        quote = c;
+      } else if (c === ">") {
+        closed = true;
+        break;
+      }
+      j++;
+    }
+    if (closed) {
+      stripped += " ";
+      i = j + 1;
+    } else {
+      stripped += ch;
+      i++;
+    }
+  }
+  return unescapeHtml4(stripped);
+}
+
+/** 上游 HtmlFormatter.countReadableTextLength(content: String?): Int（BookHelp.saveText 字数） */
+export function countReadableTextLength(content: string | null): number {
+  if (content === null || content.length === 0) return 0;
+  let text: string = content.replace(COUNT_MEDIA_BLOCK_REGEX, "");
+  text = text.replace(COUNT_UNCLOSED_SVG_REGEX, "");
+  text = text.replace(COUNT_VOID_MEDIA_REGEX, "");
+  text = text.replace(COUNT_MARKDOWN_MEDIA_REGEX, "");
+  text = text.replace(COUNT_XML_DECL_REGEX, "");
+  text = text.replace(COUNT_DATA_URI_REGEX, "");
+  text = htmlToReadableText(text);
+  let count: number = 0;
+  for (let i: number = 0; i < text.length; i++) {
+    const code: number = text.charCodeAt(i);
+    if (isCountWhitespace(code) || code === 0x00a0 || code === 0x3000) continue;
+    count++;
+  }
+  return count;
 }
