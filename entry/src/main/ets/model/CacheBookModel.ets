@@ -9,7 +9,7 @@
  *     `CacheBookModel.install(repositoryFactory, platform)` 的工厂注入（未装配即 fail-closed）。
  *   - `ReadBook` / `BookHelp`（D 档未落）→ `CacheBookPlatformPort` 端口（当前书判定、contentLoadFinish、
  *     downloadedChapters/downloadFailChapters、getContent/countImagesInContent）。
- *   - `ConcurrentException`（exception/ 未落）→ 按 `Error.name === 'ConcurrentException'` 判定；
+ *   - `ConcurrentException` → 引用 exception/ConcurrentException.ets 按 instanceof 判定；
  *     `CancellationException` 同理按 name 判定（本端无 kotlinx.coroutines）。
  *   - `help/coroutine.Coroutine<T>` / `CompositeCoroutine` → 本文件 `CacheBookTask` / `Set<CacheBookTask>` 等价物：
  *     惰性起始、onSuccess/onError/onCancel/onFinally/start/cancel/timeout、start 后异步派发回调；
@@ -31,6 +31,7 @@ import { Book } from '../data/entities/Book';
 import { BookChapter } from '../data/entities/BookChapter';
 import { BookSource } from '../data/entities/BookSource';
 import { Logger } from '../utils/AppLog';
+import { ConcurrentException } from '../exception/ConcurrentException';
 import {
   CACHE_DOWNLOAD_RETRY_LIMIT,
   CacheChapterProgress,
@@ -325,11 +326,6 @@ function delay(millis: number): Promise<void> {
       resolve();
     }, millis);
   });
-}
-
-/** 上游 ConcurrentException 的分界判定（exception/ConcurrentException.kt 尚未落地） */
-function isConcurrentException(error: Error): boolean {
-  return error.name === 'ConcurrentException';
 }
 
 /** 上游 kotlinx.coroutines.CancellationException 的分界判定（本端无协程库） */
@@ -651,7 +647,7 @@ export class CacheBookModel {
 
   private onPreError(chapter: BookChapter, error: Error): void {
     this.waitingRetryValue = true;
-    if (!isConcurrentException(error)) {
+    if (!(error instanceof ConcurrentException)) {
       const current: number = this.retryCountMap.get(chapter.index) ?? 0;
       this.retryCountMap.set(chapter.index, current + 1);
       this.host.stateStore.markFailed(this.book.bookUrl, chapter.index);

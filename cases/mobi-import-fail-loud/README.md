@@ -66,7 +66,7 @@ apk2hap case --case cases/mobi-import-fail-loud --refs refs --json  # 等价的 
 | 文件 | sha256 |
 |---|---|
 | `cases/mobi-import-fail-loud/case.json` | `fed63a96b67cd126f2b68934179c66322892fa36519b040822510c4dda011a46` |
-| `cases/mobi-import-fail-loud/replay-plan.json` | `7501b1eaf0f95a42d775ec84446765376147b5c4a97d693874089bb0a13b9121` |
+| `cases/mobi-import-fail-loud/replay-plan.json` | `e1babc885ed07c3b4135b0748c55816906e27090bc9d401f6b60d042eac15e69` |
 | `cases/mobi-import-fail-loud/replay-import.ts` | `d370bd11f68786fe819c5443f5d49f3fa5384c21917a443ab9db63c4d77ebb45` |
 | `cases/mobi-import-fail-loud/reject-checks.mjs` | `4671c4d40bebeebb78d9c0cfa6399271d570dd4c0e378537b6fd5fa4ec27fe45` |
 | `cases/mobi-import-fail-loud/import-golden.json` | `28a31985aff10cb620aea695173626ab0f3383943d8ebaaa5b929ad5de75ed84` |
@@ -75,7 +75,7 @@ apk2hap case --case cases/mobi-import-fail-loud --refs refs --json  # 等价的 
 | `cases/mobi-import-fail-loud/stubs/EntitiesStub.ts` | `99fc8ece4abec90dc82cd2d30307e23cf367d020456a40d3b71dd12394b16f97` |
 | `cases/mobi-import-fail-loud/stubs/ParsersStub.ts` | `91b967c12cdbea6a31a8233e8e0adff7d118eea723f68656beab115f8dcb2dcb` |
 | `cases/mobi-import-fail-loud/stubs/SupportStub.ts` | `87be9a1d0f9e45542b9045b304e6f67d7955c2a2e0e409d6c2e17ce13714570c` |
-| `entry/src/main/ets/service/ImportService.ets` | `380390a91b1b431e4fde10801261260d8d5f2c1284075f7ab906a05c8923426a` |
-| `entry/src/main/ets/service/localBook/import/Models.ets` | `41b353e58b21e62414f93ae37f43f3decf40e4a28e9c3f3a68d7c99c48ec0d5a` |
+| `entry/src/main/ets/service/ImportService.ets` | `28befcccccc87e23ecd2c2a25bf0d1d589e2ed401fbee272350180105dbfd2dd` |
+| `entry/src/main/ets/service/localBook/import/Models.ets` | `c9defba5dd561d661098f4f9d1dae73c89b906f8654f644b4965b7600a67bd80` |
 | `entry/src/main/ets/service/localBook/import/Utils.ets` | `f6bd5870e8377c994ac794822ed02af651faddcc6ccff77424168ee7585bd3c6` |
 | `entry/src/main/ets/help/book/BookExtensions.ets` | `642f9c8efbb11ac4b6425514d94a8419073c63bfa7035715dee0fefd27f31b28` |

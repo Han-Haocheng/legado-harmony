@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "id": "help-h4-crypto",
+  "title": "help 批 H4：加解密 5 件（AsymmetricCrypto / CryptoUtils / Sign / SymmetricCryptoAndroid / BackupAES；KAT 固定向量 + 上游 Kotlin 真身 golden + 产品 .ets 重放）",
+  "lang": "jvm",
+  "mode": "stages",
+  "layer": "logic",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/crypto/AsymmetricCrypto.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/crypto/CryptoUtils.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/crypto/Sign.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/crypto/SymmetricCryptoAndroid.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/storage/BackupAES.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/utils/MD5Utils.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "上游 pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd。闭包 = 5 个目标文件 + 上游 utils/MD5Utils.kt（BackupAES 真依赖），prepare.mjs 从 pin commit 用 git show 读 blob 就位到 ${refs}/help-h4-crypto/closure。边界 stub（androidx.annotation.Keep / cn.hutool 共享 Base64 stub / io.legado.app.utils.isHex / LocalConfig.password）只经 manual-extractions.json 注入，闭包自身干净。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "产品 sha 钉 + 上游闭包（pin commit git blob）+ 产品 .ets→.ts 重放树（@kit.CryptoArchitectureKit / @kit.ArkTS / LocalConfig 为 Node 同形边界替身）",
+      "argv": [
+        "node",
+        "cases/help-h4-crypto/src/prepare.mjs",
+        "--refs",
+        "${refs}"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "重放 5 场景（111 项 KAT 固定向量）",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/help-h4-crypto/src/scenarios.ts"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（111/111 项、5/5 场景）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/help-h4-crypto/golden.json",
+        "--actual",
+        "out/case/help-h4-crypto/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "fidelityPct": 100,
+          "missingScenarios": 0,
+          "sameItems": 111,
+          "totalItems": 111
+        }
+      }
+    }
+  ],
+  "expected": {
+    "scenarios": 5,
+    "items": 111,
+    "note": "判据：verdict=PASS、fidelityPct=100、missingScenarios=0、totalItems=111；5 场景 / 111 项。"
+  }
+}

@@ -13,19 +13,21 @@
  *    utils/AppEventBus.ets（同步投递），本类仍不经总线投递。
  *  - 上游 AudioPlay.pause/resume/stop/adjustSpeed/adjustGain/setTimer 走 context.startService(Intent) →
  *    本端直接调 audioPlayService 的方法；可证 = 动作到状态的变化；失效 = 跨进程 Service 生命周期与重入。
- *  - 上游 playbackCapsuleGateway.prepareAudioBook/clearPreparedAudioBook → 最小替身 PlaybackCapsuleGateway
- *    （service/audio/PlaybackCapsuleGateway.ets）：调用序列与时机一致，无胶囊界面/通知/悬浮窗。
+ *  - 上游 playbackCapsuleGateway.prepareAudioBook/clearPreparedAudioBook → PlaybackCapsuleGatewayAdapter
+ *    （service/playback/PlaybackCapsuleGatewayAdapter.ets，1:1 状态投影）：调用序列与时机一致；
+ *    胶囊 UI/悬浮窗仍未移植（本端无渲染方）。
  *
  * 未落：refreshBookSource 的 book.getBookSource()（数据面未移植）、章节标题的 getDisplayTitle+替换规则
  * （ContentProcessor 未移植，本端用 chapter.title 兜底）。
- * 胶囊：PlaybackCapsuleGateway 已落最小替身（service/audio/PlaybackCapsuleGateway.ets，见其文件头 C 类范围）。
+ * 胶囊：旧最小替身 service/audio/PlaybackCapsuleGateway.ets 已删除，改由 PlaybackCapsuleGatewayAdapter 承载。
  */
 import { audioPlay } from '../../model/audio/AudioPlay';
 import { Book } from '../../data/entities/Book';
 import { BookSource } from '../../data/entities/BookSource';
 import { BookChapterDao } from '../../data/dao/BookChapterDao';
 import { BookDao } from '../../data/dao/BookDao';
-import { PlaybackCapsuleGateway } from '../../service/audio/PlaybackCapsuleGateway';
+import { PlaybackCapsuleGatewayAdapter } from '../../service/playback/PlaybackCapsuleGatewayAdapter';
+import { readAloudSessionStore } from '../../model/audio/ReadAloudSessionStore';
 import { audioPlayService } from '../../service/audio/AudioPlayService';
 import { Status } from '../../constant/Status';
 import { AudioPlayCoordinatorState } from './AudioPlayContract';
@@ -37,7 +39,8 @@ export class AudioPlayCoordinator implements AudioPlayCoordinatorPort {
   private settings: AudioPlaySettingsPort;
   private chapterDao: BookChapterDao;
   private bookDao: BookDao;
-  private capsule: PlaybackCapsuleGateway = new PlaybackCapsuleGateway();
+  private capsule: PlaybackCapsuleGatewayAdapter =
+    new PlaybackCapsuleGatewayAdapter(readAloudSessionStore);
   private loading: boolean = false;
   private refreshListeners: AudioPlayRefreshListener[] = [];
 
@@ -120,16 +123,16 @@ export class AudioPlayCoordinator implements AudioPlayCoordinatorPort {
     this.refresh();
   }
 
-  /** 上游 :147 prepareBook：playbackCapsuleGateway.prepareAudioBook（最小替身，见文件头 C 类范围） */
+  /** 上游 :147 prepareBook：playbackCapsuleGateway.prepareAudioBook */
   prepareBook(bookUrl: string): void {
-    this.capsule.prepareAudioBook(bookUrl);
+    void this.capsule.prepareAudioBook(bookUrl);
   }
 
   /** 上游 :149-152 stop：胶囊清理 + AudioPlay.stop() */
   stop(): void {
     const book: Book | null = audioPlay.book;
     if (book !== null) {
-      this.capsule.clearPreparedAudioBook(book.bookUrl);
+      void this.capsule.clearPreparedAudioBook(book.bookUrl);
     }
     audioPlayService.stop().catch((e: Error) => {
       // 停播失败不阻断 UI 状态刷新，与上游 stopSelf 的容错一致

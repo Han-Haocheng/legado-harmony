@@ -15,7 +15,7 @@ const TREE = join(HERE, '..', '.tmp', 'tree');
 const PRODUCT_PIN_SHA = [
   ['entry/src/main/ets/data/entities/Book.ets', 'a5a847b4596133f08fa0cd8ecd3897d47e1514a695619b40308fb3bdb11a3581'],
   ['entry/src/main/ets/constant/PageAnim.ets', '0b557b05864d8915f71362067bd2f5df6a6a2c315ee1fe3272dff243cb7e3f40'],
-  ['entry/src/main/ets/data/entities/BookSource.ets', '01c581cf6e23f9985bac52344fc717edfdc555dda29fe1b2bd6c7d5c6e62fd40'],
+  ['entry/src/main/ets/data/entities/BookSource.ets', 'f9de13613d6bbd6a622e86dec52aad8040d65471a4b20a179216f826b4180c6a'],
   ['entry/src/main/ets/help/readaloud/cast/VoicePoolStore.ets', 'a37bd15af6d4f71e3fc8b56a8a39e2958c3e880ea49f647f17f5b5065461805b'],
   ['entry/src/main/ets/help/readaloud/cast/VoicePoolTransfer.ets', '9447894818fc3a458bc1212a7a5d1d2eb5b7e109758b5838b40ced2f805098d4'],
   ['entry/src/main/ets/domain/model/readaloud/SpeechVoiceRouter.ets', 'e09b1be708c317c4ada9c0d4a742f67c6e786c97c3dcf0e04187c5b7ccdcb567'],

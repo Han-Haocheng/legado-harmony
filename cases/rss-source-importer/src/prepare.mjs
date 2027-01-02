@@ -16,7 +16,9 @@ const TREE = join(HERE, '..', '.tmp', 'tree');
 
 // 产品文件钉（check-case-pin-drift --changed 判据；产品再改必须重跑本 case 并刷新钉值）
 const PRODUCT_PIN_SHA = [
-  ['entry/src/main/ets/data/repository/RssSourceImporter.ets', '014933536c490ba05f791422b9408b288a6532f97c1d239efe46d4573a3e1bdd'],
+  ['entry/src/main/ets/data/repository/RssSourceImporter.ets', 'da8bd2309fed4af52a5211fb99dfb7ddf42e61df38eee6cd3d7d16f1f976b384'],
+  ['entry/src/main/ets/service/localBook/import/Models.ets', 'c9defba5dd561d661098f4f9d1dae73c89b906f8654f644b4965b7600a67bd80'],
+  ['entry/src/main/ets/exception/NoStackTraceException.ets', '8e7ef9ea1b6b970d140c47842efc348fe3d2117e3af057c2965343ed8684a15b'],
   ['entry/src/main/ets/data/entities/RssSource.ets', 'adee434d929d696b3fdcf03167b5ba42daad877869e3bd85e81794872f1ac110'],
   ['entry/src/main/ets/utils/StringExtensions.ets', 'cb9e2e59d5ae29aeb47287503773897b0b02e904a51bb866b3a70c749d9b55d4'],
   ['entry/src/main/ets/utils/kt/KtText.ets', '05b469193656e4b65046a24143160b7877b553aec605ef3f220f99c7e7d815e3'],
@@ -33,6 +35,7 @@ const COPY_SET = [
   ['entry/src/main/ets/data/entities/RssSource.ets', 'entry/src/main/ets/data/entities/RssSource.ts'],
   ['entry/src/main/ets/data/dao/RssSourceDao.ets', 'entry/src/main/ets/data/dao/RssSourceDao.ts'],
   ['entry/src/main/ets/service/localBook/import/Models.ets', 'entry/src/main/ets/service/localBook/import/Models.ts'],
+  ['entry/src/main/ets/exception/NoStackTraceException.ets', 'entry/src/main/ets/exception/NoStackTraceException.ts'],
   ['entry/src/main/ets/utils/StringExtensions.ets', 'entry/src/main/ets/utils/StringExtensions.ts'],
   ['entry/src/main/ets/utils/Charsets.ets', 'entry/src/main/ets/utils/Charsets.ts'],
   ['entry/src/main/ets/utils/kt/KtText.ets', 'entry/src/main/ets/utils/kt/KtText.ts'],

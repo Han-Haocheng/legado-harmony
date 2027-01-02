@@ -12,7 +12,7 @@ const repoRoot = resolve(caseDir, "../..");
 // 本 case 的金标准与下列产品文件同源：产品漂移即本 case 需复跑，prepare 直接 fail-closed 退 2。
 const PRODUCTS = [
   ["entry/src/main/ets/model/cache/CacheDownloadRepository.ets",
-   "d5639ce30813bdcb7ba3d7cccec5c2c3dbbd2d4eb438df7a30d6f4e73eda9d79"],
+   "3b9c1cbf1b348f03bd4baa366f8ea5152bc232b474844ff8428336a5c12c37a4"],
 ];
 const sha256Hex = (buf) => createHash("sha256").update(buf).digest("hex");
 for (const [rel, want] of PRODUCTS) {

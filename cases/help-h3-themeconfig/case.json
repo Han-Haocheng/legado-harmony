@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "id": "help-h3-themeconfig",
+  "title": "help 批 H3：ThemeConfigStore（主题配置状态与切换事务 + 嵌套 Config 模型；上游 Kotlin 真身 golden + 产品 .ets 重放）",
+  "lang": "jvm",
+  "mode": "stages",
+  "layer": "logic",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/config/ThemeConfigStore.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/constant/PreferKey.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/constant/Theme.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "上游 pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd。闭包 = ThemeConfigStore.kt + PreferKey.kt + Theme.kt（后两者真实依赖），prepare.mjs 从 pin commit 用 git show 读 blob 就位到 ${refs}/help-h3-themeconfig/closure。边界 stub（共享 gson Java stub + GSON/fromJson* 与 Config 的 JsonSerializer/JsonDeserializer / android.content Context+SharedPreferences / R / gateways / AppCompatDelegate / ReadConfigUpdateBus / DefaultData.themeConfigs / BitmapUtils+Bitmap / FileUtils / sysConfiguration 等 utils / Koin GlobalContext / appCtx / toColorInt）只经 manual-extractions.json 注入（共享于 cases/_shared-stubs/help-h3/），闭包自身干净。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "产品 sha 钉 + 上游闭包（pin commit git blob）+ 产品 .ets→.ts 重放树（@kit.* 换 node:fs/最小垫片，AppConfigStore/SettingsGateways/DefaultData/FileUtils 同形替身）",
+      "argv": [
+        "node",
+        "cases/help-h3-themeconfig/src/prepare.mjs",
+        "--refs",
+        "${refs}"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "重放 8 场景（39 项）",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/help-h3-themeconfig/src/scenarios.ts"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（39/39 项、8/8 场景）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/help-h3-themeconfig/golden.json",
+        "--actual",
+        "out/case/help-h3-themeconfig/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "fidelityPct": 100,
+          "missingScenarios": 0,
+          "sameItems": 39,
+          "totalItems": 39
+        }
+      }
+    }
+  ],
+  "expected": {
+    "scenarios": 8,
+    "items": 39,
+    "note": "判据：verdict=PASS、fidelityPct=100、missingScenarios=0、totalItems=39；8 场景 / 39 项。"
+  }
+}

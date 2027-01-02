@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "androidx.annotation.StringRes",
+    "android.content.Context",
+    "android.content.SharedPreferences",
+    "android.content.InMemorySharedPreferences",
+    "android.content.res.Configuration",
+    "androidx.core.content.edit",
+    "splitties.init.appCtx",
+    "io.legado.app.R"
+  ],
+  "stubs": [
+    {
+      "symbol": "androidx.annotation.StringRes",
+      "path": "stubs/androidx/annotation/StringRes.kt",
+      "stub": "../_shared-stubs/help-h3/string_res.kt"
+    },
+    {
+      "symbol": "android.content.Context",
+      "path": "stubs/android/content/Context.java",
+      "stub": "../_shared-stubs/help-h3/android/Context.java"
+    },
+    {
+      "symbol": "android.content.SharedPreferences",
+      "path": "stubs/android/content/SharedPreferences.java",
+      "stub": "../_shared-stubs/help-h3/android/SharedPreferences.java"
+    },
+    {
+      "symbol": "android.content.InMemorySharedPreferences",
+      "path": "stubs/android/content/InMemorySharedPreferences.java",
+      "stub": "../_shared-stubs/help-h3/android/InMemorySharedPreferences.java"
+    },
+    {
+      "symbol": "android.content.res.Configuration",
+      "path": "stubs/android/content/res/Configuration.kt",
+      "stub": "../_shared-stubs/help-h3/configuration.kt"
+    },
+    {
+      "symbol": "androidx.core.content.edit",
+      "path": "stubs/androidx/core/edit.kt",
+      "stub": "../_shared-stubs/help-h3/androidx_core_edit.kt"
+    },
+    {
+      "symbol": "splitties.init.appCtx",
+      "path": "stubs/splitties/init/AppCtx.kt",
+      "stub": "../_shared-stubs/help-h3/splitties_init.kt"
+    },
+    {
+      "symbol": "io.legado.app.R",
+      "path": "stubs/io/legado/app/R.kt",
+      "stub": "../_shared-stubs/help-h3/R.kt"
+    }
+  ]
+}

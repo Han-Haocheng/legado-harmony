@@ -1,0 +1,175 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "io.legado.app.constant.SourceType",
+    "io.legado.app.data.entities.BaseSource",
+    "io.legado.app.data.entities.BookSource",
+    "io.legado.app.data.entities.RssSource",
+    "io.legado.app.data.entities.BookSourcePart",
+    "io.legado.app.data.appDb",
+    "io.legado.app.help.AppCacheManager",
+    "io.legado.app.help.config.SourceConfig",
+    "io.legado.app.help.coroutine.Coroutine",
+    "io.legado.app.model.AudioPlay",
+    "io.legado.app.model.ReadBook",
+    "io.legado.app.model.SharedJsScope",
+    "org.mozilla.javascript.Scriptable",
+    "io.legado.app.utils.EncoderUtils",
+    "io.legado.app.utils.NetworkUtils",
+    "io.legado.app.utils.splitNotBlank",
+    "splitties.init",
+    "io.legado.app.utils.toastOnUi",
+    "io.legado.app.R",
+    "io.legado.app.constant.AppLog",
+    "io.legado.app.domain.gateway.OtherSettingsGateway",
+    "io.legado.app.exception.NoStackTraceException",
+    "io.legado.app.help.CacheManager",
+    "io.legado.app.help.IntentData",
+    "io.legado.app.ui.association.VerificationCodeActivity",
+    "io.legado.app.ui.main.MainActivity",
+    "io.legado.app.utils.isMainThread",
+    "org.koin.core.context.GlobalContext"
+  ],
+  "stubs": [
+    {
+      "symbol": "io.legado.app.constant.SourceType",
+      "path": "stubs/SourceType.kt",
+      "content": "package io.legado.app.constant\n\nobject SourceType {\n    const val book = 0\n    const val rss = 1\n    annotation class Type\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.data.entities.BaseSource",
+      "path": "stubs/BaseSource.kt",
+      "content": "package io.legado.app.data.entities\n\n/** 边界替身：SourceHelp/SourceVerificationHelp 只用到 getTag / getKey / jsLib。 */\ninterface BaseSource {\n    var jsLib: String?\n    fun getTag(): String\n    fun getKey(): String\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.data.entities.BookSource",
+      "path": "stubs/BookSource.kt",
+      "content": "package io.legado.app.data.entities\n\nclass BookSource : BaseSource {\n    override var jsLib: String? = null\n    var bookSourceUrl: String = \"\"\n    var bookSourceName: String = \"\"\n    override fun getTag(): String = bookSourceName\n    override fun getKey(): String = bookSourceUrl\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.data.entities.RssSource",
+      "path": "stubs/RssSource.kt",
+      "content": "package io.legado.app.data.entities\n\nclass RssSource : BaseSource {\n    override var jsLib: String? = null\n    var sourceUrl: String = \"\"\n    var sourceName: String = \"\"\n    override fun getTag(): String = sourceName\n    override fun getKey(): String = sourceUrl\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.data.entities.BookSourcePart",
+      "path": "stubs/BookSourcePart.kt",
+      "content": "package io.legado.app.data.entities\n\nclass BookSourcePart(var bookSourceUrl: String = \"\") {\n    var customOrder: Int = 0\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.data.appDb",
+      "path": "stubs/appDb.kt",
+      "content": "package io.legado.app.data\n\nimport io.legado.app.data.entities.BookSource\nimport io.legado.app.data.entities.BookSourcePart\nimport io.legado.app.data.entities.RssSource\n\n/** 边界替身：SourceHelp 用到的同步 DAO 面 + runInTransaction。 */\ninterface BookSourceDao {\n    fun getBookSource(key: String): BookSource?\n    fun insert(vararg bookSource: BookSource)\n    fun delete(key: String)\n    fun enable(bookSourceUrl: String, enable: Boolean)\n    val minOrder: Int\n    val maxOrder: Int\n    val hasDuplicateOrder: Boolean\n    val allPart: List<BookSourcePart>\n    fun upOrder(bookSources: List<BookSourcePart>)\n}\ninterface RssSourceDao {\n    fun getByKey(key: String): RssSource?\n    fun insert(vararg rssSource: RssSource)\n    fun delete(key: String)\n    fun enable(sourceUrl: String, enable: Boolean)\n}\ninterface RssArticleDao { fun delete(origin: String) }\ninterface CacheDao { fun deleteSourceVariables(key: String) }\nobject TxStub { var count = 0 }\nclass AppDatabase {\n    lateinit var bookSourceDao: BookSourceDao\n    lateinit var rssSourceDao: RssSourceDao\n    lateinit var rssArticleDao: RssArticleDao\n    lateinit var cacheDao: CacheDao\n    fun runInTransaction(block: () -> Unit) {\n        TxStub.count++\n        block()\n    }\n}\nobject AppDbHolder { var current: AppDatabase? = null }\nval appDb: AppDatabase get() = AppDbHolder.current ?: error(\"stub: appDb 未设置\")\n"
+    },
+    {
+      "symbol": "io.legado.app.help.AppCacheManager",
+      "path": "stubs/AppCacheManager.kt",
+      "content": "package io.legado.app.help\n\nobject AppCacheManager {\n    var clearCount = 0\n    fun clearSourceVariables() { clearCount++ }\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.help.config.SourceConfig",
+      "path": "stubs/SourceConfig.kt",
+      "content": "package io.legado.app.help.config\n\nobject SourceConfig {\n    val removed = mutableListOf<String>()\n    fun removeSource(origin: String) { removed.add(origin) }\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.help.coroutine.Coroutine",
+      "path": "stubs/Coroutine.kt",
+      "content": "package io.legado.app.help.coroutine\n\nimport kotlin.coroutines.Continuation\nimport kotlin.coroutines.EmptyCoroutineContext\nimport kotlin.coroutines.startCoroutine\n\n/** 边界替身：Coroutine.async 同步执行块（不建模协程调度）。 */\nobject Coroutine {\n    var launches = 0\n    fun async(block: suspend () -> Unit) {\n        launches++\n        var done = false\n        var failure: Throwable? = null\n        block.startCoroutine(Continuation<Unit>(EmptyCoroutineContext) { r -> done = true; failure = r.exceptionOrNull() })\n        if (!done) throw IllegalStateException(\"stub Coroutine.async block suspended unexpectedly\")\n        failure?.let { throw it }\n    }\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.model.AudioPlay",
+      "path": "stubs/AudioPlay.kt",
+      "content": "package io.legado.app.model\n\nimport io.legado.app.data.entities.BookSource\n\nobject AudioPlay { var bookSource: BookSource? = null }\n"
+    },
+    {
+      "symbol": "io.legado.app.model.ReadBook",
+      "path": "stubs/ReadBook.kt",
+      "content": "package io.legado.app.model\n\nimport io.legado.app.data.entities.BookSource\n\nobject ReadBook { var bookSource: BookSource? = null }\n"
+    },
+    {
+      "symbol": "io.legado.app.model.SharedJsScope",
+      "path": "stubs/SharedJsScope.kt",
+      "content": "package io.legado.app.model\n\nimport org.mozilla.javascript.Scriptable\nimport kotlin.coroutines.CoroutineContext\n\n/** 边界替身：BaseSourceExtensions.getShareScope 的 Rhino 共享 scope（本 case 不走此分支）。 */\nobject SharedJsScope {\n    fun getScope(jsLib: String?, coroutineContext: CoroutineContext? = null): Scriptable? = null\n}\n"
+    },
+    {
+      "symbol": "org.mozilla.javascript.Scriptable",
+      "path": "stubs/Scriptable.kt",
+      "content": "package org.mozilla.javascript\n\ninterface Scriptable\n"
+    },
+    {
+      "symbol": "io.legado.app.utils.EncoderUtils",
+      "path": "stubs/EncoderUtils.kt",
+      "content": "package io.legado.app.utils\n\nobject EncoderUtils {\n    fun base64Decode(str: String): String = String(java.util.Base64.getDecoder().decode(str), Charsets.UTF_8)\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.utils.NetworkUtils",
+      "path": "stubs/NetworkUtils.kt",
+      "content": "package io.legado.app.utils\n\n/** 边界替身：NetworkUtils.getBaseUrl（与上游 197-208 行同实现）。 */\nobject NetworkUtils {\n    fun getBaseUrl(url: String?): String? {\n        url ?: return null\n        if (url.startsWith(\"http://\", true) || url.startsWith(\"https://\", true)) {\n            val index = url.indexOf(\"/\", 9)\n            return if (index == -1) url else url.substring(0, index)\n        }\n        return null\n    }\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.utils.splitNotBlank",
+      "path": "stubs/splitNotBlank.kt",
+      "content": "package io.legado.app.utils\n\nfun String.splitNotBlank(vararg delimiters: String, limit: Int = 0): List<String> =\n    this.split(*delimiters, limit = limit).map { it.trim() }.filter { it.isNotEmpty() }\n"
+    },
+    {
+      "symbol": "splitties.init",
+      "path": "stubs/splittiesInit.kt",
+      "content": "package splitties.init\n\nclass StubIntent {\n    val extras = LinkedHashMap<String, Any?>()\n    fun putExtra(key: String, value: Any?): StubIntent { extras[key] = value; return this }\n}\nclass StubAssets(private val ctx: StubContext) {\n    fun open(name: String): java.io.InputStream {\n        val text = ctx.assetsText[name] ?: throw java.io.FileNotFoundException(name)\n        return java.io.ByteArrayInputStream(text.toByteArray(Charsets.UTF_8))\n    }\n}\nclass StubContext {\n    val assets: StubAssets = StubAssets(this)\n    val assetsText = HashMap<String, String>()\n    val extrasLog = mutableListOf<Map<String, Any?>>()\n    var startActivityHook: ((Map<String, Any?>) -> Unit)? = null\n    val toastLog = mutableListOf<String>()\n    val debugLog = mutableListOf<String>()\n    var stringValue: String = \"Blocked: sources are not allowed to open the built-in browser\"\n    fun getString(resId: Int): String = stringValue\n    fun recordToast(message: Any?) {\n        toastLog.add(if (message is Int) stringValue else (message?.toString() ?: \"null\"))\n    }\n    fun toastOnUi(message: Any?) { recordToast(message) }\n    fun <T> startActivity(block: StubIntent.() -> Unit) {\n        val intent = StubIntent()\n        intent.block()\n        extrasLog.add(HashMap(intent.extras))\n        startActivityHook?.invoke(intent.extras)\n    }\n    fun startActivity(intent: StubIntent) {\n        extrasLog.add(HashMap(intent.extras))\n        startActivityHook?.invoke(intent.extras)\n    }\n}\nval appCtx: StubContext = StubContext()\n"
+    },
+    {
+      "symbol": "io.legado.app.utils.toastOnUi",
+      "path": "stubs/toastOnUi.kt",
+      "content": "package io.legado.app.utils\n\nfun splitties.init.StubContext.toastOnUi(message: Any?) { this.recordToast(message) }\nfun startActivity() {}\n"
+    },
+    {
+      "symbol": "io.legado.app.R",
+      "path": "stubs/R.kt",
+      "content": "package io.legado.app\n\nobject R { object string { const val block_source_browser_error: Int = 1 } }\n"
+    },
+    {
+      "symbol": "io.legado.app.constant.AppLog",
+      "path": "stubs/AppLog.kt",
+      "content": "package io.legado.app.constant\n\nobject AppLog {\n    val debugLogs = mutableListOf<String>()\n    fun putDebug(msg: String) { debugLogs.add(msg) }\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.domain.gateway.OtherSettingsGateway",
+      "path": "stubs/OtherSettingsGateway.kt",
+      "content": "package io.legado.app.domain.gateway\n\nclass OtherSettings { var blockSourceBrowser: Boolean = false }\ninterface OtherSettingsGateway { val currentSettings: OtherSettings }\n"
+    },
+    {
+      "symbol": "io.legado.app.exception.NoStackTraceException",
+      "path": "stubs/NoStackTraceException.kt",
+      "content": "package io.legado.app.exception\n\nclass NoStackTraceException(msg: String) : Exception(msg) {\n    override fun fillInStackTrace(): Throwable { stackTrace = emptyArray(); return this }\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.help.CacheManager",
+      "path": "stubs/CacheManager.kt",
+      "content": "package io.legado.app.help\n\nobject CacheManager {\n    val memory = HashMap<String, Any?>()\n    fun putMemory(key: String, value: Any?) { memory[key] = value }\n    fun getFromMemory(key: String): Any? = memory[key]\n    fun delete(key: String) { memory.remove(key) }\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.help.IntentData",
+      "path": "stubs/IntentData.kt",
+      "content": "package io.legado.app.help\n\nobject IntentData {\n    val map = HashMap<String, Any?>()\n    fun put(key: String, data: Any?): String { if (data != null) map[key] = data; return key }\n    @Suppress(\"UNCHECKED_CAST\")\n    inline fun <reified T> get(key: String?): T? {\n        if (key == null) return null\n        return map.remove(key) as? T\n    }\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.ui.association.VerificationCodeActivity",
+      "path": "stubs/VerificationCodeActivity.kt",
+      "content": "package io.legado.app.ui.association\n\nclass VerificationCodeActivity\n"
+    },
+    {
+      "symbol": "io.legado.app.ui.main.MainActivity",
+      "path": "stubs/MainActivity.kt",
+      "content": "package io.legado.app.ui.main\n\nimport splitties.init.StubIntent\n\nobject MainActivity {\n    fun createWebViewIntent(ctx: Any, title: String, url: String, sourceOrigin: String, sourceName: String,\n        sourceType: Int, saveResult: Boolean, refetchAfterSuccess: Boolean, html: String?): StubIntent {\n        val intent = StubIntent()\n        intent.putExtra(\"title\", title)\n        intent.putExtra(\"url\", url)\n        intent.putExtra(\"sourceOrigin\", sourceOrigin)\n        intent.putExtra(\"sourceName\", sourceName)\n        intent.putExtra(\"sourceType\", sourceType)\n        intent.putExtra(\"saveResult\", saveResult)\n        intent.putExtra(\"refetchAfterSuccess\", refetchAfterSuccess)\n        intent.putExtra(\"html\", html)\n        return intent\n    }\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.utils.isMainThread",
+      "path": "stubs/isMainThread.kt",
+      "content": "package io.legado.app.utils\n\n@JvmField var stubIsMainThread: Boolean = false\nval isMainThread: Boolean get() = stubIsMainThread\n"
+    },
+    {
+      "symbol": "org.koin.core.context.GlobalContext",
+      "path": "stubs/GlobalContext.kt",
+      "content": "package org.koin.core.context\n\nclass Koin {\n    val instances = HashMap<Class<*>, Any>()\n    fun <T : Any> register(clazz: Class<T>, instance: T) { instances[clazz] = instance }\n    @Suppress(\"UNCHECKED_CAST\")\n    inline fun <reified T : Any> get(): T = instances[T::class.java] as T\n}\nobject GlobalContext {\n    private val koin = Koin()\n    fun get(): Koin = koin\n}\n"
+    }
+  ]
+}

@@ -30,6 +30,10 @@
           "./stub-utils.ts"
         ],
         [
+          "../../exception/EmptyFileException",
+          "./stub-utils.ts"
+        ],
+        [
           "../../utils/Utf8BomUtils",
           "./stub-utf8bom.ts"
         ],

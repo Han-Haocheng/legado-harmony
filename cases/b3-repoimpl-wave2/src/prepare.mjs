@@ -98,6 +98,8 @@ assertProductPins({
      'a5a847b4596133f08fa0cd8ecd3897d47e1514a695619b40308fb3bdb11a3581'],
     ['entry/src/main/ets/constant/PageAnim.ets',
      '0b557b05864d8915f71362067bd2f5df6a6a2c315ee1fe3272dff243cb7e3f40'],
+    ['entry/src/main/ets/service/localBook/import/Models.ets',
+     'c9defba5dd561d661098f4f9d1dae73c89b906f8654f644b4965b7600a67bd80'],
   ],
 });
 
