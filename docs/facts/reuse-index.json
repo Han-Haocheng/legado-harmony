@@ -3383,6 +3383,102 @@
       ],
       "enforceTargetCmd": "",
       "note": "2027-01-02 issue #734 其余逻辑根批 M-3 登记。事件投递走 utils/AppEventBus.ets 的 TimeChangedEvent/BatteryChangedEvent（现有事件通道，不另造）；BroadcastReceiver/IntentFilter/Intent/BatteryManager 的平台替身口径与未绑定鸿蒙公共事件（usual.event.TIME_TICK/BATTERY_CHANGED、电量键 soc）见 docs/known-deviations.md「其余逻辑根批 M-3」。"
+    },
+    {
+      "id": "bookImageFileStore",
+      "capability": "书图文件发布边界 BookImageFileStore（pin 租约 / .online 在线标记 / .downloads 显式下载索引 / trimOnlineCache 预算淘汰 / 同目录临时文件原子替换）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/help/book/BookImageFileStore.ets#BookImageFileStore",
+      "mergeTarget": "entry/src/main/ets/help/book/BookImageFileStore.ets#BookImageFileStore",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/help/book/BookImageFileStore.kt:1-223（pin 2e2c63c3）；golden 见 cases/help-h5-book-image",
+      "deletePlan": "",
+      "aliases": [
+        "BookImageFileStore",
+        "PinLease",
+        "trimOnlineCache",
+        "retainDownload",
+        "withFileLock"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #746 help 批 H5 登记。java.io.File → 路径 string + @kit.CoreFileKit fileIo；Properties/Mutex/Closeable/InputStream 平台替身见 docs/known-deviations.md「help 批 H5 四档登记」。"
+    },
+    {
+      "id": "videoBookPreloader",
+      "capability": "视频书加入书架后预加载详情与目录 VideoBookPreloader（preload 幂等 + 并发上限 4 + 失败吞掉可重试）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/help/book/VideoBookPreloader.ets#VideoBookPreloader",
+      "mergeTarget": "entry/src/main/ets/help/book/VideoBookPreloader.ets#VideoBookPreloader",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/help/book/VideoBookPreloader.kt:1-60（pin 2e2c63c3）；golden 见 cases/help-h5-video-preload",
+      "deletePlan": "",
+      "aliases": [
+        "VideoBookPreloader",
+        "whenIdle",
+        "VideoBookPreloaderDeps"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #746 help 批 H5 登记。Koin/appDb/协程/Semaphore 平台替身（configure(deps) 注入，未注入不预热）见 docs/known-deviations.md「help 批 H5 四档登记」。"
+    },
+    {
+      "id": "bookSourceExtensions",
+      "capability": "书源发现分类 BookSourceExtensions（getExploreInfoMap LruCache(99) / exploreKinds 三级缓存与 JS 求值 / clearExploreKindsCache / exploreKindsJson / getBookType）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/help/source/BookSourceExtensions.ets#exploreKindsOf",
+      "mergeTarget": "entry/src/main/ets/help/source/BookSourceExtensions.ets",
+      "status": "canonical",
+      "callers": 3,
+      "upstream": "app/src/main/java/io/legado/app/help/source/BookSourceExtensions.kt:1-136（pin 2e2c63c3）；golden 见 cases/help-h5-source-extensions",
+      "deletePlan": "",
+      "aliases": [
+        "BookSourceExtensions",
+        "exploreKindsOf",
+        "getExploreInfoMap",
+        "exploreKindsJsonOf",
+        "getBookTypeOf",
+        "clearExploreKindsCacheOf"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #746 help 批 H5 登记。同 PR 收口旧内联：data/entities/BookSource.ets 的 exploreKinds/clearExploreKindsCache 内联与解析 helper 删除改委托；model/webBook/WebBook.ets 与 BookList.ets 的 getBookType 私有副本删除改引 getBookTypeOf；ExploreRepository.refreshSourceExploreKinds 补清缓存。与 jsHostSourceScope（SourceScopeBindings 键形/JS 绑定）分工：本族管发现分类业务，键与 JS 绑定仍归 SourceScopeBindings。"
+    },
+    {
+      "id": "sourceHelp",
+      "capability": "源管理 SourceHelp（getSource/deleteSource/deleteBookSource(s)/deleteBookSourceParts/deleteRssSource(s)/enableSource/insertBookSource/insertRssSource/adjustSortNumber）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/help/source/SourceHelp.ets#SourceHelp",
+      "mergeTarget": "entry/src/main/ets/help/source/SourceHelp.ets#SourceHelp",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/help/source/SourceHelp.kt:1-175（pin 2e2c63c3）；golden 见 cases/help-h5-source-help",
+      "deletePlan": "",
+      "aliases": [
+        "SourceHelp",
+        "deleteBookSource",
+        "deleteBookSourceParts",
+        "deleteRssSources",
+        "insertBookSource",
+        "adjustSortNumber"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #746 help 批 H5 登记。ExploreRepository.deleteSource 改引 SourceHelp.deleteBookSource；BookSourceController / RssRepositoryImpl 的内联删源路径与本批共存（后续接线卡改引，见 known-deviations）；AppModule 可直接用的 DAO 槽位（bookSourceDao/rssArticle/cache/rssSources）为主，rssSourceDao 未单列走 AppModule.rssSources。"
+    },
+    {
+      "id": "sourceVerificationHelp",
+      "capability": "源验证 SourceVerificationHelp（getVerificationResult / startBrowser / checkResult / setResult / getResult / clearResult）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/help/source/SourceVerificationHelp.ets#SourceVerificationHelp",
+      "mergeTarget": "entry/src/main/ets/help/source/SourceVerificationHelp.ets#SourceVerificationHelp",
+      "status": "canonical",
+      "callers": 0,
+      "upstream": "app/src/main/java/io/legado/app/help/source/SourceVerificationHelp.kt:1-144（pin 2e2c63c3）；golden 见 cases/help-h5-source-help",
+      "deletePlan": "",
+      "aliases": [
+        "SourceVerificationHelp",
+        "getVerificationResult",
+        "startBrowser",
+        "checkResult",
+        "SourceVerificationRouter",
+        "VerificationStartParams"
+      ],
+      "enforceTargetCmd": "",
+      "note": "2027-01-02 issue #746 help 批 H5 登记。LockSupport 阻塞 + Thread 暂存 → VerificationWaiter(Promise)；页面跳转走可注入 SourceVerificationRouter（未接线为 LoggingRouter）；结果 Pair 以 JSON [url,result] 存 CacheManager 内存段。"
     }
   ],
   "exempt": [
