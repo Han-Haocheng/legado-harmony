@@ -16,10 +16,10 @@
 
 | # | 模块 | 行 | 解锁的设置项（真实 key） | 接到哪个渲染点 | 状态 |
 | --- | --- | ---: | --- | --- | --- |
-| 1 | `model/ReaderNineSliceLayout.ets` | 152 | `HighlightRule.manualNineSlice`（`data/entities/HighlightRule.ets:37`）+ `npTop/npBottom/npLeft/npRight`；读取侧 `ReadStyleHighlightRuleAdapter.ets:113` | 需要把 `textBackgroundRuns` 产出的 run 按 9 宫格切 cell 绘制（本模块只算 source/destination/painted） | **未接**（见 §2.1） |
-| 2 | `model/ReaderTextBackgroundRun.ets` | 117 | `HighlightRule.bgImage` + np* → `ReaderTextBackgroundImage`（`ReaderPage.ets:260`） | 唯一引用方是 `model/ReaderPageContentClip.ets:108`，而该文件**自身 0 外部引用**（死代码） | **未接**（见 §2.2） |
-| 3 | `style/ReaderBackgroundBounds.ets` | 141 | `HighlightRule.bgColor` / `borderColor`+`borderWidthPx`+`borderRadiusPx` | `mergeBackgroundBounds` 全仓 0 引用 | **未接**（见 §2.2） |
-| 4 | `model/ReaderUnderlineRun.ets` | 66 | `HighlightRule.underlineColor` / `underlineSvgPath`、`ReadBookConfig.underlineHeight`/`underlinePadding` | `underlineRuns` 全仓 0 外部引用 | **未接**（见 §2.2） |
+| 1 | `model/ReaderNineSliceLayout.ets` | 152 | `HighlightRule.manualNineSlice`（`data/entities/HighlightRule.ets:37`）+ `npTop/npBottom/npLeft/npRight`；读取侧 `ReadStyleHighlightRuleAdapter.ets:113` | 需要把 `textBackgroundRuns` 产出的 run 按 9 宫格切 cell 绘制（本模块只算 source/destination/painted） | **数据已产出，渲染未接**（#792 产出 runs；绘制无入口，见 §2.1/§8） |
+| 2 | `model/ReaderTextBackgroundRun.ets` | 117 | `HighlightRule.bgImage` + np* → `ReaderTextBackgroundImage`（`ReaderPage.ets:260`） | `ReaderHighlightStyleMapper.buildRuns` 消费 `textBackgroundRuns`；`ReaderView` 尚未按 run 分段绘制 | **数据已产出，渲染未接**（#792，见 §2.2/§8） |
+| 3 | `style/ReaderBackgroundBounds.ets` | 141 | `HighlightRule.bgColor` / `borderColor`+`borderWidthPx`+`borderRadiusPx` | `ReaderHighlightStyleMapper.buildRuns` 消费 `mergeBackgroundBounds`；渲染未接 | **数据已产出，渲染未接**（#792，见 §2.2/§8） |
+| 4 | `model/ReaderUnderlineRun.ets` | 66 | `HighlightRule.underlineColor` / `underlineSvgPath`、`ReadBookConfig.underlineHeight`/`underlinePadding` | `ReaderHighlightStyleMapper.buildRuns` 消费 `underlineRuns`；`ReaderPageUnderlineFactory` 从 `ReadBookConfig` 产出页面下划线；渲染未接 | **数据已产出，渲染未接**（#792，见 §2.2/§8） |
 | 5 | `model/ReaderBackgroundAlpha.ets` | 11 | `ReadBookConfig.bgAlpha`（`help/config/ReadBookConfig.ets:151`，0..100 百分比，默认 100） | `ReaderView.pageBackground()` → 正文区 / 提示行 `.backgroundColor` | **已接**（§3.1） |
 | 6 | `model/ReaderTipColor.ets` | 7 | `tipHeaderColor`/`tipHeaderColorNight`/`tipFooterColor`/`tipFooterColorNight`（`:363-369`，0 = 跟随正文字色） | `ReaderView.tipRow()` 的 `.fontColor` | **已接**（§3.2） |
 | 7 | `model/ReaderTipRowLayout.ets` | 29 | `headerPadding*`/`footerPadding*`（`:317-331`）、`headerFontSize`/`footerFontSize`（`:203/205`） | 无可用渲染点（见左栏） | **判为接不上**（§2.3） |
@@ -50,25 +50,30 @@ ArkUI 的 `Image().resizable({slice: SliceOptions})` 只接受 `left/right/top/b
 **没有「逐 cell 指定 source/destination」的入口**，吃掉不进去。要保留这些数字只能 `Canvas` + 逐 cell `drawImage`。
 按「牵动绘制核心的先别动」，本轮不碰。
 
-### 2.2 `ReaderTextBackgroundRun` / `ReaderBackgroundBounds` / `ReaderUnderlineRun` —— 断在**数据生产层**，不在渲染层
+### 2.2 `ReaderTextBackgroundRun` / `ReaderBackgroundBounds` / `ReaderUnderlineRun` —— 数据生产层已补（#792），渲染消费仍待接
 
-先给结论：**现在把这三个函数接进 `ReaderView` 也看不到任何变化**，因为 `ReaderPage.elements[].style` 在生产侧永远是同一个值：
-
-- `feature/reader/core/layout/ParagraphMeasurer.ets`（#366 W1 取代 `service/TextLayoutService.ets`）——
-  `buildTextBlocks()` / `buildInlineParagraph()` 对**一段**只造一个
-  `new ReaderTextStyle({ colorArgb, fontSizePx })`，然后给**每个字符**塞同一个 `style` 实例；
-  没有 `backgroundArgb` / `underline` / `backgroundImage` 的任何赋值。
-- `feature/reader/core/style/ReaderCharacterStyle.ets` 里的 `ReaderCharacterStyleResolver.compile()`（高亮规则 → 逐字符样式）
-  全仓 **0 引用**；`backgroundImage:` 的赋值只出现在该文件自己（`:75/:114`）。
-- 于是 `textBackgroundRuns(page)` 在 `element.style.backgroundImage === null` 分支恒走
-  （`ReaderTextBackgroundRun.ets:57`），`runs` 恒为空数组；`mergeBackgroundBounds` 在
-  `colorArgb === null && border === null` 恒 `continue`（`ReaderBackgroundBounds.ets:97`）；`underlineRuns` 在
-  `underline === null` 恒重置（`ReaderUnderlineRun.ets:44`）。三个函数都是**恒空**。
-
-**要接的顺序**：① `ParagraphMeasurer.buildTextBlocks` 收 `HighlightRule[]`，按 `ReaderCharacterStyleResolver`
-逐字符 resolve 出样式 → ② `ReaderView` 才能按 run 分段渲染。第 ② 步还需要 ArkUI 的
-`StyledString` + `ContainerSpan`（`Text` 单组件无法对同一段落内的字分别加底色 / 下划线 / 背景图）。
-这两步都不属于「接线」，是**新功能 + 绘制核心改造**，本轮不做。
+- **#792 / 784-a 已补数据生产层**：
+  - `feature/reader/core/style/ReaderHighlightStyleMapper.ets`（新增）：高亮规则 → `ReaderCharacterStyle` / `ReaderStyleRange`
+    （`styleOf` / `mapRules` / `matchRanges` / `rangesForLiteralRange` / `toReaderStyle` 逐行对齐上游
+    `LegacyReaderStyleRangeMapper.kt`；`mergeCharacterStyle` 对齐 `ReaderChapterBlockMeasurer.kt` 的 `ReaderTextStyle.merge`）；
+    `compile(rules, titleText, bodyText, metrics, background?)` 调 `ReaderCharacterStyleResolver.compile()`（全仓不再 0 引用）；
+    `buildRuns(page)` 同时消费 `textBackgroundRuns` / `mergeBackgroundBounds` / `underlineRuns`。
+  - `data/repository/ReadStyleHighlightProducer.ets`（新增）：`HighlightRuleRepository.loadEnabled(configName)` →
+    `mapRules` → `compile`；`metricsFromConfig` / `pageUnderlineFromConfig` / `pageRuns`。
+  - `feature/reader/core/style/ReaderPageUnderlineFactory.ets`（新增）：`ReadBookConfig.underline` /
+    `underlineHeight` / `underlinePadding` / `underlineExtend` / `dotted*` / `underlineColor(Night)` → `ReaderPageUnderline`。
+  - `feature/reader/core/layout/ParagraphMeasurer.ets`：`buildTextBlocks` / `buildTitleBlock` 可选收
+    `ReaderCompiledStyleRanges + basePosition + isTitle`，逐字 resolve + merge 后写进 `ReaderMeasuredInlineItemText.style`
+    （`markingId` 同透传）；`service/ReaderContentBlockLayout.ets` 可选透传同一组参数。默认参数 null/0/false = 旧行为。
+- **App 路径接线（已做，诚实口径）**：`ReaderView.loadChapter` 读 `HighlightRuleRepository.loadEnabled(ReadBookConfig.durConfig().name)`
+  并经 `ReadStyleHighlightProducer.produce` 产 compiled 样式区间；`buildRenderSegments` 按 `ReaderChapterSource` 语义坐标落
+  `ReaderContentBlock.chapterPosition`（`ReaderImageTags.parseWithPositions`），`measuredBlocks` 把 compiled 传给标题/正文测量
+  → **命中规则的字进入页元素时已带 `backgroundArgb` / `underline` / `backgroundImage`**；`paginateChapter` 已把
+  `ReadBookConfig` underline 几何写成 `ReaderPaginationConfig.pageUnderline`（默认 `underline=false` 行为不变）。规则读取失败
+  只降级为无高亮，不阻塞章节。数据生产层非空性由 `cases/reader-highlight-style` 证明（6 场景 / 81 项，fidelity 100%；s4 三个 run 均非空）。
+- **仍待接（渲染消费）**：① `ReaderView` 尚未把 `ReaderHighlightStyleMapper.buildRuns(page)` 接进绘制，**逐字底色 / 下划线 /
+  背景图在当前 ArkUI `Text` 渲染里还看不到**（需 `StyledString` + `ContainerSpan` 或 `Canvas` 分段绘制）；② `ReaderPageUnderline`
+  元素已由分页器产出，`ReaderView.render` 的 `Rule` 分支按 PORTING §7 消费，页下划线绘制也需点检。属新功能 + 绘制核心改造，不在 #792。
 
 ### 2.3 `ReaderTipRowLayout` —— 判为接不上（ArkUI 无 FontMetrics）
 
@@ -238,3 +243,34 @@ ArkUI `Text` 不暴露基线度量（`measure.measureTextSize` 只给宽高，�
   新建，ForEach 键 = 页 + `layoutRevision` + 文本，换页 / 换样式即换键换节点（旧控制器随旧节点失效，
   不做池化）。同一键的重复 build 不重绑（`setStyledString` 在 `.onAppear` 里只跑一次），样式变更必然
   伴随 `pages` 重算 → 新键 → 新节点 → 重新绑定。
+
+---
+
+## 8. #792 / 784-a：阅读器高亮数据生产层
+
+- **新增（数据层）**：
+  - `feature/reader/core/style/ReaderHighlightStyleMapper.ets`：`HighlightRule` → `ReaderCharacterStyle` / `ReaderStyleRange`；
+    `styleOf` / `mapRules` / `rangesForLiteralRange` / `compile` / `mergeCharacterStyle` / `buildRuns(page)`。
+    上游 `LegacyReaderStyleRangeMapper.kt` 的**高亮规则支路** + `ReaderChapterBlockMeasurer.kt` 的
+    `ReaderTextStyle.merge(ReaderCharacterStyle?)` 逐行对齐；用户标记（`processes`）与角色气泡（`castBubbles`）
+    不在本卡范围（见 `cases/reader-highlight-style/README.md`「转写面」）。
+  - `feature/reader/core/style/ReaderPageUnderlineFactory.ets`：`ReadBookConfig` 的 underline 几何 → `ReaderPageUnderline`
+    （上游 `LegacyReaderPaginationStyleFactory` pageUnderline 段；含 `Int.dpToPx` 向零截断与 `isImageBook` 短路）。
+  - `data/repository/ReadStyleHighlightProducer.ets`：`HighlightRuleRepository.loadEnabled(configName)` → `mapRules` →
+    `ReaderCharacterStyleResolver.compile`；`metricsFromConfig`（`ReadBookConfig` 的日/夜/墨水屏正文字色与 fallback）/
+    `pageUnderlineFromConfig` / `pageRuns`。
+- **测量入口透传**：`ParagraphMeasurer.buildTextBlocks` / `buildTitleBlock` 与
+  `ReaderContentBlockLayout.buildBlocks` 新增可选 `compiledStyleRanges / basePosition / isTitle`；逐字
+  resolve + merge 进 `ReaderMeasuredInlineItemText.style`（`markingId` 同透传）。默认参数不改变旧行为。
+  `ReaderContentBlock` 新增 `chapterPosition` + `ReaderImageTags.parseWithPositions`；`ReaderView` 按语义坐标落位并
+  把 compiled 传给测量；`paginateChapter` 接上 `pageUnderline`。
+- **口径与限制**：
+  - `bgAlpha` 是页面背景不透明度（§3.1 已接），不参与高亮底色换算；上游 `ReaderCharacterStyle.backgroundArgb`
+    直接取 `HighlightRule.bgColor`。
+  - 背景图位图尺寸 / `.9.png` 自动切线经 `ReaderHighlightBackgroundPort` 注入（默认 null → 0×0 / null，
+    等价上游拿不到位图时 `withBitmapSize` 的短路）；平台替身登记见 `docs/known-deviations.md`「阅读器高亮数据生产层」。
+  - 逐字宽度仍按正文基础样式测（`ParagraphMeasurer.charWidthPx`），规则的字号偏移/字重/字体只进样式不进宽度；
+    这是测量适配层的已知边界，本卡未改测量核心（`cases/reader-highlight-style` 不覆盖 UI 测量层）。
+  - 规则变更（DB）需重新 `loadChapter` 才刷新；配置（主题/下划线/字色）变更由 `rebuildHighlightStyleRanges` 同步重编译。
+- **证据**：`cases/reader-highlight-style`（6 场景 / 81 项，fidelity 100%，s4 `textBackgroundRuns` / `mergeBackgroundBounds` /
+  `underlineRuns` 均非空）。`ReaderView` 已接数据生产与页下划线，**ArkUI 逐字分段绘制仍待接**（见 §2.2）。
