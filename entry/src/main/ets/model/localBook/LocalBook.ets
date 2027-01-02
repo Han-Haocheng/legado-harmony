@@ -36,6 +36,14 @@ import {
 import { BookHelp } from "../../help/book/BookHelp";
 import { md5Encode16 } from "../../utils/MD5Utils";
 import { LocalBookSource } from "./LocalBookSource";
+import { BookChapter } from "../../data/entities/BookChapter";
+import { TextFile } from "./TextFile";
+import { InputStream } from "../../service/localBook/Utils";
+import { EncodingDetect } from "../../utils/EncodingDetect";
+import { UmdFile } from "./UmdFile";
+import { PdfFile } from "./PdfFile";
+import { MobiFile } from "./MobiFile";
+import { EpubBookParser } from "../../service/EpubBookParser";
 import { importInChunks } from "./ImportChunks";
 import { planLocalBookImportReuse } from "./LocalBookImportPlanner";
 import {
@@ -161,6 +169,72 @@ export class LocalBook {
       return '';
     }
     return LocalBook.cacheRoot + '/covers/' + md5Encode16(book.bookUrl) + '.jpg';
+  }
+
+  /**
+   * 上游 LocalBook.getContent(book, chapter)（LocalBook.kt:184-212）：本地书正文读取分发。
+   *   book.isEpub -> EpubFile.getContent / isUmd -> UmdFile / isPdf -> PdfFile / isMobi -> MobiFile
+   *   else -> TextFile.getContent；异常吞成 "获取本地书籍内容失败\n<message>"。
+   *
+   * 平台差异（登记见 docs/known-deviations.md「BookHelp 内容/图片缓存批」）：
+   *  - EPUB：走 EpubBookParser 的同步切片（目录已解压才可读；未解压返回 null，对应上游 String? 的缺失语义）；
+   *  - TXT：产品已落库章节把字节偏移放在 url/endPos（start/end 为 null 的旧数据形态），与 TxtBookParser 同口径换算；
+   *    start/end 非空时按上游语义直接用；
+   *  - UMD/PDF/MOBI：复用各自已有的静态 getContent 入口。
+   */
+  static getContent(book: Book, chapter: BookChapter): string | null {
+    try {
+      if (isEpub(book)) {
+        return EpubBookParser.loadChapterContentSync(book, chapter);
+      }
+      if (isUmd(book)) {
+        return UmdFile.getContent(book, chapter);
+      }
+      if (isPdf(book)) {
+        return PdfFile.getContent(book, chapter);
+      }
+      if (isMobi(book)) {
+        return MobiFile.getContent(book, chapter);
+      }
+      return LocalBook.readTextContent(book, chapter);
+    } catch (error) {
+      const message: string = error instanceof Error ? error.message : String(error);
+      AppLogPut('获取本地书籍内容失败\n' + message, error instanceof Error ? error : null);
+      return '获取本地书籍内容失败\n' + message;
+    }
+  }
+
+  /** TXT 正文：按 TextFile 构造（与 TxtBookParser 同一 TextFile 转写产物）并取本章内容 */
+  private static readTextContent(book: Book, chapter: BookChapter): string {
+    let start: number;
+    let end: number;
+    if (chapter.start !== null && chapter.end !== null) {
+      start = chapter.start;
+      end = chapter.end;
+    } else {
+      const size: number = LocalBookSource.sizeOf(book.bookUrl);
+      let parsed: number = parseInt(chapter.url, 10);
+      if (Number.isNaN(parsed) || parsed < 0) {
+        parsed = 0;
+      }
+      start = parsed;
+      end = chapter.endPos;
+      if (end <= start || (size > 0 && end > size)) {
+        end = size > 0 ? size : end;
+      }
+    }
+    const target: BookChapter = new BookChapter();
+    target.title = chapter.title;
+    target.start = start;
+    target.end = end;
+    const file: TextFile = new TextFile(
+      book,
+      (): InputStream => new InputStream(new Uint8Array(LocalBook.getBookInputStream(book))),
+      [],
+      3000,
+      (bytes: Uint8Array): string => EncodingDetect.getEncode(bytes)
+    );
+    return file.getContent(target);
   }
 
   private static readonly UNSUPPORT_ARCHIVE_ENTRY: string = "Cannot find supported files in archive";
