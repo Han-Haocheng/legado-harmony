@@ -4,16 +4,20 @@
  * 契约表（上游 pin `UPSTREAM.lock` = `2e2c63c`；形状取自 `docs/flutter-contract-requirements.md` §缓存管理）：
  * | 方法 | 入参 | 出参 | canonical | 上游依据（文件:行） |
  * |---|---|---|---|---|
- * | `cache.chapters` | `bookUrl:string, limit?,cursor?` | `{items:[{url,title,isVolume,index}],total,nextCursor}` | `AppModule.bookCacheManageRepository.getChapterCacheInfo(bookUrl)`（同 `ui/book/cache/manage/BookCacheManageScreen.ets:180` 展开书目读章缓存） | `data/repository/BookCacheManageRepository.kt:41-44`（getChapterCacheInfo）+ `data/dao/BookChapterDao.kt:24-25`（getChapterCacheInfoList，四列投影 ORDER BY `index`）+ `data/model/BookChapterCacheInfo.kt:3-8` |
- * | `cache.overview` | `filter:object?{searchKey?,bookUrl?}, limit?,cursor?` | `{items:[{bookUrl,name,chapterCount,cacheBytes}],total,nextCursor}` | `AppModule.book.all()` 过滤本地/音频/视频 → `bookCacheMaintenanceRepository.getCachedFileNames(book)`（`.nb` 数 > 0 才出）→ `bookCacheManageRepository.getChapterCount(bookUrl)` + `bookCacheMaintenanceRepository.bookCacheBytes(book)`（同 `BookCacheManageScreen.ets:109-137` 的 reload 组合；排序同屏 cachedCount 降序、name 升序） | `ui/book/cache/manage/BookCacheManageViewModel.kt:244-249`（`filterNot { isLocal || isAudio || isVideo }` + `+ buildBookItem` + `shouldShowItem`）+ `:439-481`（buildBookItem：`:456` getChapterCount、`:457` `.nb` 文件计数、`:458` countCachedChapters、`:479-481` shouldShowItem `cachedFileCount > 0`）+ `data/repository/BookCacheManageRepository.kt:33`（getChapterCount）+ `data/dao/BookCacheManageRepository.kt`（bookCacheBytes 为本端平台补充统计，无上游同名方法） |
+ * | `cache.chapters` | `bookUrl:string, limit?,cursor?` | `{items:[{url,title,isVolume,index,cached,bytes}],total,nextCursor}` | `AppModule.bookCacheManageRepository.getBook(bookUrl)` + `getChapterCacheInfo(bookUrl)`（同 `ui/book/cache/manage/BookCacheManageScreen.ets:180-192` 展开书目读章缓存）→ `bookCacheMaintenanceRepository.isChapterContentCached(book, chapter)` / `chapterCacheBytes(book, chapter)` 派生 `cached`/`bytes`（卷恒 `cached=true`、`bytes=0`；书不存在按上游 `buildChapterItems` getBook null → 空列表） | `data/repository/BookCacheManageRepository.kt:41-44`（getChapterCacheInfo）+ `data/dao/BookChapterDao.kt:24-25`（getChapterCacheInfoList，四列投影 ORDER BY `index`）+ `data/model/BookChapterCacheInfo.kt:3-8` + `ui/book/cache/manage/BookCacheManageViewModel.kt:491-515`（buildChapterItems：卷恒已缓存，其余 `BookHelp` 缓存判定；本端按 ArkTS 屏同口径 `isChapterContentCached`）+ `BookCacheMaintenanceRepositoryImpl.ets:572`（isChapterContentCached）/`:577`（bookCacheBytes）/`chapterCacheBytes`（本端平台补充：单章正文文件字节） |
+ * | `cache.overview` | `filter:object?{searchKey?,bookUrl?}, limit?,cursor?` | `{items:[{bookUrl,name,author,chapterCount,cachedCount,cachedFileCount,cacheBytes}],total,nextCursor}` | `AppModule.book.all()` 过滤本地/音频/视频 → `bookCacheMaintenanceRepository.getCachedFileNames(book)`（`.nb` 数 > 0 才出）→ `bookCacheManageRepository.getChapterCount(bookUrl)` + `bookCacheMaintenanceRepository.countCachedChapters(book)` + `bookCacheMaintenanceRepository.bookCacheBytes(book)`（同 `BookCacheManageScreen.ets:109-137` 的 reload 组合；排序同屏 cachedCount 降序、name 升序） | `ui/book/cache/manage/BookCacheManageViewModel.kt:244-249`（`filterNot { isLocal || isAudio || isVideo }` + `+ buildBookItem` + `shouldShowItem`）+ `:439-481`（buildBookItem：`:456` getChapterCount、`:457` `.nb` 文件计数、`:458` countCachedChapters、`:465` author、`:467-468` cachedCount/cachedFileCount、`:479-481` shouldShowItem `cachedFileCount > 0`）+ `data/repository/BookCacheManageRepository.kt:33`（getChapterCount）+ `data/dao/BookCacheManageRepository.kt`（bookCacheBytes 为本端平台补充统计，无上游同名方法） |
  *
  * 纯投影：只读章节目录/缓存盘面，不写任何数据。本端 DAO 对应方法改名 `getChapterCacheInfoListForBook`
  * （见 `data/repository/BookCacheManageRepositoryImpl.ets:57-64` 的 1:1 说明）。
  *
  * 口径：
  *   - `cache.overview` 的 `filter` 为可选对象：`searchKey` 对 name+author 忽略大小写包含匹配，`bookUrl` 精确匹配；
- *     未给或给空串视为不过滤。行按 `cachedCount` 降序、`name` 升序（同屏幕 `rows.sort`），但 `cachedCount` 不进出参字段
- *     （doc 只列 bookUrl/name/chapterCount/cacheBytes 四字段）。`chapterCount` = `getChapterCount`（全书总章数）。
+ *     未给或给空串视为不过滤。行按 `cachedCount` 降序、`name` 升序（同屏幕 `rows.sort`）。`chapterCount` = `getChapterCount`（全书总章数）。
+ *   - #785-b（issue #789）投影扩展：`cache.overview` 行回传 `author` / `cachedCount` / `cachedFileCount`（同 `BookCacheManageScreen.ets:134-135` 的
+ *     `CacheBookRow(bookUrl,name,author,totalCount,cachedCount,nbCount,bytes)`，对应上游 `BookCacheBookItem` 的 `author`/`cachedCount`/`cachedFileCount`）；
+ *     `cache.chapters` 行回传 `cached`（`info.isVolume || isChapterContentCached(book, chapter)`，同 `BookCacheManageScreen.ets:190-192`）与
+ *     `bytes`（`chapterCacheBytes(book, chapter)`，仅已缓存正文文件字节，卷/未缓存为 0）。
+ *   - `cache.chapters` 书不存在时返回空 items（上游 `buildChapterItems`：`repository.getBook(bookUrl) ?: return emptyList()`，`BookCacheManageViewModel.kt:491`）。
  *
  * ===== 批 3c 写路径 3 点（issue #571 c 类；上游 pin `UPSTREAM.lock` = `2e2c63c`）=====
  * | 方法 | 入参 | 出参 | 上游依据（文件:行） | canonical |
@@ -49,12 +53,14 @@ import { arktsCodeOf, BusErrorFn, BusHandler, BusMap, BusMethodSpec, BusOkFn,
   errorMessageOf, paramString } from '../BusSpec';
 import { filterString, pagePayload, pageQueryOf, pageSlice, PageQuery } from '../BusPage';
 
-function chapterCacheInfoRow(info: BookChapterCacheInfo): BusMap {
+function chapterCacheInfoRow(info: BookChapterCacheInfo, cached: boolean, bytes: number): BusMap {
   const row: BusMap = new Map<string, Object | null>();
   row.set('url', info.url);
   row.set('title', info.title);
   row.set('isVolume', info.isVolume);
   row.set('index', info.index);
+  row.set('cached', cached);
+  row.set('bytes', bytes);
   return row;
 }
 
@@ -63,10 +69,29 @@ async function runCacheChapters(params: BusMap): Promise<BusMap> {
   if (bookUrl === '') {
     throw new Error('cache.chapters 需要 bookUrl');
   }
-  const infos: BookChapterCacheInfo[] = await AppModule.bookCacheManageRepository.getChapterCacheInfo(bookUrl);
+  // 上游 buildChapterItems（BookCacheManageViewModel.kt:491）：getBook null → 空列表
+  const book: Book | null = await AppModule.bookCacheManageRepository.getBook(bookUrl);
+  const infos: BookChapterCacheInfo[] = book === null
+    ? [] : await AppModule.bookCacheManageRepository.getChapterCacheInfo(bookUrl);
+  const maintenance: BookCacheMaintenanceRepository = AppModule.bookCacheMaintenanceRepository;
   const rows: Array<Object> = [];
   for (let i = 0; i < infos.length; i++) {
-    rows.push(chapterCacheInfoRow(infos[i]));
+    const info: BookChapterCacheInfo = infos[i];
+    let cached: boolean = info.isVolume;
+    let bytes: number = 0;
+    if (book !== null && !info.isVolume) {
+      const chapter: BookChapter = new BookChapter();
+      chapter.bookUrl = bookUrl;
+      chapter.url = info.url;
+      chapter.title = info.title;
+      chapter.index = info.index;
+      chapter.isVolume = info.isVolume;
+      if (maintenance.isChapterContentCached(book, chapter)) {
+        cached = true;
+        bytes = maintenance.chapterCacheBytes(book, chapter);
+      }
+    }
+    rows.push(chapterCacheInfoRow(info, cached, bytes));
   }
   const query: PageQuery = pageQueryOf(params);
   const total: number = rows.length;
@@ -83,17 +108,21 @@ class CacheChaptersHandler implements BusHandler {
 class CacheOverviewRow {
   bookUrl: string;
   name: string;
+  author: string;
   chapterCount: number;
   cacheBytes: number;
   cachedCount: number;
+  cachedFileCount: number;
 
-  constructor(bookUrl: string, name: string, chapterCount: number, cacheBytes: number,
-    cachedCount: number) {
+  constructor(bookUrl: string, name: string, author: string, chapterCount: number, cacheBytes: number,
+    cachedCount: number, cachedFileCount: number) {
     this.bookUrl = bookUrl;
     this.name = name;
+    this.author = author;
     this.chapterCount = chapterCount;
     this.cacheBytes = cacheBytes;
     this.cachedCount = cachedCount;
+    this.cachedFileCount = cachedFileCount;
   }
 }
 
@@ -127,8 +156,8 @@ async function runCacheOverview(params: BusMap): Promise<BusMap> {
     }
     const chapterCount: number = await AppModule.bookCacheManageRepository.getChapterCount(book.bookUrl);
     const cachedCount: number = Math.min(await maintenance.countCachedChapters(book), chapterCount);
-    items.push(new CacheOverviewRow(book.bookUrl, book.name, chapterCount,
-      maintenance.bookCacheBytes(book), cachedCount));
+    items.push(new CacheOverviewRow(book.bookUrl, book.name, book.author, chapterCount,
+      maintenance.bookCacheBytes(book), cachedCount, nbCount));
   }
   items.sort((left: CacheOverviewRow, right: CacheOverviewRow): number => {
     if (left.cachedCount !== right.cachedCount) {
@@ -142,7 +171,10 @@ async function runCacheOverview(params: BusMap): Promise<BusMap> {
     const row: BusMap = new Map<string, Object | null>();
     row.set('bookUrl', item.bookUrl);
     row.set('name', item.name);
+    row.set('author', item.author);
     row.set('chapterCount', item.chapterCount);
+    row.set('cachedCount', item.cachedCount);
+    row.set('cachedFileCount', item.cachedFileCount);
     row.set('cacheBytes', item.cacheBytes);
     rows.push(row);
   }
@@ -372,8 +404,8 @@ class CacheMaintenanceRunHandler implements BusHandler {
 /** 注册表字面量（唯一真源；生成器解析本数组） */
 export function cacheMethodSpecs(): BusMethodSpec[] {
   return [
-    { name: 'cache.chapters', params: 'bookUrl:string, limit:int?, cursor:string?', returns: 'object(items:BookChapterCacheInfo[],total,nextCursor)', handler: new CacheChaptersHandler() },
-    { name: 'cache.overview', params: 'filter:object?, limit:int?, cursor:string?', returns: 'object(items:object(bookUrl,name,chapterCount,cacheBytes)[],total,nextCursor)', handler: new CacheOverviewHandler() },
+    { name: 'cache.chapters', params: 'bookUrl:string, limit:int?, cursor:string?', returns: 'object(items:object(url,title,isVolume,index,cached,bytes)[],total,nextCursor)', handler: new CacheChaptersHandler() },
+    { name: 'cache.overview', params: 'filter:object?, limit:int?, cursor:string?', returns: 'object(items:object(bookUrl,name,author,chapterCount,cachedCount,cachedFileCount,cacheBytes)[],total,nextCursor)', handler: new CacheOverviewHandler() },
     { name: 'cache.deleteChapters', params: 'bookUrl:string, indexes:number[]', returns: 'object(deleted)', handler: new CacheDeleteChaptersHandler() },
     { name: 'cache.clearBook', params: 'bookUrl:string', returns: 'object(bytes)', handler: new CacheClearBookHandler() },
     { name: 'cache.maintenance.run', params: 'action:string, bookUrl:string?, entryNames:string[], bookUrls:string[], limit:int?, cursor:string?', returns: 'object(result)', handler: new CacheMaintenanceRunHandler() }

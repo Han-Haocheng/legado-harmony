@@ -48,7 +48,7 @@ extension BusClientTyped on BusClient {
   /// app.bootstrap.status  params=  returns=object(phase,ready,detail)
   Future<Map<String, Object?>> appBootstrapStatus() =>
       call("app.bootstrap.status", const <String, Object?>{}).then((value) => BusClient.asMap(value));
-  /// app.info  params=  returns=object(versionName,versionCode)
+  /// app.info  params=  returns=object(versionName,versionCode,bundleName)
   Future<Map<String, Object?>> appInfo() =>
       call("app.info", const <String, Object?>{}).then((value) => BusClient.asMap(value));
   /// bookmark.list  params=limit:int?, cursor:string?  returns=object(items:Bookmark[],total,nextCursor)
@@ -90,10 +90,10 @@ extension BusClientTyped on BusClient {
   /// bus.unsubscribe  params=topics:string[]  returns=object(removed,subscribed)
   Future<Map<String, Object?>> busUnsubscribe({List<String>? topics}) =>
       call("bus.unsubscribe", <String, Object?>{'topics': topics}).then((value) => BusClient.asMap(value));
-  /// cache.chapters  params=bookUrl:string, limit:int?, cursor:string?  returns=object(items:BookChapterCacheInfo[],total,nextCursor)
+  /// cache.chapters  params=bookUrl:string, limit:int?, cursor:string?  returns=object(items:object(url,title,isVolume,index,cached,bytes)[],total,nextCursor)
   Future<Map<String, Object?>> cacheChapters({String? bookUrl, int? limit, String? cursor}) =>
       call("cache.chapters", <String, Object?>{'bookUrl': bookUrl, 'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
-  /// cache.overview  params=filter:object?, limit:int?, cursor:string?  returns=object(items:object(bookUrl,name,chapterCount,cacheBytes)[],total,nextCursor)
+  /// cache.overview  params=filter:object?, limit:int?, cursor:string?  returns=object(items:object(bookUrl,name,author,chapterCount,cachedCount,cachedFileCount,cacheBytes)[],total,nextCursor)
   Future<Map<String, Object?>> cacheOverview({Map<String, Object?>? filter, int? limit, String? cursor}) =>
       call("cache.overview", <String, Object?>{'filter': filter, 'limit': limit, 'cursor': cursor}).then((value) => BusClient.asMap(value));
   /// cache.deleteChapters  params=bookUrl:string, indexes:number[]  returns=object(deleted)
