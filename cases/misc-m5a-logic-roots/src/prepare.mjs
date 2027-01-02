@@ -42,7 +42,8 @@ const PINS = [
   ['entry/src/main/ets/domain/gateway/BookSourceCheckGateway.ets', 'e8541a6689c4d770a75c680d8d768e0d50610df6c5db17c46f8145d7dcc0e23f'],
   ['entry/src/main/ets/domain/usecase/BookSourceCheckUseCases.ets', '2534b445d88713a07d22b69cc243f8b284980628c1a7a42a47f890aaf1afbc6a'],
   ['entry/src/main/ets/help/IntentData.ets', 'f5ece93791bcfc583dbb70ab156d18da2ab1546ced97e546b930dc9269619be3'],
-  ['entry/src/main/ets/constant/AppConst.ets', 'cfb489f3496c91b032266c06c4a95f2d3d61209f36682e821dd702d31c735447'],
+  ['entry/src/main/ets/constant/AppConst.ets', 'ece16d693acbde3647a59ef9587b3d77ac4f935bcfbd34e4521544097791797b'],
+  ['entry/src/main/ets/help/update/AppReleaseInfo.ets', 'ee4e94989c56d2453b84956cb2826a139c03a2fb16c535191e209302b34b1fae'],
   ['entry/src/main/ets/utils/StringExtensions.ets', 'cb9e2e59d5ae29aeb47287503773897b0b02e904a51bb866b3a70c749d9b55d4'],
   ['entry/src/main/ets/utils/kt/KtText.ets', '05b469193656e4b65046a24143160b7877b553aec605ef3f220f99c7e7d815e3'],
   ['entry/src/main/ets/utils/Charsets.ets', 'ee5aa622b47b5334dfb61e0b981701ec2e2d3816e31873ebe28e42eabbff287a'],
@@ -124,6 +125,8 @@ const uaMatch = /export const UA_NAME: string = '([^']+)';/.exec(httpFile);
 if (!uaMatch) fail('help/http/HttpClientInterceptors.ets 找不到 UA_NAME 字面量');
 if (uaMatch[1] !== 'User-Agent') fail('UA_NAME 值与上游 AppConst.UA_NAME 不一致：' + uaMatch[1]);
 writeFileSync(resolve(stubsDir, '__ua_name.ts'), 'export const UA_NAME: string = ' + JSON.stringify(uaMatch[1]) + ';\n', 'utf8');
+// help 批 H6：AppConst 改引 canonical help/update/AppReleaseInfo.ets#AppVariant → 重放树补其依赖的 deviceInfo 同形替身。
+writeFileSync(resolve(stubsDir, '__device_info.ts'), "const deviceInfo = { abiList: 'arm64-v8a' };\nexport default deviceInfo;\n", 'utf8');
 
 const STRING_KEYS = {
   check_book_source: 'Check book sources',
@@ -177,6 +180,8 @@ const REAL_FILES = [
   'model/audio/ReadAloudTypes.ets',
   'help/config/settings/SettingsEnums.ets',
   'domain/model/readaloud/ReadAloudSpeechModels.ets',
+  'help/update/AppReleaseInfo.ets',
+  'exception/NoStackTraceException.ets',
 ];
 /** node strip-types 要求类型导入带 type 标记：接口名在运行时不存在，重放树里拆成 type-only import */
 const TYPE_ONLY_FIXES = new Map([
@@ -198,6 +203,8 @@ function rewriteImports(text, fileRel) {
     let target;
     if (spec === '@kit.ArkTS') {
       target = ETS_PREFIX + '__stubs/kit_arkts.ts';
+    } else if (spec === '@ohos.deviceInfo') {
+      target = ETS_PREFIX + '__stubs/__device_info.ts';
     } else if (spec.startsWith('.')) {
       const resolved = posix.normalize(posix.join(fileDir, spec));
       if (!resolved.startsWith(ETS_PREFIX)) fail('相对 import 越出 ets 根: ' + spec + ' in ' + fileRel);

@@ -23,22 +23,17 @@
  *    appInfo 由宿主 provider 提供（不承诺单次求值缓存，provider 每次调用返回同一对象即可）。
  *  - UA_NAME 不落第二份字面量：转出既有的 help/http/HttpClientInterceptors.ets#UA_NAME（help/** 不在
  *    本卡写域；上游唯一来源是 constant/AppConst.kt:25，待 help 车道放开后把字面量归位到本文件并改 import）。
- *  - AppVariant 枚举上游声明在 help/update/AppReleaseInfo.kt:19-25（help 批 H6 未移植）；为 AppInfo
- *    字段类型在本文件落同名枚举（成员顺序 OFFICIAL/BETA_RELEASE/ALL/UNKNOWN），H6 落地后迁回并按上游
- *    让 constant → help/update 引用。
+ *  - AppVariant 枚举上游声明在 help/update/AppReleaseInfo.kt:19-25：help 批 H6 已落 canonical
+ *    （help/update/AppReleaseInfo.ets#AppVariant）；本文件按上游 constant → help/update 改引，并删除
+ *    原先的最小枚举副本（§5.1 替换即删除，禁两套）；同时 re-export 保持既有导出面。
  */
 import { UA_NAME as HTTP_UA_NAME } from '../help/http/HttpClientInterceptors';
+import { AppVariant } from '../help/update/AppReleaseInfo';
+
+export { AppVariant };
 
 /** 上游 BuildConfig.APPLICATION_ID（app/build.gradle.kts:64 = io.legato.kazusa） */
 const APPLICATION_ID: string = 'io.legato.kazusa';
-
-/** 上游 help/update/AppReleaseInfo.kt:19-25 enum class AppVariant（成员顺序逐字） */
-export enum AppVariant {
-  OFFICIAL = 0,
-  BETA_RELEASE = 1,
-  ALL = 2,
-  UNKNOWN = 3,
-}
 
 /** 上游 data class AppInfo(var versionCode: Long = 0L, var versionName: String = "", var appVariant: AppVariant = AppVariant.UNKNOWN) */
 export class AppInfo {
