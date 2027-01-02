@@ -19,13 +19,7 @@ import { ReadAloudAudioPlayer } from '../../help/audio/readaloud/playback/ReadAl
 import { AudioPlayBackgroundTask } from './AudioPlayBackgroundTask';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { Logger } from '../../utils/AppLog';
-
-/** 上游 constant/Status.kt：STOP=0、PLAY=1、PAUSE=3（上游没有 2，原样保留） */
-export class AudioPlayStatus {
-  static readonly STOP: number = 0;
-  static readonly PLAY: number = 1;
-  static readonly PAUSE: number = 3;
-}
+import { Status } from '../../constant/Status';
 
 /**
  * 控制层出口（替身上游的 EventBus + 回调 + Context.startService 指令）。
@@ -137,7 +131,7 @@ export class AudioPlayService {
     this.isRun = true;
     const ok: boolean = await this.player.playUrl(url, null);
     if (!ok) {
-      this.setStatus(AudioPlayStatus.STOP);
+      this.setStatus(Status.STOP);
       return false;
     }
     this.paused = false;
@@ -149,7 +143,7 @@ export class AudioPlayService {
     }
     this.player.setVolume(AudioPlayService.volumeOfGain(this.gain));
     this.player.resume();
-    this.setStatus(AudioPlayStatus.PLAY);
+    this.setStatus(Status.PLAY);
     // ③ 起播后把书目/章节推到播控中心（上游 play() 里 upAudioPlayNotification + upMediaMetadata）
     this.syncMetadata();
     return true;
@@ -165,7 +159,7 @@ export class AudioPlayService {
     this.position = this.player.getPositionMs();
     this.player.pause();
     this.paused = true;
-    this.setStatus(AudioPlayStatus.PAUSE);
+    this.setStatus(Status.PAUSE);
   }
 
   /** 上游 resume() :309-335：url 为空则回退到「重新取流」 */
@@ -179,7 +173,7 @@ export class AudioPlayService {
     }
     this.player.resume();
     this.paused = false;
-    this.setStatus(AudioPlayStatus.PLAY);
+    this.setStatus(Status.PLAY);
     return true;
   }
 
@@ -191,7 +185,7 @@ export class AudioPlayService {
     this.position = 0;
     this.durationMs = 0;
     this.paused = true;
-    this.setStatus(AudioPlayStatus.STOP);
+    this.setStatus(Status.STOP);
   }
 
   /** 上游 adjustProgress() :337-341：position = 目标；exoPlayer.seekTo(position) */
@@ -287,7 +281,7 @@ export class AudioPlayService {
       }
     } else {
       this.paused = true;
-      this.setStatus(AudioPlayStatus.STOP);
+      this.setStatus(Status.STOP);
     }
   }
 
@@ -308,7 +302,7 @@ export class AudioPlayService {
       },
       onError: (message: string) => {
         this.isRun = false;
-        this.setStatus(AudioPlayStatus.STOP);
+        this.setStatus(Status.STOP);
         const listener: AudioPlayServiceListener | null = this.listener;
         if (listener !== null) {
           listener.onError(message);

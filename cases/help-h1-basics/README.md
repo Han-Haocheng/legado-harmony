@@ -25,7 +25,7 @@
 | golden sha256 | `44c6a9248dee1da5af3d7eddb63d33fb6db87f0daa467475acd50a0e0c592278` |
 | fidelity | `verdict=PASS`、`fidelityPct=100`（59/59 项、9/9 场景）、`missingScenarios=0`、`totalItems=59` |
 | case | `pass=true counts={pass:3,warn:0,fail:0,skip:0}`（prepare / replay / fidelity 全 PASS） |
-| 产品依赖钉 | `prepare.mjs` 12 条（8 目标 + ReplaceRule / JavaRegexCompat / JsonExtensions / Models），`check-case-pin-drift --changed` PASS |
+| 产品依赖钉 | `prepare.mjs` 14 条（8 目标 + ReplaceRule / JavaRegexCompat / JsonExtensions / Models / SourceType / exception/NoStackTraceException），`check-case-pin-drift --changed` PASS |
 
 ## 场景表（9 场景 / 59 项）
 
@@ -58,7 +58,7 @@
   - `androidx.compose.ui.graphics.Color` + `toArgb`、`androidx.core.graphics.ColorUtils`、`io.legado.app.ui.config.themeConfig.TagColorPair`（按 AOSP/Compose 源码公式逐运算复现）。
   **golden 基于上述 stub，不等于与真实 Android/Gson/JsonPath/Compose/AndroidX 运行时逐项等价。**
 - **replay 边界**：replay 跑产品 `.ets` 复制出的 `.ts`（`prepare.mjs` 只改 import 后缀；`BookSource` / `RssSource` / `SourceScopeEvaluator` 在重放树中为同形边界替身：类身份 + `jsLib` 字段 + 调用记录），证明的是**本矩阵逐项同值**，**不是 ArkTS 运行时等价**（未在 ArkTS 引擎执行；编译/可达性由产品门禁另行覆盖）。
-- **转写面**：8/8 目标文件全部转写，无未转文件。辅助代码：`TagColorGenerator.ets` 内 `TagColorPair` 为上游 ThemeConfig.kt 的过渡承载；`BaseSourceExtensions.ets` 内 `SOURCE_TYPE_BOOK/RSS` 常量待 `constant/SourceType.ets` 落地后改引。
+- **转写面**：8/8 目标文件全部转写，无未转文件。辅助代码：`TagColorGenerator.ets` 内 `TagColorPair` 为上游 ThemeConfig.kt 的过渡承载；`BaseSourceExtensions.ets` 已改引 `constant/SourceType.ets`（`SOURCE_TYPE_BOOK/RSS` 内联常量删除，2027-01-02 #727 收口）；`ReplaceAnalyzer.ets` 的 NoStackTraceException 已改引 `exception/NoStackTraceException.ets`（Models 内联副本删除，同 #727）。
 
 ## 复现
 
@@ -79,11 +79,11 @@ apk2hap verify-fidelity --golden cases/help-h1-basics/golden.json --actual out/c
 | `entry/src/main/ets/help/config/TagColorGenerator.ets` | `5a030113fcb9e99ffe631f575da18d43e4f733316472803dad09ec54d333017c` |
 | `entry/src/main/ets/help/coroutine/ActivelyCancelException.ets` | `d828ef3ad36a26fbdf79a79e1a7bbe292c9f940776b227fe1bd1505304b48324` |
 | `entry/src/main/ets/help/IntentData.ets` | `f5ece93791bcfc583dbb70ab156d18da2ab1546ced97e546b930dc9269619be3` |
-| `entry/src/main/ets/help/ReplaceAnalyzer.ets` | `7189581548ea0d58aec467e5556ab5e7b2977515a7020acc60661cf500491fbf` |
-| `entry/src/main/ets/help/source/BaseSourceExtensions.ets` | `2678693a8b241cb97ab52e34cbc7ce4f2e0f58f1c982059719b351cddb0ac7f0` |
+| `entry/src/main/ets/help/ReplaceAnalyzer.ets` | `8ec292b2e63a0bbf45520f2ba3e46b29444d21e02b77a61818b8f3531d6f1cf9` |
+| `entry/src/main/ets/help/source/BaseSourceExtensions.ets` | `13ae62877c2092d2d51875aaa906020049e5afad9510fb53e2ff9c3b6988e6c1` |
 | `entry/src/main/ets/help/update/AppUpdateEndpoint.ets` | `48ef4be0fee11d29e127a54fcb9b71bda1307faa3bac42a8cc6add42e8f177dd` |
 | `cases/help-h1-basics/golden.json` | `44c6a9248dee1da5af3d7eddb63d33fb6db87f0daa467475acd50a0e0c592278` |
 | `cases/help-h1-basics/actual.json` | `23965b5020078ec3f872ccc17d2dff9ae7a5e3261dc8b6cfba7070befe073fd8` |
 | `cases/help-h1-basics/harness/Main.kt` | `d69aca7b32c9cada6c331b4c5d21488b7b84817b74e08ab1290b24da398cf8ce` |
-| `cases/help-h1-basics/src/scenarios.ts` | `63db79f2fbba8317afb5cb741a3c1b39fb12775f331dc8b653389b2f59155dcd` |
-| `cases/help-h1-basics/src/prepare.mjs` | `6dfdc694ba8bb6e2c66efa06b3ef7edb9f20ac5995517f3db5e0fc94c3109d47` |
+| `cases/help-h1-basics/src/scenarios.ts` | `94866dcc2ab5f8e99010ff2b2978c7895290d97220cb1955d86ff39eb4fd0a63` |
+| `cases/help-h1-basics/src/prepare.mjs` | `7adc9de4870a1a795c55ef70fe7912c1a2ebab15f5007cab37972cfe715a2d9f` |

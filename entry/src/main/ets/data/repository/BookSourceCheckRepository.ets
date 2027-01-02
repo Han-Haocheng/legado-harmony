@@ -30,7 +30,7 @@ import { WebBook } from '../../model/webBook/WebBook';
 import { BookSourceType } from '../../constant/BookSourceType';
 import { ContentEmptyException } from '../../exception/ContentEmptyException';
 import { TocEmptyException } from '../../exception/TocEmptyException';
-import { NoStackTraceException } from '../../service/localBook/import/Models';
+import { NoStackTraceException } from '../../exception/NoStackTraceException';
 import { JsEvalError, JsTimeoutError } from '../../service/jsengine/JsEngineError';
 
 /** 上游 TimeoutCancellationException 的本端承载：只用于把「超时」从其它失败里分出来 */

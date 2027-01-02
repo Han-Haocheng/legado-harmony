@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "id": "mobi-import-wire",
+  "title": "MOBI 导入闸接线（#345 收口）：放行+写链+分派（mobiParser vs txtParser）+ 合成 PDB 真解析 smoke + TXT 回落阳性对照",
+  "lang": "js-ts",
+  "mode": "stages",
+  "layer": "logic",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/model/localBook/LocalBook.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/model/localBook/MobiFile.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "上游对 mobi/azw3 有真解析（lib/mobi/**，pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd）；本 case 不是上游 Kotlin 产出的算法 golden，而是「接线 + 路由 + 归一化 + 0 真实样本下的合成 PDB 解析 smoke」的行为读数（golden.json 为手写期望，来自 fixture 语料与接线契约）。MobiFile / lib/mobi 的 1:1 等价证据见 cases/model-m3-localbook、cases/mobi-b5、cases/mobi-b6。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "产品依赖显式钉（#459）+ 合成 PDB smoke 重放树（.tmp/tree）",
+      "argv": [
+        "node",
+        "cases/mobi-import-wire/prepare.mjs"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "产品 ImportService / MobiBookParser / MobiFile / lib/mobi Node 重放：7 场景 60 项",
+      "argv": [
+        "node",
+        "cases/_shared/runner.mjs",
+        "--case",
+        "mobi-import-wire"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（7 场景 / 60 项，0 MISSING）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/mobi-import-wire/golden.json",
+        "--actual",
+        "out/case/mobi-import-wire/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "fidelityPct": 100,
+          "missingScenarios": 0
+        }
+      }
+    }
+  ],
+  "expected": {
+    "scenarios": 7,
+    "items": 60,
+    "note": "判据 = golden.json 60 项全等（verdict=PASS、fidelityPct=100、missingScenarios=0、totalItems=60）：s01 导入放行（.mobi/.azw3/.azw/.MOBI + mixed + txt 对照）且写链 construct|prepare|createLocalBook|importFilesBatch 被调；s02 parseChaptersFor 对 .mobi 走 mobiParser（txtParser 零调用）、txt 对照走 txtParser；s03 阳性对照：篡改副本把 MOBI 分支条件置 false 后必须回落 txtParser（若未回落即与 golden 不符/RED）；s04 合成 PDB kf6_basic 经 MobiBookParser→MobiFile→lib/mobi 得 1 章（卷首 / 0:filepos:0000000000 / 正文 AAABBBCCCZZ）；s05 exth 经 upBookInfo 得 name/author/intro 与封面落点；s06 缺失文件归一为 []/空串/书籍导入异常；s07 源级接线静态读数。0 真实样本，不声称真实 MZ/AMZ 兼容。"
+  }
+}

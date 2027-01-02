@@ -10,7 +10,7 @@
  *  - model/analyzeRule/AnalyzeRule.ets 的 RuleData（上游 model/analyzeRule/RuleData.kt）
  *  - data/entities/{Book, BookChapter, BookSource, BookSourcePart, SearchBook}.ets
  *  - help/book/BookExtensions.ets 的 addType
- *  - service/localBook/import/Models.ets 的 NoStackTraceException
+ *  - exception/NoStackTraceException.ets 的 NoStackTraceException
  *
  * 未移植（方法体显式抛错，不返回空、不造假成功）：
  *  - model/analyzeRule/AnalyzeUrl.ets 只有「建请求」（forSearch / forUrl -> UrlRequest），没有上游的
@@ -43,10 +43,11 @@ import { BookSourcePart } from '../../data/entities/BookSourcePart';
 import { SearchBook } from '../../data/entities/SearchBook';
 import { BookType } from '../../constant/BookType';
 import { addType } from '../../help/book/BookExtensions';
+import { getBookTypeOf } from '../../help/source/BookSourceExtensions';
 import { StrResponse } from '../../help/http/StrResponse';
 import { AnalyzeRule } from '../analyzeRule/AnalyzeRule';
 import { RuleData } from '../analyzeRule/RuleData';
-import { NoStackTraceException } from '../../service/localBook/import/Models';
+import { NoStackTraceException } from '../../exception/NoStackTraceException';
 import { AnalyzeUrl } from '../analyzeRule/AnalyzeUrl';
 import { Debug } from '../Debug';
 import { BookList } from './BookList';
@@ -244,7 +245,7 @@ export class WebBook {
     const config: ReadConfig = WebBook.readConfigOf(book);
     if (!config.fixedType) {
       WebBook.removeAllBookType(book);
-      addType(book, WebBook.getBookType(bookSource));
+      addType(book, getBookTypeOf(bookSource));
     }
     const infoHtml: string | null = book.infoHtml;
     if (infoHtml !== null && infoHtml.length > 0) {
@@ -303,7 +304,7 @@ export class WebBook {
     const config: ReadConfig = WebBook.readConfigOf(book);
     if (!config.fixedType) {
       WebBook.removeAllBookType(book);
-      addType(book, WebBook.getBookType(bookSource));
+      addType(book, getBookTypeOf(bookSource));
     }
     if (runPerJs) {
       await WebBook.runPreUpdateJs(bookSource, book);
@@ -461,24 +462,4 @@ export class WebBook {
     book.type = book.type & ~BookType.allBookType;
   }
 
-  /**
-   * 上游 help/source/BookSourceExtensions.kt 的 BookSource.getBookType(): Int —— 5 分支映射，无外部依赖。
-   * 取值见上游 constant/BookSourceType.kt：0 文本 / 1 音频 / 2 图片 / 3 文件 / 4 视频（其它一律文本）。
-   * TODO(依赖缺失): 该扩展方法的产品落点还没建（产品没有 help/source 目录，也没有 constant/BookSourceType.ets）；
-   * 这里用字面量逐条对应上游分支，等两处落地后删掉本方法改 import。
-   */
-  private static getBookType(bookSource: BookSource): number {
-    switch (bookSource.bookSourceType) {
-      case 3:
-        return BookType.text | BookType.webFile;
-      case 2:
-        return BookType.image;
-      case 1:
-        return BookType.audio;
-      case 4:
-        return BookType.video;
-      default:
-        return BookType.text;
-    }
-  }
 }

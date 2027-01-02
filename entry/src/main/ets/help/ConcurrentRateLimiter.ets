@@ -8,11 +8,11 @@
  *  - Thread.sleep(ms) → sleepBlocking 忙等（与 TS 参考实现同口径）；
  *  - java.util.concurrent.ConcurrentHashMap → Map（ArkTS 单线程事件循环下顺序等价，跨线程同步不在可证范围）；
  *  - synchronized(record) → 单线程顺序执行（去锁不改可见行为）；System.currentTimeMillis → Date.now。
- *  - 上游 `AnalyzeUrl.ConcurrentRecord`（data class）与 `exception.ConcurrentException` 尚未在各自
- *    上游文件落点，按 H1 的 TagColorPair 先例在本文件承载，字段/构造顺序与上游逐项一致，后续改引。
+ *  - 上游 `AnalyzeUrl.ConcurrentRecord`（data class）尚未在对应上游文件落点，按 H1 的 TagColorPair 先例在本文件承载；
+ *    `exception.ConcurrentException` 已收口到 exception/ConcurrentException.ets，本文件不再承载副本。
  */
 import type { BaseSource } from '../data/entities/BaseSource';
-import { NoStackTraceException } from '../service/localBook/import/Models';
+import { ConcurrentException } from '../exception/ConcurrentException';
 
 /** 上游 AnalyzeUrl.ConcurrentRecord（data class 四字段） */
 export class ConcurrentRecord {
@@ -26,17 +26,6 @@ export class ConcurrentRecord {
     this.accessLimit = accessLimit;
     this.interval = interval;
     this.frequency = frequency;
-  }
-}
-
-/** 上游 exception/ConcurrentException.kt：NoStackTraceException(msg) + waitTime */
-export class ConcurrentException extends NoStackTraceException {
-  readonly waitTime: number;
-
-  constructor(msg: string, waitTime: number) {
-    super(msg);
-    this.name = 'ConcurrentException';
-    this.waitTime = waitTime;
   }
 }
 
@@ -69,7 +58,7 @@ function parseIntOr(text: string, fallback: number): number {
     if (error instanceof NumberFormatError) {
       return fallback;
     }
-    throw error;
+    throw error as Error;
   }
 }
 
@@ -141,7 +130,7 @@ export class ConcurrentRateLimiter {
       }
     } catch (error) {
       if (!(error instanceof NumberFormatError)) {
-        throw error;
+        throw error as Error;
       }
       next = existing;
     }
@@ -210,7 +199,7 @@ export class ConcurrentRateLimiter {
         if (error instanceof ConcurrentException) {
           await delayImpl(error.waitTime);
         } else {
-          throw error;
+          throw error as Error;
         }
       }
     }
@@ -224,7 +213,7 @@ export class ConcurrentRateLimiter {
         if (error instanceof ConcurrentException) {
           sleepBlocking(error.waitTime);
         } else {
-          throw error;
+          throw error as Error;
         }
       }
     }

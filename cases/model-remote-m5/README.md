@@ -73,7 +73,7 @@
 | `ParagraphBubbleRenderer.SCHEME_PREFIX`（M-6 未落） | `bubble://paragraph` 同值常量，`isParagraphComment`/`parse` 识别 | M-6 落地后的真实 Renderer 引用接线；本文件不宣称已接 Renderer |
 | `help/coroutine.Coroutine/CompositeCoroutine` → `CacheBookTask`/`Set<CacheBookTask>` | 惰性起始、回调顺序、取消派发 onCancel/onFinally、timeout 注册、pending 手动完成；`s15/s17` 覆盖 | 真实 kotlinx.coroutines 线程调度/取消传播/超时中断；本端取消无法中断底层 Promise，120s timeout 在 Node 重放中需 `process.exit` 收尾 |
 | `ReadBook` / `BookHelp` / `AppLog` → `CacheBookPlatformPort` + `Logger` | 当前书判定、contentLoadFinish 参数、downloaded/failed 记数、getContent/countImages、错误日志文案 | M-6 ReadBook 常驻态、BookHelp 图片缓存真实实现、日志持久化 |
-| `ConcurrentException` / `CancellationException` → `Error.name` 判定 | s14 并发异常不记失败、s16 await 取消返回 "download canceled" | 真实异常层次（`NoStackTraceException` 继承链）；名称约定需在异常类落地时保持 |
+| `ConcurrentException` → `instanceof ConcurrentException`（#727 落点 `exception/ConcurrentException.ets` 后改判）；`CancellationException` 仍 `Error.name` 判定 | s14 并发异常不记失败、s16 await 取消返回 "download canceled" | `ConcurrentException` 真实继承链（`NoStackTraceException`）；`CancellationException` 本端无协程库，维持名称约定 |
 
 ## 证据边界（必读）
 
@@ -102,7 +102,7 @@
 - **RemoteBookManager**：`android.net.Uri` → `string`；`suspend` → `Promise`；`MutableList` → `RemoteBook[]`；ArkTS 抽象类/抽象方法名与参数逐字对齐。
 - **RemoteBookWebDav**：构造器 `runBlocking makeAsDir` → `init()` / `static create`；Koin/OtherSettings/NetworkUtils/LocalBook/book.update → `RemoteBookWebDavPlatform`；`WebDav.downloadInputStream/upload(Uri)/upload(path)` → 本地 `download()/upload(Uint8Array)/uploadFile(path)`；上传后 `CustomUrl.putAttribute("serverID", serverID)` 接线。
 - **ParagraphBubbleSource**：object → 类静态面；`Spec` → 顶层 `ParagraphBubbleSpec`；`SCHEME_PREFIX` 暂由本文件同值常量承载（M-6 接 Renderer 后改引用）；`GSON`→`JSON.parse`；`Base64`/`Uri.decode`→`util.Base64Helper`+`util.TextDecoder`/`decodeURIComponent`；`AnalyzeUrl.paramPattern`→本地同字面量；LRU 用 Map 访问序。
-- **CacheBookModel**：嵌套 `Host`→`CacheBookModelHost`、`Diagnostics`→`CacheBookModelDiagnostics`、`Pair`→`CacheBookQueueCounts`；`Coroutine/CompositeCoroutine`→`CacheBookTask`/`Set<CacheBookTask>`；`ReadBook/BookHelp`→`CacheBookPlatformPort`；`AppLog.put`→`Logger.error`；`ConcurrentException`/`CancellationException` 按 `Error.name` 判定；重载按 ArkTS 惯例分名：`download(scope, context)`→`downloadNext`、`isPaused(index)`→`isPausedChapter`、`addDownload(index)`+`addDownload(start,end)`→`addDownload(start, end=null)`；私有字段 `isPaused/isLoading/isStopped/waitingRetry`→`*Value`（public 方法名不变）。
+- **CacheBookModel**：嵌套 `Host`→`CacheBookModelHost`、`Diagnostics`→`CacheBookModelDiagnostics`、`Pair`→`CacheBookQueueCounts`；`Coroutine/CompositeCoroutine`→`CacheBookTask`/`Set<CacheBookTask>`；`ReadBook/BookHelp`→`CacheBookPlatformPort`；`AppLog.put`→`Logger.error`；`ConcurrentException` → `instanceof` 真类（#727 起；`exception/ConcurrentException.ets`）、`CancellationException` 仍按 `Error.name` 判定；重载按 ArkTS 惯例分名：`download(scope, context)`→`downloadNext`、`isPaused(index)`→`isPausedChapter`、`addDownload(index)`+`addDownload(start,end)`→`addDownload(start, end=null)`；私有字段 `isPaused/isLoading/isStopped/waitingRetry`→`*Value`（public 方法名不变）。
 - **CustomUrl**（接线依赖，M-2 已落）：本批不改其实现，只作为 `RemoteBookWebDav.upload` 的 import 消费方；golden 使用 pin 的 `CustomUrl.kt` 真身。
 
 ## 复现
@@ -126,7 +126,7 @@ node --experimental-strip-types cases/model-remote-m5/src/scenarios.ts
 |---|---|
 | `cases/model-remote-m5/golden.json` | `0eff453754d1f77095569714fa525e09ced4fe7ed4bf5d51b654bc21c73004c5` |
 | `cases/model-remote-m5/harness/Main.kt` | `e4577cf70ee253801ccd274a0a562bb7e2f4026fd7372a03d4696d6249c0f6ff` |
-| `cases/model-remote-m5/src/scenarios.ts` | `f55da1a36b5990d3f59754770a869a4c7d574527668d38351dcde82ee207cd83` |
-| `cases/model-remote-m5/src/prepare.mjs` | `ec961adf8664d38476cdcdcbf07d3831c468653486c0e3d4bb8eeec955ecb394` |
+| `cases/model-remote-m5/src/scenarios.ts` | `60e0e79cb4f2dca22f6435ca3207e1f8d847621ec8c44d13d99083e6f6c4c7ae` |
+| `cases/model-remote-m5/src/prepare.mjs` | `c288544232295c36a0da8dee862ca918e0481a82f0d8ed63b2f5b0bcca8d10a3` |
 | `cases/model-remote-m5/src/replay-stubs.ts` | `f1b3ee3a579ac78c357cc369d833d8262abd967f8b28d8effaf933c170e0783f` |
 | `cases/model-remote-m5/case.json` | `1f8a66dfe3e60dd88d160b3b8d23f744057537861861cd3b7b0210991abef419` |

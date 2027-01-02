@@ -1,0 +1,159 @@
+[
+  {
+    "scenario": "s1_theme_mode",
+    "pages": [
+      {
+        "text": "mode1=false/Light"
+      },
+      {
+        "text": "mode2=true/Dark"
+      },
+      {
+        "text": "mode0light=false/Light"
+      },
+      {
+        "text": "mode0dark=true/Dark"
+      },
+      {
+        "text": "mode3dark=true/Dark"
+      }
+    ]
+  },
+  {
+    "scenario": "s2_apply_day_night",
+    "pages": [
+      {
+        "text": "day=1|posted=1|UpdateStyle"
+      },
+      {
+        "text": "live=2|posted=2|UpdateStyle"
+      },
+      {
+        "text": "init=-1|posted=2"
+      },
+      {
+        "text": "other=-1|posted=3"
+      }
+    ]
+  },
+  {
+    "scenario": "s3_get_dur_config",
+    "pages": [
+      {
+        "text": "day=MD3-Day|false|#ff795548|#ffe53935|#fff5f5f5|#ffeeeeee|null|0"
+      },
+      {
+        "text": "dayPrefs=#ff112233|#ff445566|#ff778899|#ffaabbcc|/imgs/light.png|2"
+      },
+      {
+        "text": "night=MD3-Night|true|#ff546e7a|#ffd84315|#ff212121|#ff303030|null|0"
+      },
+      {
+        "text": "nightPrefs=#ff102030|#ff405060|#ff708090|#ffa0b0c0|/imgs/dark.png|3"
+      }
+    ]
+  },
+  {
+    "scenario": "s4_config_list",
+    "pages": [
+      {
+        "text": "defaultCount=4|默认,典雅蓝,黑白,A屏黑"
+      },
+      {
+        "text": "pathEnds=true|exists=false"
+      },
+      {
+        "text": "save1=[\n  {\n    \"themeName\": \"默认\",\n    \"isNightTheme\": false,\n    \"primaryColor\": \"#795548\",\n    \"accentColor\": \"#E53935\",\n    \"backgroundColor\": \"#F5F5F5\",\n    \"bottomBackground\": \"#EEEEEE\",\n    \"backgroundImgBlur\": 0\n  },\n  {\n    \"themeName\": \"典雅蓝\",\n    \"isNightTheme\": false,\n    \"primaryColor\": \"#03A9F4\",\n    \"accentColor\": \"#AD1457\",\n    \"backgroundColor\": \"#F5F5F5\",\n    \"bottomBackground\": \"#EEEEEE\",\n    \"backgroundImgBlur\": 0\n  },\n  {\n    \"themeName\": \"黑白\",\n    \"isNightTheme\": true,\n    \"primaryColor\": \"#303030\",\n    \"accentColor\": \"#E0E0E0\",\n    \"backgroundColor\": \"#424242\",\n    \"bottomBackground\": \"#424242\",\n    \"backgroundImgBlur\": 0\n  },\n  {\n    \"themeName\": \"A屏黑\",\n    \"isNightTheme\": true,\n    \"primaryColor\": \"#000000\",\n    \"accentColor\": \"#FFFFFF\",\n    \"backgroundColor\": \"#000000\",\n    \"bottomBackground\": \"#000000\",\n    \"backgroundImgBlur\": 0\n  }\n]"
+      },
+      {
+        "text": "addNew=true|size=5"
+      },
+      {
+        "text": "save2=[\n  {\n    \"themeName\": \"默认\",\n    \"isNightTheme\": false,\n    \"primaryColor\": \"#795548\",\n    \"accentColor\": \"#E53935\",\n    \"backgroundColor\": \"#F5F5F5\",\n    \"bottomBackground\": \"#EEEEEE\",\n    \"backgroundImgBlur\": 0\n  },\n  {\n    \"themeName\": \"典雅蓝\",\n    \"isNightTheme\": false,\n    \"primaryColor\": \"#03A9F4\",\n    \"accentColor\": \"#AD1457\",\n    \"backgroundColor\": \"#F5F5F5\",\n    \"bottomBackground\": \"#EEEEEE\",\n    \"backgroundImgBlur\": 0\n  },\n  {\n    \"themeName\": \"黑白\",\n    \"isNightTheme\": true,\n    \"primaryColor\": \"#303030\",\n    \"accentColor\": \"#E0E0E0\",\n    \"backgroundColor\": \"#424242\",\n    \"bottomBackground\": \"#424242\",\n    \"backgroundImgBlur\": 0\n  },\n  {\n    \"themeName\": \"A屏黑\",\n    \"isNightTheme\": true,\n    \"primaryColor\": \"#000000\",\n    \"accentColor\": \"#FFFFFF\",\n    \"backgroundColor\": \"#000000\",\n    \"bottomBackground\": \"#000000\",\n    \"backgroundImgBlur\": 0\n  },\n  {\n    \"themeName\": \"测试主题\",\n    \"isNightTheme\": true,\n    \"primaryColor\": \"#112233\",\n    \"accentColor\": \"#445566\",\n    \"backgroundColor\": \"#778899\",\n    \"bottomBackground\": \"#AABBCC\",\n    \"backgroundImgPath\": \"/bg/x.png\",\n    \"backgroundImgBlur\": 4\n  }\n]"
+      },
+      {
+        "text": "replace=true|size=5|firstPrimary=#010203"
+      },
+      {
+        "text": "replaceNoSave=true"
+      },
+      {
+        "text": "badColor=false|size=5"
+      },
+      {
+        "text": "badJson=false|size=5"
+      },
+      {
+        "text": "jsonArray=false|size=5"
+      },
+      {
+        "text": "save3=[\n  {\n    \"themeName\": \"默认\",\n    \"isNightTheme\": false,\n    \"primaryColor\": \"#010203\",\n    \"accentColor\": \"#040506\",\n    \"backgroundColor\": \"#070809\",\n    \"bottomBackground\": \"#0A0B0C\",\n    \"backgroundImgBlur\": 0\n  },\n  {\n    \"themeName\": \"典雅蓝\",\n    \"isNightTheme\": false,\n    \"primaryColor\": \"#03A9F4\",\n    \"accentColor\": \"#AD1457\",\n    \"backgroundColor\": \"#F5F5F5\",\n    \"bottomBackground\": \"#EEEEEE\",\n    \"backgroundImgBlur\": 0\n  },\n  {\n    \"themeName\": \"黑白\",\n    \"isNightTheme\": true,\n    \"primaryColor\": \"#303030\",\n    \"accentColor\": \"#E0E0E0\",\n    \"backgroundColor\": \"#424242\",\n    \"bottomBackground\": \"#424242\",\n    \"backgroundImgBlur\": 0\n  },\n  {\n    \"themeName\": \"A屏黑\",\n    \"isNightTheme\": true,\n    \"primaryColor\": \"#000000\",\n    \"accentColor\": \"#FFFFFF\",\n    \"backgroundColor\": \"#000000\",\n    \"bottomBackground\": \"#000000\",\n    \"backgroundImgBlur\": 0\n  },\n  {\n    \"themeName\": \"测试主题\",\n    \"isNightTheme\": true,\n    \"primaryColor\": \"#112233\",\n    \"accentColor\": \"#445566\",\n    \"backgroundColor\": \"#778899\",\n    \"bottomBackground\": \"#AABBCC\",\n    \"backgroundImgPath\": \"/bg/x.png\",\n    \"backgroundImgBlur\": 4\n  }\n]"
+      }
+    ]
+  },
+  {
+    "scenario": "s5_up_config",
+    "pages": [
+      {
+        "text": "corruptNoop=true"
+      },
+      {
+        "text": "added=6|last=追加"
+      },
+      {
+        "text": "replaced=6|lastPrimary=#555555|fileUnchanged=true"
+      }
+    ]
+  },
+  {
+    "scenario": "s6_get_bg_image",
+    "pages": [
+      {
+        "text": "light0=decoded:img:photo:100x200"
+      },
+      {
+        "text": "lightBlur=blur:decoded:img:photo:100x200:5"
+      },
+      {
+        "text": "lightNull=null"
+      },
+      {
+        "text": "lightBlank=null"
+      },
+      {
+        "text": "missing0=null"
+      },
+      {
+        "text": "missingBlur=null"
+      },
+      {
+        "text": "dark=blur:decoded:img:night:100x200:2"
+      }
+    ]
+  },
+  {
+    "scenario": "s7_clear_bg",
+    "pages": [
+      {
+        "text": "light=true/false|dark=true/false"
+      }
+    ]
+  },
+  {
+    "scenario": "s8_config_model",
+    "pages": [
+      {
+        "text": "eq=true/false/false/false"
+      },
+      {
+        "text": "hash=-762246610/-762246610/-1860659882/-718741238"
+      },
+      {
+        "text": "map=themeName=Alpha,isNightTheme=false,primaryColor=#111111,accentColor=#222222,backgroundColor=#333333,bottomBackground=#444444,backgroundImgPath=null,backgroundImgBlur=0"
+      },
+      {
+        "text": "map4=themeName=Alpha,isNightTheme=false,primaryColor=#111111,accentColor=#222222,backgroundColor=#333333,bottomBackground=#444444,backgroundImgPath=/bg/x.png,backgroundImgBlur=2"
+      }
+    ]
+  }
+]

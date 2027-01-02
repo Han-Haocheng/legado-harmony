@@ -20,14 +20,12 @@ import { UploadReadingProgressUseCase } from '../../../domain/usecase/UploadRead
 import { CacheDownloadRequest, ChapterRange } from '../../../domain/usecase/BatchCacheDownloadUseCase';
 import { BookHelp } from '../../../help/book/BookHelp';
 import { isLocal } from '../../../help/book/BookExtensions';
-import { NoStackTraceException } from '../../../service/localBook/import/Models';
+import { NoStackTraceException } from '../../../exception/NoStackTraceException';
+import { SourceType } from '../../../constant/SourceType';
 import { LocalBookSource, LocalSourceKind } from '../../../model/localBook/LocalBookSource';
 import { WebBook } from '../../../model/webBook/WebBook';
 import { MangaChapterPageLoader } from './MangaChapterPageLoader';
 import { LocalMangaLoader } from './LocalMangaLoader';
-
-/** 上游 constant/SourceType.kt：`const val book = 0`（RssSource 才有 1；漫画阅读只可能是书源） */
-const SOURCE_TYPE_BOOK: number = 0;
 
 /**
  * MangaReaderDataRepository —— 上游 data/repository/manga/MangaReaderDataRepository.kt（269 行）逐项复刻，
@@ -63,7 +61,7 @@ const SOURCE_TYPE_BOOK: number = 0;
  *    扩展函数未移植；readSimulating 本端按等价表达式内联（book.readConfig.readSimulating），
  *    但 simulatedTotalChapterNum 需要 Clock.todayIn + config.startDate 的 LocalDate 差，未移植 → 该分支显式抛错。
  * 3. TODO(SourceType.getSourceType)：上游 help/source/BaseSourceExtensions.kt:15 的扩展未移植；
- *    漫画阅读的 source 恒是 BookSource → SourceType.book=0，本端用 SOURCE_TYPE_BOOK 常量内联。
+ *    漫画阅读的 source 恒是 BookSource → SourceType.book=0，本端引用 constant/SourceType.ets。
  * 4. TODO(BuildConfig.DEBUG + Backup.autoBack)：上游 pause() 末尾 `if (inBookshelf && !BuildConfig.DEBUG) Backup.autoBack(application)`。
  *    本端既无 BuildConfig.DEBUG 常量（只找到 DownloadCacheSettings 里借用的 UA 版本号），
  *    help/storage/Backup.ets 也只有 BackupExporter/exportZip、**没有 autoBack**。该分支保留判定与注释，不做任何落盘动作。
@@ -224,7 +222,7 @@ export class MangaReaderDataRepository implements MangaReaderDataGateway {
       book.customCoverUrl,
       book.origin,
       source === null ? '' : source.bookSourceName,
-      source === null ? null : SOURCE_TYPE_BOOK,
+      source === null ? null : SourceType.book,
       inBookshelf,
       config === null ? null : config.mangaScrollMode,
       config === null ? null : config.webtoonSidePaddingDp,

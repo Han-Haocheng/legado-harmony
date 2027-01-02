@@ -1,0 +1,294 @@
+[
+  {
+    "scenario": "s01_defaults_config",
+    "pages": [
+      {
+        "text": "defaults.size=3"
+      },
+      {
+        "text": "default[0]=https://sy.nyasama.net/shuyuan,{\"method\":\"POST\",\"body\": {\"file\": \"fileRequest\"},\"type\": \"multipart/form-data\"}|$.data@js:if (result == '') \n '' \n else \n 'https://shuyuan.nyasama.net/shuyuan/' + result|喵公子网盘①(有效期30天·香港G口)|false|喵公子网盘①(有效期30天·香港G口)"
+      },
+      {
+        "text": "default[1]=https://sy.mgz6.com/shuyuan,{\"method\":\"POST\",\"body\": {\"file\": \"fileRequest\"},\"type\": \"multipart/form-data\"}|$.data@js:if (result == '') \n '' \n else \n 'https://shuyuan.mgz6.com/shuyuan/' + result|喵公子网盘②(有效期7天)|false|喵公子网盘②(有效期7天)"
+      },
+      {
+        "text": "default[2]=http://v2.jt12.eu/up-v2.php,{\"method\":\"POST\",\"body\": {\"file\": \"fileRequest\"},\"type\": \"multipart/form-data\"}|$.msg|橘涂书源网盘2.0 Beta(永久有效)|false|橘涂书源网盘2.0 Beta(永久有效)"
+      },
+      {
+        "text": "getConfig.before=null"
+      },
+      {
+        "text": "getRule.summary=喵公子网盘①(有效期30天·香港G口)"
+      },
+      {
+        "text": "getSummary=喵公子网盘①(有效期30天·香港G口)"
+      },
+      {
+        "text": "put.getSummary=我的规则"
+      },
+      {
+        "text": "put.uploadUrl=https://up.example/upload"
+      },
+      {
+        "text": "put.compress=false"
+      },
+      {
+        "text": "del.getConfig=null"
+      },
+      {
+        "text": "del.getSummary=喵公子网盘①(有效期30天·香港G口)"
+      },
+      {
+        "text": "corrupt.getConfig=null"
+      },
+      {
+        "text": "corrupt.getSummary=喵公子网盘①(有效期30天·香港G口)"
+      }
+    ]
+  },
+  {
+    "scenario": "s02_validation",
+    "pages": [
+      {
+        "text": "uploadUrl.empty=NoStackTraceException:上传url未配置"
+      },
+      {
+        "text": "uploadUrl.blank=NoStackTraceException:上传url未配置"
+      },
+      {
+        "text": "downloadRule.empty=NoStackTraceException:下载地址规则未配置"
+      },
+      {
+        "text": "downloadRule.blank=NoStackTraceException:下载地址规则未配置"
+      },
+      {
+        "text": "requests.afterErrors=0"
+      },
+      {
+        "text": "analyze.last=null"
+      }
+    ]
+  },
+  {
+    "scenario": "s03_plain_string",
+    "pages": [
+      {
+        "text": "ret=https://dl.example/f"
+      },
+      {
+        "text": "requests=https://sy.nyasama.net/shuyuan,{\"method\":\"POST\",\"body\": {\"file\": \"fileRequest\"},\"type\": \"multipart/form-data\"}"
+      },
+      {
+        "text": "names=rules.json"
+      },
+      {
+        "text": "contentTypes=application/json"
+      },
+      {
+        "text": "kinds=string"
+      },
+      {
+        "text": "contents={\"a\":1}"
+      },
+      {
+        "text": "rule.last=$.data@js:if (result == '') \n '' \n else \n 'https://shuyuan.nyasama.net/shuyuan/' + result"
+      },
+      {
+        "text": "analyze.content={\"data\":\"https://dl.example/f\"}"
+      },
+      {
+        "text": "analyze.baseUrl=https://up.example/upload"
+      },
+      {
+        "text": "zipByte=0"
+      },
+      {
+        "text": "zipFile=0"
+      }
+    ]
+  },
+  {
+    "scenario": "s04_download_blank",
+    "pages": [
+      {
+        "text": "blank=NoStackTraceException:上传失败,no-data"
+      },
+      {
+        "text": "analyze.last=$.missing"
+      },
+      {
+        "text": "spaces=NoStackTraceException:上传失败,{}"
+      }
+    ]
+  },
+  {
+    "scenario": "s05_compress_string",
+    "pages": [
+      {
+        "text": "ret=ok"
+      },
+      {
+        "text": "names=rules.json.zip"
+      },
+      {
+        "text": "contentTypes=application/zip"
+      },
+      {
+        "text": "kinds=bytes"
+      },
+      {
+        "text": "contents=ZIP[rules.json]{\"a\":1}"
+      },
+      {
+        "text": "zipByte=rules.json|{\"a\":1}"
+      },
+      {
+        "text": "zipFile=0"
+      },
+      {
+        "text": "baseUrl=https://up.example/u"
+      }
+    ]
+  },
+  {
+    "scenario": "s06_compress_object",
+    "pages": [
+      {
+        "text": "ret=ok"
+      },
+      {
+        "text": "kinds=bytes"
+      },
+      {
+        "text": "contents.norm={\"k\":\"v\",\"n\":3}"
+      },
+      {
+        "text": "zipByte.norm={\"k\":\"v\",\"n\":3}"
+      }
+    ]
+  },
+  {
+    "scenario": "s07_zip_content_type",
+    "pages": [
+      {
+        "text": "ret=ok"
+      },
+      {
+        "text": "names=raw.zip"
+      },
+      {
+        "text": "contentTypes=application/zip"
+      },
+      {
+        "text": "kinds=string"
+      },
+      {
+        "text": "contents=RAW"
+      },
+      {
+        "text": "zipByte=0"
+      },
+      {
+        "text": "zipFile=0"
+      }
+    ]
+  },
+  {
+    "scenario": "s08_compress_file",
+    "pages": [
+      {
+        "text": "ret=https://dl/zip"
+      },
+      {
+        "text": "names=rule.json.zip"
+      },
+      {
+        "text": "contentTypes=application/zip"
+      },
+      {
+        "text": "kinds=file"
+      },
+      {
+        "text": "contents=ZIPFILE[rule.json]{\"x\":1}"
+      },
+      {
+        "text": "zipFile=rule.json->rule.json.zip"
+      },
+      {
+        "text": "zipByte=0"
+      },
+      {
+        "text": "createFileReplace=rule.json.zip"
+      },
+      {
+        "text": "zipExists=false"
+      },
+      {
+        "text": "inputExists=true"
+      }
+    ]
+  },
+  {
+    "scenario": "s09_no_compress_file",
+    "pages": [
+      {
+        "text": "ret=d"
+      },
+      {
+        "text": "names=plain.json"
+      },
+      {
+        "text": "contentTypes=text/plain"
+      },
+      {
+        "text": "kinds=file"
+      },
+      {
+        "text": "contents=hello"
+      },
+      {
+        "text": "inputExists=false"
+      },
+      {
+        "text": "zipByte=0"
+      }
+    ]
+  },
+  {
+    "scenario": "s10_transport_error",
+    "pages": [
+      {
+        "text": "fileError=IOException:net down"
+      },
+      {
+        "text": "inputExists=true"
+      },
+      {
+        "text": "stringError=IOException:net down"
+      },
+      {
+        "text": "analyze.last=null"
+      }
+    ]
+  },
+  {
+    "scenario": "s11_zip_error_keeps_files",
+    "pages": [
+      {
+        "text": "error=IOException:boom"
+      },
+      {
+        "text": "zipExists=true"
+      },
+      {
+        "text": "inputExists=true"
+      },
+      {
+        "text": "names=zipfail.json.zip"
+      },
+      {
+        "text": "kinds=file"
+      }
+    ]
+  }
+]

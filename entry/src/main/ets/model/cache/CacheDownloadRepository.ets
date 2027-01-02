@@ -2,7 +2,7 @@ import { Book } from '../../data/entities/Book';
 import { BookChapter } from '../../data/entities/BookChapter';
 import { BookSource } from '../../data/entities/BookSource';
 import { BookChapterDao } from '../../data/dao/BookChapterDao';
-import { NoStackTraceException } from '../../service/localBook/import/Models';
+import { NoStackTraceException } from '../../exception/NoStackTraceException';
 
 /** 上游 kotlinx.coroutines.CoroutineStart 的投影（本类只用到 DEFAULT / LAZY 两态） */
 export class CoroutineStart {

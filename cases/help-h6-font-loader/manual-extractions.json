@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "android.content.Context",
+    "android.net.Uri",
+    "android.provider.DocumentsContract",
+    "androidx.documentfile.provider.DocumentFile",
+    "io.legado.app.constant.AppLog",
+    "io.legado.app.utils.FileDoc",
+    "io.legado.app.utils.isContentScheme",
+    "io.legado.app.utils.listFileDocs",
+    "io.legado.app.utils.treeChildren"
+  ],
+  "stubs": [
+    {
+      "symbol": "io.legado.app.fontstub.FontStubState",
+      "path": "stubs/io/legado/app/fontstub/FontStubState.kt",
+      "content": "package io.legado.app.fontstub\n\nimport android.content.Context\nimport android.net.Uri\nimport io.legado.app.utils.FileDoc\nimport java.io.File\nimport java.io.InputStream\n\n/** 边界替身共享状态（非上游代码）：SAF/Context/日志/调用记录脚本。 */\nobject FontStubState {\n    var externalFilesDir: File? = null\n    val singleNames = HashMap<String, String?>()\n    val singleThrows = HashSet<String>()\n    val streams = HashMap<String, ByteArray?>()\n    val documentIds = HashMap<String, String>()\n    val treeIds = HashMap<String, String>()\n    val treeChildrenByDocId = HashMap<String, List<FileDoc>?>()\n    val documentFileChildren = HashMap<String, List<FileDoc>?>()\n    val logs = ArrayList<String>()\n    val treeQueriedDocIds = ArrayList<String>()\n    val treeQueriedTreeIds = ArrayList<String>()\n    val docFileQueriedUris = ArrayList<String>()\n    val openedStreams = ArrayList<String>()\n}\n"
+    },
+    {
+      "symbol": "android.content.Context",
+      "path": "stubs/android/content/ContextStub.kt",
+      "content": "package android.content\n\nimport android.net.Uri\nimport io.legado.app.fontstub.FontStubState\nimport java.io.ByteArrayInputStream\nimport java.io.File\nimport java.io.InputStream\n\n/** 边界替身：Context/ContentResolver 只保留 FontLoader 用到的面（externalFilesDir / openInputStream）。 */\nclass ContentResolver {\n    fun openInputStream(uri: Uri): InputStream? {\n        val key = uri.toString()\n        FontStubState.openedStreams.add(key)\n        val bytes = FontStubState.streams[key]\n        return if (bytes == null) null else ByteArrayInputStream(bytes)\n    }\n}\n\nopen class Context {\n    val contentResolver: ContentResolver = ContentResolver()\n    open fun getExternalFilesDir(type: String?): File? = FontStubState.externalFilesDir\n}\n"
+    },
+    {
+      "symbol": "android.net.Uri",
+      "path": "stubs/android/net/UriStub.kt",
+      "content": "package android.net\n\nimport java.io.File\n\n/** 边界替身：android.net.Uri（parse/fromFile/scheme/path/lastPathSegment/toString）。 */\nclass Uri private constructor(private val raw: String) {\n    val scheme: String? get() = if (raw.contains(\"://\")) raw.substringBefore(\"://\") else null\n\n    val path: String? get() = when {\n        raw.startsWith(\"file://\") -> raw.substring(\"file://\".length)\n        raw.contains(\"://\") -> null\n        else -> raw\n    }\n\n    val lastPathSegment: String? get() {\n        val clean = raw.trimEnd('/')\n        val idx = clean.lastIndexOf('/')\n        val seg = if (idx >= 0) clean.substring(idx + 1) else clean\n        return seg.ifEmpty { null }\n    }\n\n    val host: String? get() = if (raw.contains(\"://\")) raw.substringAfter(\"://\").substringBefore('/') else null\n\n    override fun toString(): String = raw\n\n    companion object {\n        fun parse(s: String): Uri = Uri(s)\n        fun fromFile(f: File): Uri = Uri(\"file://\" + f.absolutePath)\n    }\n}\n"
+    },
+    {
+      "symbol": "android.provider.DocumentsContract",
+      "path": "stubs/android/provider/DocumentsContractStub.kt",
+      "content": "package android.provider\n\nimport android.net.Uri\nimport io.legado.app.fontstub.FontStubState\n\n/** 边界替身：DocumentsContract.getDocumentId/getTreeDocumentId 走脚本 map，缺省回落 lastPathSegment。 */\nobject DocumentsContract {\n    fun getDocumentId(uri: Uri): String = FontStubState.documentIds[uri.toString()] ?: (uri.lastPathSegment ?: \"\")\n    fun getTreeDocumentId(uri: Uri): String = FontStubState.treeIds[uri.toString()] ?: (uri.lastPathSegment ?: \"\")\n\n    object Document {\n        const val COLUMN_DOCUMENT_ID = \"_id\"\n        const val COLUMN_DISPLAY_NAME = \"_display_name\"\n        const val COLUMN_LAST_MODIFIED = \"last_modified\"\n        const val COLUMN_SIZE = \"size\"\n        const val COLUMN_MIME_TYPE = \"mime_type\"\n        const val MIME_TYPE_DIR = \"vnd.android.document/directory\"\n    }\n}\n"
+    },
+    {
+      "symbol": "androidx.documentfile.provider.DocumentFile",
+      "path": "stubs/androidx/documentfile/provider/DocumentFileStub.kt",
+      "content": "package androidx.documentfile.provider\n\nimport android.content.Context\nimport android.net.Uri\nimport io.legado.app.fontstub.FontStubState\n\n/** 边界替身：DocumentFile.fromSingleUri/fromTreeUri + listFiles（脚本化）。 */\nopen class DocumentFile(val uri: Uri) {\n    open val name: String? get() = null\n    open val isDirectory: Boolean get() = false\n    open fun length(): Long = 0\n    open fun lastModified(): Long = 0\n    open fun listFiles(): Array<DocumentFile> = emptyArray()\n\n    companion object {\n        fun fromSingleUri(context: Context, uriIn: Uri): DocumentFile? {\n            val key = uriIn.toString()\n            if (FontStubState.singleThrows.contains(key)) throw IllegalStateException(\"single uri failed: \" + key)\n            return SingleDoc(uriIn, FontStubState.singleNames[key])\n        }\n\n        fun fromTreeUri(context: Context, uriIn: Uri): DocumentFile? = TreeDoc(uriIn)\n    }\n}\n\nclass SingleDoc(uri: Uri, private val nameValue: String?) : DocumentFile(uri) {\n    override val name: String? get() = nameValue\n}\n\nclass TreeDoc(uri: Uri) : DocumentFile(uri) {\n    override val isDirectory: Boolean get() = true\n    override fun listFiles(): Array<DocumentFile> {\n        val key = uri.toString()\n        FontStubState.docFileQueriedUris.add(key)\n        val entries = FontStubState.documentFileChildren[key]\n            ?: throw IllegalStateException(\"no docfile script: \" + key)\n        return entries.map { e ->\n            object : DocumentFile(Uri.parse(\"content://doc/\" + e.name)) {\n                override val name: String? get() = e.name\n                override val isDirectory: Boolean get() = e.isDir\n                override fun length(): Long = e.size\n                override fun lastModified(): Long = e.lastModified\n            }\n        }.toTypedArray()\n    }\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.utils.FileDoc",
+      "path": "stubs/io/legado/app/utils/FileDocStub.kt",
+      "content": "package io.legado.app.utils\n\nimport android.content.Context\nimport android.net.Uri\nimport androidx.documentfile.provider.DocumentFile\nimport io.legado.app.fontstub.FontStubState\nimport java.io.File\n\n/** 边界替身：FileDoc + File.listFileDocs + treeChildren（上游把选择器条目包成 FileDoc 的面）。 */\ndata class FileDoc(\n    val name: String,\n    val isDir: Boolean,\n    val size: Long,\n    val lastModified: Long,\n    val uri: Uri\n) {\n    override fun toString(): String = if (uri.isContentScheme()) uri.toString() else (uri.path ?: uri.toString())\n\n    companion object {\n        fun fromFile(file: File): FileDoc = FileDoc(file.name, file.isDirectory, file.length(), file.lastModified(), Uri.fromFile(file))\n        fun fromDocumentFile(doc: DocumentFile): FileDoc = FileDoc(doc.name ?: \"\", doc.isDirectory, doc.length(), doc.lastModified(), doc.uri)\n    }\n}\n\nfun File.listFileDocs(filter: ((FileDoc) -> Boolean)? = null): ArrayList<FileDoc> {\n    val out = ArrayList<FileDoc>()\n    listFiles()?.forEach { item ->\n        val doc = FileDoc(item.name, item.isDirectory, item.length(), item.lastModified(), Uri.fromFile(item))\n        if (filter == null || filter(doc)) out.add(doc)\n    }\n    return out\n}\n\nfun treeChildren(context: Context, treeUri: Uri, documentId: String): List<FileDoc> {\n    FontStubState.treeQueriedDocIds.add(documentId)\n    return FontStubState.treeChildrenByDocId[documentId]\n        ?: throw IllegalStateException(\"no tree script: \" + documentId)\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.utils.isContentScheme",
+      "path": "stubs/io/legado/app/utils/UriExtensionsStub.kt",
+      "content": "package io.legado.app.utils\n\nimport android.net.Uri\n\nfun Uri.isContentScheme(): Boolean = scheme == \"content\"\nfun String?.isContentScheme(): Boolean = this?.startsWith(\"content://\") == true\n"
+    },
+    {
+      "symbol": "io.legado.app.constant.AppLog",
+      "path": "stubs/io/legado/app/constant/AppLogStub.kt",
+      "content": "package io.legado.app.constant\n\nimport io.legado.app.fontstub.FontStubState\n\n/** 边界替身：AppLog.put 只记 message 文本（异常对象不入日志，与产品 Logger.warn 口径一致）。 */\nobject AppLog {\n    fun put(message: String?, throwable: Throwable? = null) {\n        if (message != null) FontStubState.logs.add(message)\n    }\n}\n"
+    }
+  ]
+}

@@ -2,7 +2,7 @@ import { fileIo as fs } from '@kit.CoreFileKit';
 import { Book } from '../../../data/entities/Book';
 import { BookChapter } from '../../../data/entities/BookChapter';
 import { MangaChapterContent, MangaPageContent } from '../../../domain/model/manga/MangaReaderSessionModels';
-import { NoStackTraceException } from '../../../service/localBook/import/Models';
+import { NoStackTraceException } from '../../../exception/NoStackTraceException';
 import { compareAlphanum, endsWithIgnoreCase } from '../../../service/localBook/import/Utils';
 import { FileUtils } from '../../../utils/FileUtils';
 import { md5Encode16 } from '../../../utils/MD5Utils';

@@ -1,5 +1,6 @@
 import { BookOrigin } from '../../common/Constants';
 import { BookType } from '../../constant/BookType';
+import { PageAnim } from '../../constant/PageAnim';
 import { CharsetCodec, forName } from '../../utils/Charsets';
 import { md5Encode16 } from '../../utils/MD5Utils';
 
@@ -780,15 +781,14 @@ export class Book {
    * 上游 Book.kt:278-285：
    *   pageAnim ?: (type and BookType.image > 0 ? PageAnim.scrollPageAnim : ReadBookConfig.pageAnim)；
    *   若结果 < 0 再回落到 ReadBookConfig.pageAnim。
-   * 本端 PageAnim.scrollPageAnim 与 ReadBookConfig.pageAnim 均未在 Book 的同层可取
-   * （constant/PageAnim.ets 未移植；ReadBookConfig 会反向 import 数据层，不能引），
-   * 故内联上游常量：scrollPageAnim=3（PageAnim.kt:14）、全局默认 0（ReadBookConfig.ets:187 的初值）。
+   * 翻页动画常量取 constant/PageAnim.ets（scrollPageAnim=3、coverPageAnim=0）；ReadBookConfig 会反向
+   * import 数据层，不能引，故「全局默认」取 PageAnim.coverPageAnim（= ReadBookConfig.ets:187 pageAnim 初值 0）。
    * 属本端受限：全局翻页动画被用户改过时这里仍按 0 回落，接线时改为注入全局默认值。
    */
   getPageAnim(): number {
-    const globalPageAnim: number = 0;
+    const globalPageAnim: number = PageAnim.coverPageAnim;
     let pageAnim: number = this.config.pageAnim === null
-      ? (Book.isType(this, BookType.image) ? 3 : globalPageAnim)
+      ? (Book.isType(this, BookType.image) ? PageAnim.scrollPageAnim : globalPageAnim)
       : this.config.pageAnim;
     if (pageAnim < 0) {
       pageAnim = globalPageAnim;

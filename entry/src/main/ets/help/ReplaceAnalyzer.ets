@@ -1,5 +1,5 @@
 import { ReplaceRule } from '../data/entities/ReplaceRule';
-import { NoStackTraceException } from '../service/localBook/import/Models';
+import { NoStackTraceException } from '../exception/NoStackTraceException';
 import { jsonPath } from '../utils/JsonExtensions';
 import type { ReadContext } from '../utils/JsonExtensions';
 

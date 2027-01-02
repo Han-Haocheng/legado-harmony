@@ -30,7 +30,9 @@ function fail(message) {
 }
 
 const PINS = [
-  ['entry/src/main/ets/help/ConcurrentRateLimiter.ets', 'a979080dbb2cda47ddff3b222bfd30a4b0d6e3e071fe1f34eb1822bc4fe137e4'],
+  ['entry/src/main/ets/help/ConcurrentRateLimiter.ets', 'a12e719b392e62980eebabbabdae5895e027d4ce37e9745ed4e396e63e9915f8'],
+  ['entry/src/main/ets/exception/ConcurrentException.ets', '5d39ed16840b412d65768c42ebc095447babe9c6d1d2c3cc8f6af3c2b5a990f6'],
+  ['entry/src/main/ets/exception/NoStackTraceException.ets', '8e7ef9ea1b6b970d140c47842efc348fe3d2117e3af057c2965343ed8684a15b'],
 ];
 
 assertProductPins({ selfRoot: SELF_ROOT, caseDir: CASE_DIR, fail, pins: PINS });
@@ -69,20 +71,15 @@ function toRunnable(text) {
     return pre + quote + spec + '.ts' + quote;
   });
 }
-const rel = PINS[0][0];
-const from = resolve(SELF_ROOT, rel);
-if (!existsSync(from)) fail('被测产品文件缺失：' + rel);
-const to = resolve(tree, rel.replace(/\.ets$/, '.ts'));
-mkdirSync(dirname(to), { recursive: true });
-writeFileSync(to, toRunnable(readFileSync(from, 'utf8')), 'utf8');
+for (const [rel] of PINS) {
+  const from = resolve(SELF_ROOT, rel);
+  if (!existsSync(from)) fail('被测产品文件缺失：' + rel);
+  const to = resolve(tree, rel.replace(/\.ets$/, '.ts'));
+  mkdirSync(dirname(to), { recursive: true });
+  writeFileSync(to, toRunnable(readFileSync(from, 'utf8')), 'utf8');
+}
 
 const STUBS = new Map();
-STUBS.set('entry/src/main/ets/service/localBook/import/Models.ts', [
-  '// case 替身：NoStackTraceException 只保留类身份与 name/message（同上游 NoStackTraceException.kt）',
-  'export class NoStackTraceException extends Error {',
-  "  constructor(msg: string) { super(msg); this.name = 'NoStackTraceException'; }",
-  '}',
-].join('\n'));
 STUBS.set('entry/src/main/ets/data/entities/BaseSource.ts', [
   '// case 替身：ConcurrentRateLimiter 构造参数只需 concurrentRate/getKey 两个成员',
   'export class BaseSource {',

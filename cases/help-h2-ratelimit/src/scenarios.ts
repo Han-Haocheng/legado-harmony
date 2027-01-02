@@ -12,7 +12,8 @@ const ETS = join(TREE, 'entry/src/main/ets');
 
 const MOD = await import(join(ETS, 'help/ConcurrentRateLimiter.ts'));
 const ConcurrentRateLimiter = MOD.ConcurrentRateLimiter;
-const ConcurrentException = MOD.ConcurrentException;
+const EXC = await import(join(ETS, 'exception/ConcurrentException.ts'));
+const ConcurrentException = EXC.ConcurrentException;
 const setDelayImpl = MOD.setDelayImpl;
 const sleepBlocking = MOD.sleepBlocking;
 
