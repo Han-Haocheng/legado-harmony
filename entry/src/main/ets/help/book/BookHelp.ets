@@ -1027,6 +1027,42 @@ export class BookHelp {
     return BookHelp.legacyChapterContentFile(book, chapter, suffix);
   }
 
+  /** 上游 648-666 getImage(book, src)：旧布局优先，否则经 locatedChapterImages 定位于章节子目录（缓存命中复用） */
+  static getImage(book: Book, src: string): string {
+    const legacy: string = BookHelp.getImageFile(BookHelp.bookImageDir(book), src);
+    if (isFilePath(legacy)) {
+      return legacy;
+    }
+    const cached: string | undefined = locatedChapterImages.get(legacy);
+    if (cached !== undefined && isFilePath(cached)) {
+      return cached;
+    }
+    const bookDir: string = FileUtils.parentOf(FileUtils.parentOf(legacy));
+    const fileName: string = legacy.substring(legacy.lastIndexOf('/') + 1);
+    const names: string[] = listDirNames(bookDir);
+    let located: string | null = null;
+    for (let i: number = 0; i < names.length; i++) {
+      const entry: string = bookDir + '/' + names[i];
+      if (isDirPath(entry) && names[i] !== CACHE_IMAGE_FOLDER_NAME) {
+        const candidate: string = FileUtils.getPath(entry, [CACHE_IMAGE_FOLDER_NAME, fileName]);
+        if (isFilePath(candidate)) {
+          located = candidate;
+          break;
+        }
+      }
+    }
+    if (located !== null) {
+      locatedChapterImages.put(legacy, located);
+      return located;
+    }
+    // 刷新仅删除原图时沿用原目的地，调用方持有的路径与重下载后的路径保持一致
+    if (cached !== undefined && isDirPath(FileUtils.parentOf(cached))) {
+      return cached;
+    }
+    locatedChapterImages.remove(legacy);
+    return legacy;
+  }
+
   /** 上游 647-671 getImage(book, bookChapter, src)（ArkTS 无重载：按章名 getImageForChapter） */
   static getImageForChapter(book: Book, bookChapter: BookChapter, src: string): string {
     return BookHelp.chapterImageFile(book, BookHelp.chapterImageDirForChapter(book, bookChapter), src);
