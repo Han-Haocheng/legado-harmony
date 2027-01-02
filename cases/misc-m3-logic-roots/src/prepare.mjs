@@ -4,7 +4,7 @@
 //   1) 产品依赖显式钉（#459 钉形①：成对 ['<产品路径>', '<64 位 sha256>']）；
 //   2) 上游闭包 = pin 2e2c63c3 的 5 个目标 Kotlin 文件 + 依赖 EventBus.kt / NoStackTraceException.kt + harness/Main.kt
 //      （从 pin commit 用 git show 读 blob，逐文件 sha256 断言，就位到 refs/misc-m3-logic-roots/closure）；
-//   3) 产品 .ets 与重放依赖（AppEventBus / AppLog / AppEvent）按原目录树转成 .ts 放进
+//   3) 产品 .ets 与重放依赖（AppEventBus / AppLog / EventBus）按原目录树转成 .ts 放进
 //      cases/misc-m3-logic-roots/.tmp/tree：相对 import 补 .ts、纯值 enum（AppVariant）机械展开，
 //      平台边界 import 换成 __stubs（@kit.PerformanceAnalysisKit → __perf_stub；
 //      help/http/HttpClientInterceptors → __ua_name，其值从钉住的产品文件里现读）。
@@ -43,9 +43,9 @@ const PINS = [
   ['entry/src/main/ets/receiver/NetworkChangedListener.ets', 'c2cbf431c6d2df5b0e8b2886c1dd14f4d449e5e4bb3b8b297e386065b2322402'],
   ['entry/src/main/ets/receiver/TimeBatteryReceiver.ets', '283d39e87abd262dc0abd657447b624a3e18023d2e8708849e323ecd62057190'],
   ['entry/src/main/ets/help/http/HttpClientInterceptors.ets', 'df4c5bfeee88b4ba36e3a069cffe15333660a1319d4a66e2d7978809c351b91c'],
-  ['entry/src/main/ets/utils/AppEventBus.ets', '4bf996283601017f28b15b406376da94c9f5f7a93289ba0d9da9eaa522636d4f'],
+  ['entry/src/main/ets/utils/AppEventBus.ets', '0750534e4635d2a4be7273c405a9ad238a552ded610d94a644e3fe107b9c94f4'],
   ['entry/src/main/ets/utils/AppLog.ets', '0b6d9853306690e82390bf74da99458f3519d6bf93b9a5a8dfa090e0a174a382'],
-  ['entry/src/main/ets/constant/AppEvent.ets', 'b375bab05922d00f2d5399c6fbc04918b5694e10989945ea474e9a8f00bf821f'],
+  ['entry/src/main/ets/constant/EventBus.ets', '1f9020f12b97062e8bdda36c5d6db49a1598ace4b09926812f35173c13cf1127'],
 ];
 
 assertProductPins({ selfRoot: SELF_ROOT, caseDir: CASE_DIR, fail, pins: PINS });
@@ -139,7 +139,7 @@ writeFileSync(resolve(stubsDir, '__perf_stub.ts'), [
 const PRODUCT_FILES = [
   'entry/src/main/ets/service/SystemTtsSpeechWindow.ets',
   'entry/src/main/ets/constant/AppConst.ets',
-  'entry/src/main/ets/constant/AppEvent.ets',
+  'entry/src/main/ets/constant/EventBus.ets',
   'entry/src/main/ets/exception/NoBooksDirException.ets',
   'entry/src/main/ets/exception/NoStackTraceException.ets',
   'entry/src/main/ets/receiver/NetworkChangedListener.ets',
@@ -163,8 +163,8 @@ for (const rel of PRODUCT_FILES) {
   }
   if (rel === 'entry/src/main/ets/utils/AppEventBus.ets') {
     // node strip-types 要求类型导入带 type 标记：AppEventBus 以 value import 引入类型 AppEventType，重放侧拆开。
-    text = text.replace('  AppEventType as AppEventName\n', '');
-    text = text.replace('export type AppEventType = AppEventName;', 'type AppEventName = string;\nexport type AppEventType = AppEventName;');
+    text = text.replace('import { EventBus, AppEventType as EventBusEventType } from ', 'import { EventBus } from ');
+    text = text.replace('export type AppEventType = EventBusEventType;', 'export type AppEventType = string;');
   }
   const to = resolve(tree, rel.replace(/\.ets$/, '.ts'));
   mkdirSync(dirname(to), { recursive: true });

@@ -14,6 +14,8 @@ const TREE = join(HERE, '..', '.tmp', 'tree');
 function sha256(text) { return createHash('sha256').update(text, 'utf8').digest('hex'); }
 
 const PRODUCT_PIN_SHA = [
+  ['entry/src/main/ets/data/entities/Book.ets', 'a5a847b4596133f08fa0cd8ecd3897d47e1514a695619b40308fb3bdb11a3581'],
+  ['entry/src/main/ets/constant/PageAnim.ets', '0b557b05864d8915f71362067bd2f5df6a6a2c315ee1fe3272dff243cb7e3f40'],
   ['entry/src/main/ets/data/entities/BookSource.ets', 'f9de13613d6bbd6a622e86dec52aad8040d65471a4b20a179216f826b4180c6a'],
   ['entry/src/main/ets/domain/model/AiModels.ets', '0d2f1aed494a2230ee62381ccf3a972efbb23ae27a610e9e98256c8094f8dda2'],
   ['entry/src/main/ets/help/readaloud/cast/CastSpeechOverlay.ets', 'fcaba4bd4eaae8b3e32284346dc389b5424de782396962a92a4f0dc1d54913e3'],
@@ -79,6 +81,7 @@ const COPY_SET = [
   ['entry/src/main/ets/feature/reader/core/layout/ReaderPaginator.ets', 'entry/src/main/ets/feature/reader/core/layout/ReaderPaginator.ts'],
   ['entry/src/main/ets/feature/reader/core/style/ReaderCharacterStyle.ets', 'entry/src/main/ets/feature/reader/core/style/ReaderCharacterStyle.ts'],
   ['entry/src/main/ets/data/entities/Book.ets', 'entry/src/main/ets/data/entities/Book.ts'],
+  ['entry/src/main/ets/constant/PageAnim.ets', 'entry/src/main/ets/constant/PageAnim.ts'],
   ['entry/src/main/ets/data/entities/BookShelfItem.ets', 'entry/src/main/ets/data/entities/BookShelfItem.ts'],
   ['entry/src/main/ets/data/entities/BookSource.ets', 'entry/src/main/ets/data/entities/BookSource.ts'],
   ['entry/src/main/ets/data/entities/CacheableBook.ets', 'entry/src/main/ets/data/entities/CacheableBook.ts'],

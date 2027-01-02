@@ -1,0 +1,291 @@
+[
+  {
+    "scenario": "s01_eventbus",
+    "pages": [
+      {
+        "text": "MEDIA_BUTTON=mediaButton"
+      },
+      {
+        "text": "UP_BOOKSHELF=upBookToc"
+      },
+      {
+        "text": "BOOKSHELF_REFRESH=bookshelfRefresh"
+      },
+      {
+        "text": "ALOUD_STATE=aloud_state"
+      },
+      {
+        "text": "TTS_PROGRESS=ttsStart"
+      },
+      {
+        "text": "AUDIO_DS=audioDs"
+      },
+      {
+        "text": "READ_ALOUD_DS=readAloudDs"
+      },
+      {
+        "text": "BATTERY_CHANGED=batteryChanged"
+      },
+      {
+        "text": "TIME_CHANGED=timeChanged"
+      },
+      {
+        "text": "AUDIO_SUB_TITLE=audioSubTitle"
+      },
+      {
+        "text": "AUDIO_STATE=audioState"
+      },
+      {
+        "text": "AUDIO_PROGRESS=audioProgress"
+      },
+      {
+        "text": "AUDIO_BUFFER_PROGRESS=audioBufferProgress"
+      },
+      {
+        "text": "AUDIO_SIZE=audioSize"
+      },
+      {
+        "text": "AUDIO_SPEED=audioSpeed"
+      },
+      {
+        "text": "NOTIFY_MAIN=notifyMain"
+      },
+      {
+        "text": "WEB_SERVICE=webService"
+      },
+      {
+        "text": "UP_DOWNLOAD=upDownload"
+      },
+      {
+        "text": "UP_DOWNLOAD_STATE=upDownloadState"
+      },
+      {
+        "text": "SAVE_CONTENT=saveContent"
+      },
+      {
+        "text": "CHECK_SOURCE=checkSource"
+      },
+      {
+        "text": "CHECK_SOURCE_DONE=checkSourceDone"
+      },
+      {
+        "text": "TIP_COLOR=tipColor"
+      },
+      {
+        "text": "SOURCE_CHANGED=sourceChanged"
+      },
+      {
+        "text": "SEARCH_RESULT=searchResult"
+      },
+      {
+        "text": "UPDATE_READ_ACTION_BAR=updateReadActionBar"
+      },
+      {
+        "text": "UP_SEEK_BAR=upSeekBar"
+      },
+      {
+        "text": "READ_ALOUD_PLAY=readAloudPlay"
+      },
+      {
+        "text": "EXPORT_BOOK=exportBook"
+      },
+      {
+        "text": "UP_MANGA_CONFIG=upMangaConfig"
+      },
+      {
+        "text": "PLAY_MODE_CHANGED=playModeChanged"
+      },
+      {
+        "text": "REFRESH_BOOK_INFO=refreshBookInfo"
+      },
+      {
+        "text": "REFRESH_BOOK_TOC=refreshBookToc"
+      },
+      {
+        "text": "REFRESH_BOOK_CONTENT=refreshBookContent"
+      },
+      {
+        "text": "UP_TOC=upToc"
+      },
+      {
+        "text": "UP_ALL_BOOK_TOC=upAllBookToc"
+      },
+      {
+        "text": "LOCAL_NETWORK_PERMISSION_REQUIRED=localNetworkPermissionRequired"
+      }
+    ]
+  },
+  {
+    "scenario": "s02_intent_action",
+    "pages": [
+      {
+        "text": "start=start"
+      },
+      {
+        "text": "play=play"
+      },
+      {
+        "text": "playNew=playNew"
+      },
+      {
+        "text": "stop=stop"
+      },
+      {
+        "text": "resume=resume"
+      },
+      {
+        "text": "continueDownload=continueDownload"
+      },
+      {
+        "text": "pause=pause"
+      },
+      {
+        "text": "addTimer=addTimer"
+      },
+      {
+        "text": "setTimer=setTimer"
+      },
+      {
+        "text": "setTimerChapters=setTimerChapters"
+      },
+      {
+        "text": "prevParagraph=prevParagraph"
+      },
+      {
+        "text": "nextParagraph=nextParagraph"
+      },
+      {
+        "text": "upTtsSpeechRate=upTtsSpeechRate"
+      },
+      {
+        "text": "syncReadAloudLayout=syncReadAloudLayout"
+      },
+      {
+        "text": "refreshReadAloudCast=refreshReadAloudCast"
+      },
+      {
+        "text": "upTtsProgress=upTtsProgress"
+      },
+      {
+        "text": "adjustProgress=adjustProgress"
+      },
+      {
+        "text": "adjustSpeed=adjustSpeed"
+      },
+      {
+        "text": "adjustGain=adjustGain"
+      },
+      {
+        "text": "prev=prev"
+      },
+      {
+        "text": "next=next"
+      },
+      {
+        "text": "moveTo=moveTo"
+      },
+      {
+        "text": "init=init"
+      },
+      {
+        "text": "remove=remove"
+      },
+      {
+        "text": "stopPlay=stopPlay"
+      },
+      {
+        "text": "downloadReadAloudAudio=downloadReadAloudAudio"
+      },
+      {
+        "text": "cancelDownloadReadAloudAudio=cancelDownloadReadAloudAudio"
+      },
+      {
+        "text": "toggleVideoFloating=toggleVideoFloating"
+      }
+    ]
+  },
+  {
+    "scenario": "s03_notification_id",
+    "pages": [
+      {
+        "text": "ReadAloudService=101"
+      },
+      {
+        "text": "AudioPlayService=102"
+      },
+      {
+        "text": "CacheBookService=103"
+      },
+      {
+        "text": "ExportBookService=104"
+      },
+      {
+        "text": "WebService=105"
+      },
+      {
+        "text": "DownloadService=106"
+      },
+      {
+        "text": "BookSourceCheckService=107"
+      },
+      {
+        "text": "ReadAloudAudioDownload=108"
+      },
+      {
+        "text": "VideoPlayService=109"
+      },
+      {
+        "text": "Download=10000"
+      },
+      {
+        "text": "ExportBook=201"
+      }
+    ]
+  },
+  {
+    "scenario": "s04_status",
+    "pages": [
+      {
+        "text": "STOP=0"
+      },
+      {
+        "text": "PLAY=1"
+      },
+      {
+        "text": "PAUSE=3"
+      }
+    ]
+  },
+  {
+    "scenario": "s05_page_anim",
+    "pages": [
+      {
+        "text": "coverPageAnim=0"
+      },
+      {
+        "text": "slidePageAnim=1"
+      },
+      {
+        "text": "simulationPageAnim=2"
+      },
+      {
+        "text": "scrollPageAnim=3"
+      },
+      {
+        "text": "fadePageAnim=4"
+      },
+      {
+        "text": "noAnim=5"
+      },
+      {
+        "text": "iosCurlPageAnim=6"
+      },
+      {
+        "text": "googleCurlPageAnim=7"
+      },
+      {
+        "text": "parallaxPageAnim=8"
+      }
+    ]
+  }
+]

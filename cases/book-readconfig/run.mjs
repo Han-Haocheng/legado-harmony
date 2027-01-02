@@ -2,7 +2,7 @@
 /**
  * case: book-readconfig —— Book 成员访问器与 ReadConfig 懒建（上游 Book.kt:179-383）
  *
- * 机制：把产品 Book.ets 及其 4 个依赖复制成 .ts 后由 Node 执行（只证明 ETS 语义等价）。
+ * 机制：把产品 Book.ets 及其 5 个依赖复制成 .ts 后由 Node 执行（只证明 ETS 语义等价）。
  * @kit.ArkTS 是平台模块：Charsets.ets 只在函数体内用 util.TextDecoder，这里给一个空壳 stub，
  * 断言不触发解码路径 —— 属本 case 的受限替身（可证：Book/ReadConfig 语义；失效：任何真实解码调用）。
  *
@@ -25,11 +25,13 @@ const STAGE = [
   ['entry/src/main/ets/data/entities/Book.ets', 'Book.ts', [
     ["'../../common/Constants'", "'./Constants.ts'"],
     ["'../../constant/BookType'", "'./BookType.ts'"],
+    ["'../../constant/PageAnim'", "'./PageAnim.ts'"],
     ["'../../utils/Charsets'", "'./Charsets.ts'"],
     ["'../../utils/MD5Utils'", "'./MD5Utils.ts'"]
   ]],
   ['entry/src/main/ets/common/Constants.ets', 'Constants.ts', []],
   ['entry/src/main/ets/constant/BookType.ets', 'BookType.ts', []],
+  ['entry/src/main/ets/constant/PageAnim.ets', 'PageAnim.ts', []],
   ['entry/src/main/ets/utils/Charsets.ets', 'Charsets.ts', [["'@kit.ArkTS'", "'./kitArkTs.ts'"]]],
   ['entry/src/main/ets/utils/MD5Utils.ets', 'MD5Utils.ts', []]
 ];
@@ -44,11 +46,13 @@ assertProductPins({
   fail: failPins,
   pins: [
     ['entry/src/main/ets/data/entities/Book.ets',
-     '250952200690af3d81d024b84acaae07788f3659376a28d72a0d125655469c0d'],
+     'a5a847b4596133f08fa0cd8ecd3897d47e1514a695619b40308fb3bdb11a3581'],
     ['entry/src/main/ets/common/Constants.ets',
      'a5f1168a08cf8670f574c6c31d7af0626d517bad8a789c9ce35acbd5a2a15933'],
     ['entry/src/main/ets/constant/BookType.ets',
      'f853a801d14dcd60d014e4dbb4def6523b98b2e1370ca226a38e50d57526332b'],
+    ['entry/src/main/ets/constant/PageAnim.ets',
+     '0b557b05864d8915f71362067bd2f5df6a6a2c315ee1fe3272dff243cb7e3f40'],
     ['entry/src/main/ets/utils/Charsets.ets',
      'ee5aa622b47b5334dfb61e0b981701ec2e2d3816e31873ebe28e42eabbff287a'],
     ['entry/src/main/ets/utils/MD5Utils.ets',
