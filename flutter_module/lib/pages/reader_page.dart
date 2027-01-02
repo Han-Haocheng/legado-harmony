@@ -41,10 +41,10 @@
 //   吞掉，只置了 _skippedVolume=true → banner 显示「卷章跳过」却停在卷章空正文 page=0/1。
 //   修法：卷章跳过改为同一次 _loadingChapter=true 在途保护内的 while 循环（不再递归重入），
 //   并按目录 isVolume 先行收敛落点/方向候选；后端仍报「不适用于卷」时继续循环下一候选。
-//   语义依据（ArkTS 侧）：entry/src/main/ets/view/ReaderView.ets:1373-1382（findReadable：
-//   按方向跳过卷章）、:1388-1397（normalizeReadableIndex：落点先向后、再向前兜底）、
-//   :2146-2164（goChapter：上一章/下一章跳过卷，到书首/书尾提示「已经是第一章/最后一章」
-//   并留在当前章）、:1333-1339（卷无正文 / 目录只有卷的空态文案）；
+//   语义依据（ArkTS 侧）：entry/src/main/ets/view/ReaderView.ets:1382-1391（findReadable：
+//   按方向跳过卷章）、:1397-1406（normalizeReadableIndex：落点先向后、再向前兜底）、
+//   :2229-2248（goChapter：上一章/下一章跳过卷，到书首/书尾提示「已经是第一章/最后一章」
+//   并留在当前章）、:1332-1350（emptyHint：卷无正文 / 目录只有卷的空态文案）；
 //   entry/src/main/ets/bridge/methods/ReaderMethods.ets:115-117（卷章 processed=true 抛
 //   「不适用于卷」）；上游 legado-with-MD3 BookChapter.kt:45（isVolume=卷名，无正文）。
 //   _skippedVolume 只记「本次加载确实跳过了卷章」，与 _index/_content/_pages 同一次
@@ -744,7 +744,7 @@ class _ReaderPageState extends State<ReaderPage>
 
   /// 从 [from]（含）沿 [delta] 找下一个可加载候选章：跳过目录已标卷章与 [tried] 中已被
   /// 后端判卷的索引；目录未覆盖的 index 不判卷、原样返回，等后端报「不适用于卷」再推进。
-  /// 依据 ArkTS ReaderView.findReadable（entry/src/main/ets/view/ReaderView.ets:1373-1382）。
+  /// 依据 ArkTS ReaderView.findReadable（entry/src/main/ets/view/ReaderView.ets:1382-1391）。
   int _nextReadableCandidate(int from, int delta, Set<int> tried) {
     int target = from;
     while (target >= 0 && target < _chapterCount) {
@@ -783,7 +783,7 @@ class _ReaderPageState extends State<ReaderPage>
       } else {
         target = _nextReadableCandidate(index, searchDir, tried);
         if (target < 0 && fallbackBackward) {
-          // 末尾卷落点：向后再向前兜底（ArkTS normalizeReadableIndex，ReaderView.ets:1388-1397）。
+          // 末尾卷落点：向后再向前兜底（ArkTS normalizeReadableIndex，ReaderView.ets:1397-1406）。
           fallbackBackward = false;
           searchDir = -1;
           target = _nextReadableCandidate(index - 1, -1, tried);
@@ -1259,7 +1259,7 @@ class _ReaderPageState extends State<ReaderPage>
       body: SafeArea(
         child: LayoutBuilder(
           builder: (BuildContext context, BoxConstraints constraints) {
-            // 目录只有卷、没有可读章节：与 ArkTS ReaderView.emptyHint 同口径（ReaderView.ets:1337-1339）。
+            // 目录只有卷、没有可读章节：与 ArkTS ReaderView.emptyHint 同口径（ReaderView.ets:1346-1348）。
             if (_noReadableChapter) {
               return const EmptyState(
                 icon: Icons.menu_book_outlined,
