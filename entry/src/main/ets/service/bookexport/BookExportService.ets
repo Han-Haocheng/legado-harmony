@@ -10,44 +10,597 @@ import { BookChapterDao } from '../../data/dao/BookChapterDao';
 import { createContentProcessor } from '../BookContentAdapter';
 import { BookContent, ContentProcessor } from '../../help/book/ContentProcessor';
 import { format as formatIntroHtml } from '../../utils/HtmlFormatter';
+import { getAbsoluteURL } from '../../utils/NetworkUtils';
+import { md5Encode16 } from '../../utils/MD5Utils';
+import { cnCompare, normalizeFileName } from '../../utils/StringExtensions';
 import { FileUtils } from '../../utils/FileUtils';
 import { Logger } from '../../utils/AppLog';
+import {
+  ContentSource,
+  ExportBookContentPort,
+  ExportBookCoverPort,
+  ExportBookDataPort,
+  ExportBookFilePort,
+  ExportBookNotificationBuilder,
+  ExportBookNotificationSpec,
+  ExportBookPendingIntent,
+  ExportBookPorts,
+  ExportBookService,
+  ExportBookServiceHost,
+  ExportBookSettingsPort,
+  ExportContentProcessorPort,
+  ExportEpubBook,
+  ExportEpubMetadata,
+  ExportEpubPort,
+  ExportEpubResource,
+  ExportEpubSection,
+  ExportFileDoc,
+  ExportImageFileRef,
+  ExportOutputStream,
+  ExportTextWriter,
+  ExportTranslationCachePort,
+  ExportWebDavPort,
+  getExportFileName,
+} from '../ExportBookService';
 
 /**
- * 书架导出执行面（issue #155，Goal #144）。上游：
- *   service/ExportBookService.kt（导出编排）+ help/book/BookExtensions.kt:635 getExportFileName（文件名模板）
- *   + feature/bookexport/BookExportOptions.kt:25 exportTypeFor（格式判定）。
- *
- * 平台等价承载（C 类，可证范围 / 失效范围）：
- *   - 上游是前台 Service + 导出队列（waitExportBooks + 常驻通知），导出路径由 SAF 目录选择器预先选定；
- *     本端无长时任务/通知，改为「逐本 DocumentViewPicker.save() 选目标文件 → 内存组装 → fileIo 写入」。
- *     可证：每本书的导出格式判定、文件名模板、正文组装链与上游同序同参。
- *     失效：批量导出时上游选一次目录写全部，本端每本弹一次保存框（用户可逐本取消）；通知进度面缺失。
- *   - epub 写出：上游走 epublib EpubWriter（write-side），本端 epublib 只移植了读侧（lib/epublib），
- *     这里手写最小 EPUB 2.0（container/OPF/NCX/xhtml）+ zlib.compressFile 打包。
- *     可证：包内条目名 → 字节内容映射（mimetype/container/content.opf/toc.ncx/ch*.xhtml）。
- *     失效：mimetype 首条目未压缩的规范要求不保证；封面与内置 CSS 资源未嵌入（上游 setCover/setAssets 未转写）；
- *     目录按章节平铺（上游按卷嵌套）；GBK 等编码经由 zlib 不影响（epub 内 XML 恒 UTF-8，与上游一致）。
- *   - 内容来源：上游 exportTxt/exportEpub 经 BookHelp.getContent 只读缓存（在线书无缓存则跳过）；
- *     本端缓存读取面（BookHelp.getContent）未移植，在线书导出显式报错不静默；本地书走
- *     AppModule.parserOf(book).loadChapterContent（epub → EpubBookParser/KitEpubInfoProvider 兜底链，txt → TextFile）。
- *   - txt 头部：上游 getString(R.string.author_show/intro_show)；本端 string.json 同键值为英文占位，
- *     按上游字面量「作者：」「简介：」拼接（资源值差异已登记，见 PR）。
- *
- * 装配（CacheBook getter 惯用法的实例版）：AppModule.init 里显式 new，parserOf/isLocalBook 以函数注入，
- * 避免 service → di 的循环 import（2026-12-11 #156 修过同类问题）。
+ * 旧导出服务薄适配（issue #155 公开 API 保留，内部委托 canonical service/ExportBookService.ets）。
+ * 迁移债：外部端口实现（内存文件树、epub 写出器、内容/处理适配）暂留本文件，待接线卡改引正式端口
+ * 后删除本文件；登记见 docs/facts/no-dup-migration.md 与 docs/known-deviations.md。
  */
 export class BookExportPlan {
-  /** 上游 exportTypeFor 的结果：'epub' | 'txt'（图片书在本端不可达，见 planExport） */
   format: string = 'txt';
-  /** 含扩展名的目标文件名（DocumentSaveOptions.newFileNames 预填） */
   fileName: string = '';
-  /** picker.fileSuffixChoices 用：'.txt' | '.epub' */
   suffix: string = '.txt';
 }
 
-/** epub 打包的内存文件（显式类，不用形状字面量） */
-class ExportFile {
+class AdapterMemoryRoot {
+  readonly nodes: Map<string, Uint8Array> = new Map<string, Uint8Array>();
+}
+
+class AdapterTextWriter implements ExportTextWriter {
+  private readonly root: AdapterMemoryRoot;
+  private readonly path: string;
+
+  constructor(root: AdapterMemoryRoot, path: string) {
+    this.root = root;
+    this.path = path;
+  }
+
+  write(text: string): void {
+    const encoder: util.TextEncoder = new util.TextEncoder();
+    const chunk: Uint8Array = encoder.encodeInto(text);
+    this.append(chunk);
+  }
+
+  close(): void {
+  }
+
+  private append(chunk: Uint8Array): void {
+    const old: Uint8Array = this.root.nodes.get(this.path) ?? new Uint8Array(0);
+    const next: Uint8Array = new Uint8Array(old.length + chunk.length);
+    next.set(old, 0);
+    next.set(chunk, old.length);
+    this.root.nodes.set(this.path, next);
+  }
+}
+
+class AdapterMemoryStream implements ExportOutputStream {
+  private readonly root: AdapterMemoryRoot;
+  private readonly path: string;
+
+  constructor(root: AdapterMemoryRoot, path: string) {
+    this.root = root;
+    this.path = path;
+  }
+
+  bufferedWriter(charset: string): ExportTextWriter {
+    return new AdapterTextWriter(this.root, this.path);
+  }
+
+  writeBytes(bytes: Uint8Array): void {
+    this.root.nodes.set(this.path, bytes);
+  }
+
+  close(): void {
+  }
+}
+
+class AdapterMemoryDoc implements ExportFileDoc {
+  readonly name: string;
+  readonly isDir: boolean;
+  readonly uri: string;
+  private readonly root: AdapterMemoryRoot;
+  private readonly path: string;
+
+  constructor(root: AdapterMemoryRoot, path: string) {
+    this.root = root;
+    this.path = path;
+    this.name = path.substring(path.lastIndexOf('/') + 1);
+    this.isDir = false;
+    this.uri = path;
+  }
+
+  find(name: string): ExportFileDoc | null {
+    const target: string = this.path + '/' + name;
+    return this.root.nodes.has(target) ? new AdapterMemoryDoc(this.root, target) : null;
+  }
+
+  delete(): void {
+    this.root.nodes.delete(this.path);
+  }
+
+  createFileIfNotExist(name: string, subDirs: string[] | null): ExportFileDoc {
+    let target: string = this.path;
+    if (subDirs !== null) {
+      for (const sub of subDirs) {
+        target = target + '/' + sub;
+      }
+    }
+    target = target + '/' + name;
+    if (!this.root.nodes.has(target)) {
+      this.root.nodes.set(target, new Uint8Array(0));
+    }
+    return new AdapterMemoryDoc(this.root, target);
+  }
+
+  openOutputStream(): ExportOutputStream {
+    return new AdapterMemoryStream(this.root, this.path);
+  }
+
+  writeFile(source: ExportImageFileRef): void {
+    this.root.nodes.set(this.path, source.bytes());
+  }
+
+  readText(): string {
+    return '';
+  }
+
+  readBytes(): Uint8Array {
+    return new Uint8Array(0);
+  }
+
+  list(): ExportFileDoc[] | null {
+    return null;
+  }
+}
+
+class AdapterFilePort implements ExportBookFilePort {
+  readonly root: AdapterMemoryRoot = new AdapterMemoryRoot();
+
+  fromDir(path: string): ExportFileDoc {
+    return new AdapterMemoryDoc(this.root, path);
+  }
+
+  firstFileBytes(): Uint8Array {
+    let found: Uint8Array | null = null;
+    this.root.nodes.forEach((value: Uint8Array, key: string): void => {
+      if (found === null) {
+        found = value;
+      }
+    });
+    return found ?? new Uint8Array(0);
+  }
+}
+
+class AdapterImageRef implements ExportImageFileRef {
+  readonly path: string = '';
+  readonly parentDir: string = '';
+
+  exists(): boolean {
+    return false;
+  }
+
+  bytes(): Uint8Array {
+    return new Uint8Array(0);
+  }
+}
+
+class AdapterProcessorPort implements ExportContentProcessorPort {
+  private readonly rules: ReplaceRule[];
+  private readonly settings: BookExportSettings;
+
+  constructor(rules: ReplaceRule[], settings: BookExportSettings) {
+    this.rules = rules;
+    this.settings = settings;
+  }
+
+  getContent(book: Book, chapter: BookChapter, content: string, includeTitle: boolean,
+    useReplace: boolean, chineseConvert: boolean, reSegment: boolean): string {
+    const processor: ContentProcessor = createContentProcessor(book, chapter, this.rules);
+    const result: BookContent = processor.getContent(content, includeTitle, this.settings.exportUseReplace, false, false);
+    return result.contents.join('\n');
+  }
+
+  getTitleReplaceRules(): ReplaceRule[] {
+    return [];
+  }
+}
+
+class AdapterContentPort implements ExportBookContentPort {
+  private readonly parserOf: (book: Book) => BookParser;
+  private readonly rules: ReplaceRule[];
+  private readonly settings: BookExportSettings;
+
+  constructor(parserOf: (book: Book) => BookParser, rules: ReplaceRule[], settings: BookExportSettings) {
+    this.parserOf = parserOf;
+    this.rules = rules;
+    this.settings = settings;
+  }
+
+  async bookGetContent(book: Book, chapter: BookChapter): Promise<string | null> {
+    if (chapter.isVolume) {
+      return '';
+    }
+    return await this.parserOf(book).loadChapterContent(book, chapter);
+  }
+
+  createContentProcessor(bookName: string, bookOrigin: string): ExportContentProcessorPort {
+    return new AdapterProcessorPort(this.rules, this.settings);
+  }
+
+  toPlainText(content: string): string {
+    return content;
+  }
+
+  htmlFormat(html: string | null): string {
+    return formatIntroHtml(html);
+  }
+
+  getAbsoluteUrl(baseUrl: string | null, relativePath: string): string {
+    return getAbsoluteURL(baseUrl, relativePath);
+  }
+
+  getImage(book: Book, chapter: BookChapter, src: string): ExportImageFileRef {
+    return new AdapterImageRef();
+  }
+
+  getImageSuffix(src: string): string {
+    const clean: string = src.split('?')[0];
+    const slash: number = clean.lastIndexOf('/');
+    const name: string = slash >= 0 ? clean.substring(slash + 1) : clean;
+    const dot: number = name.lastIndexOf('.');
+    const suffix: string = dot >= 0 && dot < name.length - 1 ? name.substring(dot + 1) : '';
+    return suffix.length === 0 ? 'jpg' : suffix;
+  }
+
+  md5Encode16(text: string): string {
+    return md5Encode16(text);
+  }
+
+  evalEpisodeExportFileName(book: Book, epubIndex: number, jsStr: string): string {
+    throw new Error('集号文件名 JS 规则未接入：' + jsStr);
+  }
+
+  normalizeFileName(name: string): string {
+    return normalizeFileName(name);
+  }
+
+  cnCompare(a: string, b: string): number {
+    return cnCompare(a, b);
+  }
+
+  nameExcludeExtension(path: string): string {
+    return FileUtils.getNameExcludeExtension(path);
+  }
+}
+
+class AdapterDataPort implements ExportBookDataPort {
+  private readonly chapters: BookChapterDao;
+
+  constructor(chapters: BookChapterDao) {
+    this.chapters = chapters;
+  }
+
+  async getBook(bookUrl: string): Promise<Book | null> {
+    return null;
+  }
+
+  async getChapterList(bookUrl: string): Promise<BookChapter[]> {
+    return await this.chapters.getChapterList(bookUrl);
+  }
+
+  async getChapterCount(bookUrl: string): Promise<number> {
+    return 0;
+  }
+
+  async delByBook(bookUrl: string): Promise<void> {
+  }
+
+  async insertChapters(chapters: BookChapter[]): Promise<void> {
+  }
+
+  async updateBook(book: Book): Promise<void> {
+  }
+
+  async localBookGetChapterList(book: Book): Promise<BookChapter[]> {
+    return [];
+  }
+
+  onChapterListUpdated(book: Book): void {
+  }
+}
+
+class AdapterSettingsPort implements ExportBookSettingsPort {
+  private readonly settings: BookExportSettings;
+
+  constructor(settings: BookExportSettings) {
+    this.settings = settings;
+  }
+
+  bookExportSettings(): BookExportSettings {
+    return this.settings;
+  }
+
+  targetLanguage(): string {
+    return 'zh';
+  }
+
+  replaceEnableDefault(): boolean {
+    return true;
+  }
+
+  chineseConverterType(): number {
+    return 0;
+  }
+}
+
+class AdapterTranslationCachePort implements ExportTranslationCachePort {
+  getCacheFileExists(book: Book, chapter: BookChapter, targetLanguage: string): boolean {
+    return false;
+  }
+
+  async readTranslation(book: Book, chapter: BookChapter, targetLanguage: string): Promise<string | null> {
+    return null;
+  }
+}
+
+class AdapterCoverPort implements ExportBookCoverPort {
+  getCoverFile(book: Book): string {
+    return '';
+  }
+}
+
+class AdapterWebDavPort implements ExportWebDavPort {
+  async exportWebDav(uri: string, fileName: string): Promise<void> {
+  }
+}
+
+class AdapterNotificationBuilder implements ExportBookNotificationBuilder {
+  setSmallIcon(icon: string): ExportBookNotificationBuilder {
+    return this;
+  }
+
+  setSubText(text: string): ExportBookNotificationBuilder {
+    return this;
+  }
+
+  setVisibility(visibility: number): ExportBookNotificationBuilder {
+    return this;
+  }
+
+  setGroup(group: string): ExportBookNotificationBuilder {
+    return this;
+  }
+
+  setGroupSummary(summary: boolean): ExportBookNotificationBuilder {
+    return this;
+  }
+
+  setContentIntent(intent: ExportBookPendingIntent): ExportBookNotificationBuilder {
+    return this;
+  }
+
+  setContentText(text: string): ExportBookNotificationBuilder {
+    return this;
+  }
+
+  setDeleteIntent(intent: ExportBookPendingIntent): ExportBookNotificationBuilder {
+    return this;
+  }
+
+  setOnlyAlertOnce(onlyAlertOnce: boolean): ExportBookNotificationBuilder {
+    return this;
+  }
+
+  setOngoing(ongoing: boolean): ExportBookNotificationBuilder {
+    return this;
+  }
+
+  addAction(icon: string, title: string, intent: ExportBookPendingIntent): ExportBookNotificationBuilder {
+    return this;
+  }
+
+  build(): ExportBookNotificationSpec {
+    return new ExportBookNotificationSpec();
+  }
+}
+
+class AdapterHost implements ExportBookServiceHost {
+  getString(resName: string, args: Array<string | number> | null): string {
+    const first: string = args !== null && args.length > 0 ? String(args[0]) : '';
+    if (resName === 'author_show') {
+      return '作者：' + first;
+    }
+    if (resName === 'intro_show') {
+      return '简介：' + first;
+    }
+    return '';
+  }
+
+  toastOnUi(message: string | null): void {
+    Logger.warn('BookExportService.toast: ' + (message ?? ''));
+  }
+
+  newNotificationBuilder(channelId: string): ExportBookNotificationBuilder {
+    return new AdapterNotificationBuilder();
+  }
+
+  notify(id: number, notification: ExportBookNotificationSpec): void {
+  }
+
+  cancel(id: number): void {
+  }
+
+  startForeground(id: number, notification: ExportBookNotificationSpec): void {
+  }
+
+  stopSelf(): void {
+  }
+
+  activityPendingIntent(code: string): ExportBookPendingIntent {
+    return new ExportBookPendingIntent('activity', code);
+  }
+
+  servicePendingIntent(action: string): ExportBookPendingIntent {
+    return new ExportBookPendingIntent('service', action);
+  }
+
+  postEvent(event: string, value: string): void {
+  }
+
+  appLog(message: string, error: Object | null): void {
+    Logger.warn(message);
+  }
+
+  readAsset(path: string): Uint8Array {
+    return new Uint8Array(0);
+  }
+
+  readAssetText(path: string): string {
+    return '';
+  }
+
+  currentTimeMillis(): number {
+    return Date.now();
+  }
+
+  packageName(): string {
+    return 'io.legado.app';
+  }
+}
+
+class AdapterEpubResourceHandle implements ExportEpubResource {
+  readonly href: string;
+  readonly content: string;
+
+  constructor(href: string, content: string) {
+    this.href = href;
+    this.content = content;
+  }
+}
+
+class AdapterEpubSectionHandle implements ExportEpubSection {
+  readonly href: string;
+
+  constructor(href: string) {
+    this.href = href;
+  }
+}
+
+class AdapterEpubChapter {
+  readonly title: string;
+  readonly content: string;
+
+  constructor(title: string, content: string) {
+    this.title = title;
+    this.content = content;
+  }
+}
+
+class AdapterEpubBookHandle implements ExportEpubBook {
+  readonly bookId: string;
+  title: string = '';
+  author: string = '';
+  readonly chapters: AdapterEpubChapter[] = [];
+
+  constructor(bookId: string) {
+    this.bookId = bookId;
+  }
+}
+
+class AdapterEpubPort implements ExportEpubPort {
+  private counter: number = 0;
+  private readonly tempRoot: () => string;
+
+  constructor(tempRoot: () => string) {
+    this.tempRoot = tempRoot;
+  }
+
+  createBook(): ExportEpubBook {
+    this.counter = this.counter + 1;
+    return new AdapterEpubBookHandle('epub-' + this.counter);
+  }
+
+  setVersion(book: ExportEpubBook, version: string): void {
+  }
+
+  newDate(): string {
+    return 'EPUB_DATE';
+  }
+
+  setMetadata(book: ExportEpubBook, metadata: ExportEpubMetadata): void {
+    const handle: AdapterEpubBookHandle = book as AdapterEpubBookHandle;
+    handle.title = metadata.titles.length > 0 ? metadata.titles[0] : '';
+    handle.author = metadata.authors.length > 0 ? metadata.authors[0] : '';
+  }
+
+  setCoverImage(book: ExportEpubBook, sourcePath: string, href: string): void {
+  }
+
+  addResourceBytes(book: ExportEpubBook, bytes: Uint8Array, href: string): void {
+  }
+
+  createPublicResource(name: string, author: string, intro: string | null, kind: string | null,
+    wordCount: string | null, text: string, href: string): ExportEpubResource {
+    return new AdapterEpubResourceHandle(href, text);
+  }
+
+  createChapterResource(title: string, content: string, contentModel: string, href: string): ExportEpubResource {
+    return new AdapterEpubResourceHandle(href, content);
+  }
+
+  createLazyImageResource(parentDir: string, href: string, originalHref: string): ExportEpubResource {
+    return new AdapterEpubResourceHandle(href, '');
+  }
+
+  addSection(book: ExportEpubBook, title: string, resource: ExportEpubResource): ExportEpubSection {
+    this.appendChapter(book, title, resource);
+    return new AdapterEpubSectionHandle(resource.href);
+  }
+
+  addSectionUnder(book: ExportEpubBook, parent: ExportEpubSection, title: string,
+    resource: ExportEpubResource): ExportEpubSection {
+    this.appendChapter(book, title, resource);
+    return new AdapterEpubSectionHandle(resource.href);
+  }
+
+  addAllResources(book: ExportEpubBook, resources: ExportEpubResource[]): void {
+  }
+
+  async write(book: ExportEpubBook, out: ExportOutputStream,
+    progress: ((total: number, progress: number) => void) | null): Promise<void> {
+    const handle: AdapterEpubBookHandle = book as AdapterEpubBookHandle;
+    const bytes: Uint8Array = await buildEpubZip(this.tempRoot(), handle.title, handle.author, handle.chapters);
+    out.writeBytes(bytes);
+    if (progress !== null) {
+      progress(2, 1);
+      progress(2, 2);
+    }
+  }
+
+  private appendChapter(book: ExportEpubBook, title: string, resource: ExportEpubResource): void {
+    const handle: AdapterEpubBookHandle = book as AdapterEpubBookHandle;
+    const href: string = resource.href;
+    if (!href.startsWith('Text/chapter_')) {
+      return;
+    }
+    const resourceHandle: AdapterEpubResourceHandle = resource as AdapterEpubResourceHandle;
+    handle.chapters.push(new AdapterEpubChapter(title, resourceHandle.content));
+  }
+}
+
+class EpubZipFileEntry {
   readonly path: string;
   readonly text: string;
 
@@ -57,11 +610,172 @@ class ExportFile {
   }
 }
 
+function escapeXml(text: string): string {
+  return text
+    .split('&').join('&amp;')
+    .split('<').join('&lt;')
+    .split('>').join('&gt;')
+    .split('"').join('&quot;')
+    .split('\'').join('&apos;');
+}
+
+function pad5(value: number): string {
+  let text: string = value.toString();
+  while (text.length < 5) {
+    text = '0' + text;
+  }
+  return text;
+}
+
+function randomUuid(): string {
+  let out: string = '';
+  for (let i: number = 0; i < 32; i++) {
+    out += Math.floor(Math.random() * 16).toString(16);
+  }
+  return out;
+}
+
+function containerXml(): string {
+  return '<?xml version="1.0" encoding="utf-8"?>\n'
+    + '<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">\n'
+    + '  <rootfiles>\n'
+    + '    <rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/>\n'
+    + '  </rootfiles>\n'
+    + '</container>\n';
+}
+
+function contentOpf(title: string, author: string, uuid: string, manifestItems: string[],
+  spineRefs: string[]): string {
+  return '<?xml version="1.0" encoding="utf-8"?>\n'
+    + '<package xmlns="http://www.idpf.org/2007/opf" unique-identifier="bookid" version="2.0">\n'
+    + '  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:opf="http://www.idpf.org/2007/opf">\n'
+    + '    <dc:title>' + escapeXml(title) + '</dc:title>\n'
+    + '    <dc:creator opf:role="aut">' + escapeXml(author) + '</dc:creator>\n'
+    + '    <dc:identifier id="bookid">urn:uuid:' + uuid + '</dc:identifier>\n'
+    + '    <dc:language>zh</dc:language>\n'
+    + '  </metadata>\n'
+    + '  <manifest>\n'
+    + '    <item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>\n'
+    + manifestItems.map((line: string): string => '    ' + line).join('\n') + '\n'
+    + '  </manifest>\n'
+    + '  <spine toc="ncx">\n'
+    + spineRefs.map((line: string): string => '    ' + line).join('\n') + '\n'
+    + '  </spine>\n'
+    + '</package>\n';
+}
+
+function navPoint(order: number, title: string, href: string): string {
+  return '<navPoint id="np' + order + '" playOrder="' + order + '">'
+    + '<navLabel><text>' + escapeXml(title) + '</text></navLabel>'
+    + '<content src="' + href + '"/>'
+    + '</navPoint>';
+}
+
+function tocNcx(title: string, uuid: string, navPoints: string[]): string {
+  return '<?xml version="1.0" encoding="utf-8"?>\n'
+    + '<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">\n'
+    + '  <head>\n'
+    + '    <meta name="dtb:uid" content="urn:uuid:' + uuid + '"/>\n'
+    + '    <meta name="dtb:depth" content="1"/>\n'
+    + '    <meta name="dtb:totalPageCount" content="0"/>\n'
+    + '    <meta name="dtb:maxPageNumber" content="0"/>\n'
+    + '  </head>\n'
+    + '  <docTitle><text>' + escapeXml(title) + '</text></docTitle>\n'
+    + '  <navMap>\n'
+    + navPoints.map((line: string): string => '    ' + line).join('\n') + '\n'
+    + '  </navMap>\n'
+    + '</ncx>\n';
+}
+
+function chapterXhtml(title: string, paragraphs: string[]): string {
+  const body: string[] = [];
+  for (const paragraph of paragraphs) {
+    if (paragraph.trim().length === 0) {
+      continue;
+    }
+    body.push('    <p>' + escapeXml(paragraph) + '</p>');
+  }
+  return '<?xml version="1.0" encoding="utf-8"?>\n'
+    + '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">\n'
+    + '<html xmlns="http://www.w3.org/1999/xhtml">\n'
+    + '  <head><title>' + escapeXml(title) + '</title></head>\n'
+    + '  <body>\n'
+    + body.join('\n') + '\n'
+    + '  </body>\n'
+    + '</html>\n';
+}
+
+function readAllBytes(path: string): Uint8Array {
+  const stat: fileIo.Stat = fileIo.statSync(path);
+  const file: fileIo.File = fileIo.openSync(path, fileIo.OpenMode.READ_ONLY);
+  try {
+    const buffer: ArrayBuffer = new ArrayBuffer(stat.size);
+    const read: number = fileIo.readSync(file.fd, buffer);
+    return new Uint8Array(buffer.slice(0, read));
+  } finally {
+    fileIo.closeSync(file);
+  }
+}
+
+async function buildEpubZip(tempRoot: string, title: string, author: string,
+  chapters: AdapterEpubChapter[]): Promise<Uint8Array> {
+  if (tempRoot.length === 0) {
+    throw new Error('BookExportService.tempRoot 未注入（AppModule.init）');
+  }
+  const uuid: string = randomUuid();
+  const files: EpubZipFileEntry[] = [];
+  const manifestItems: string[] = [];
+  const spineRefs: string[] = [];
+  const navPoints: string[] = [];
+  for (let i: number = 0; i < chapters.length; i++) {
+    const chapter: AdapterEpubChapter = chapters[i];
+    const id: string = pad5(i + 1);
+    const href: string = 'ch' + id + '.xhtml';
+    files.push(new EpubZipFileEntry('OEBPS/' + href,
+      chapterXhtml(chapter.title, chapter.content.split('\n'))));
+    manifestItems.push('<item id="ch' + id + '" href="' + href + '" media-type="application/xhtml+xml"/>');
+    spineRefs.push('<itemref idref="ch' + id + '"/>');
+    navPoints.push(navPoint(i + 1, chapter.title, href));
+  }
+  files.push(new EpubZipFileEntry('mimetype', 'application/epub+zip'));
+  files.push(new EpubZipFileEntry('META-INF/container.xml', containerXml()));
+  files.push(new EpubZipFileEntry('OEBPS/content.opf',
+    contentOpf(title, author, uuid, manifestItems, spineRefs)));
+  files.push(new EpubZipFileEntry('OEBPS/toc.ncx', tocNcx(title, uuid, navPoints)));
+  const workDir: string = tempRoot + '/book_export_' + randomUuid();
+  const zipPath: string = workDir + '.zip';
+  try {
+    fileIo.mkdirSync(workDir, true);
+    const encoder: util.TextEncoder = new util.TextEncoder();
+    for (const file of files) {
+      const target: string = workDir + '/' + file.path;
+      const slash: number = target.lastIndexOf('/');
+      if (slash > 0) {
+        fileIo.mkdirSync(target.substring(0, slash), true);
+      }
+      const out: fileIo.File = fileIo.openSync(target,
+        fileIo.OpenMode.READ_WRITE | fileIo.OpenMode.CREATE | fileIo.OpenMode.TRUNC);
+      try {
+        fileIo.writeSync(out.fd, encoder.encodeInto(file.text));
+      } finally {
+        fileIo.closeSync(out);
+      }
+    }
+    const options: zlib.Options = {
+      level: zlib.CompressLevel.COMPRESS_LEVEL_DEFAULT_COMPRESSION
+    };
+    await zlib.compressFile(workDir, zipPath, options);
+    return readAllBytes(zipPath);
+  } finally {
+    FileUtils.delete(workDir, true);
+    FileUtils.delete(zipPath, false);
+  }
+}
+
 export class BookExportService {
   private readonly chapters: BookChapterDao;
   private readonly parserOf: (book: Book) => BookParser;
   private readonly isLocalBook: (book: Book) => boolean;
-  /** 临时目录根（AppModule.init 注入 context.cacheDir；epub 打包中转） */
   private tempRoot: string = '';
 
   constructor(chapters: BookChapterDao, parserOf: (book: Book) => BookParser,
@@ -75,12 +789,7 @@ export class BookExportService {
     this.tempRoot = dir;
   }
 
-  /**
-   * 导出计划：格式判定 + 文件名。上游两段：
-   *   BookExportOptions.exportTypeFor(isManga)（BookExportOptions.kt:25）：
-   *     isManga -> mangaExportFormat（本端图片导出未接入，显式报错）；否则 exportType==1 -> 'epub'，其余 'txt'。
-   *   在线书：上游 BookHelp.getContent 只读缓存，本端缓存读取未移植 -> 显式报错（不静默失败）。
-   */
+  /** 导出计划（旧 API）：在线/图片书 fail-closed；文件名委托 canonical getExportFileName。 */
   planExport(book: Book, settings: BookExportSettings): BookExportPlan {
     if (!this.isLocalBook(book)) {
       throw new Error('在线书导出依赖缓存正文读取（上游 BookHelp.getContent），本端未移植');
@@ -92,280 +801,50 @@ export class BookExportService {
     const plan: BookExportPlan = new BookExportPlan();
     plan.format = format;
     plan.suffix = '.' + format;
-    plan.fileName = this.exportFileName(book, format, settings.bookExportFileName);
+    plan.fileName = getExportFileName(book, format, settings.bookExportFileName);
     return plan;
   }
 
-  /**
-   * 上游 BookExtensions.kt:635 getExportFileName(suffix, template)：
-   * 模板空 -> "{name} 作者：{getRealAuthor()}.{suffix}"；令牌 {name|author|group|source|remark}，
-   * 未知令牌按上游 else 分支保留字面量；模板异常回落默认名（上游 catch 同）。
-   * group 令牌：上游取查询注入的 Book.group，本端实体无该字段 -> 按上游 null 分支保留 "group" 字面量。
-   */
-  private exportFileName(book: Book, suffix: string, template: string | null): string {
-    const fallback: string = book.name + ' 作者：' + book.getRealAuthor() + '.' + suffix;
-    if (template === null || template.trim().length === 0) {
-      return fallback;
-    }
-    try {
-      const regex: RegExp = new RegExp('\\{([^}]*)\\}', 'g');
-      let result: string = '';
-      let lastEnd: number = 0;
-      for (;;) {
-        const match: RegExpExecArray | null = regex.exec(template);
-        if (match === null) {
-          break;
-        }
-        result += template.substring(lastEnd, match.index);
-        result += this.templateField(book, match[1]);
-        lastEnd = match.index + match[0].length;
-      }
-      if (lastEnd < template.length) {
-        result += template.substring(lastEnd);
-      }
-      return result + '.' + suffix;
-    } catch (err) {
-      Logger.warn('BookExportService.exportFileName 模板错误，回落默认名: ' + (err as Error).message);
-      return fallback;
-    }
+  private buildPorts(settings: BookExportSettings, rules: ReplaceRule[],
+    files: AdapterFilePort, epub: AdapterEpubPort): ExportBookPorts {
+    const ports: ExportBookPorts = {
+      host: new AdapterHost(),
+      data: new AdapterDataPort(this.chapters),
+      settings: new AdapterSettingsPort(settings),
+      translation: new AdapterTranslationCachePort(),
+      content: new AdapterContentPort(this.parserOf, rules, settings),
+      files: files,
+      epub: epub,
+      cover: new AdapterCoverPort(),
+      webdav: new AdapterWebDavPort(),
+      manga: null,
+    };
+    return ports;
   }
 
-  /** 上游 when(inside) 的字段表；未知/缺失按上游 append(inside) 保留字面量 */
-  private templateField(book: Book, inside: string): string {
-    const key: string = inside.toLowerCase();
-    if (key === 'name') {
-      return book.name;
-    }
-    if (key === 'author') {
-      return book.getRealAuthor();
-    }
-    if (key === 'group') {
-      return 'group';
-    }
-    if (key === 'source') {
-      return book.originName;
-    }
-    if (key === 'remark') {
-      return book.remark === null ? '' : book.remark;
-    }
-    return inside;
-  }
-
-  /**
-   * txt 组装（上游 exportTxt -> getAllContents/getExportData，ExportBookService.kt:309/379/420）：
-   * 头 = name / 作者：realAuthor / 简介：+\n+HtmlFormatter.format(intro)；每章 = "\n\n" + 处理后正文。
-   * 处理参数与上游逐项一致：includeTitle = !exportNoChapterName，useReplace = exportUseReplace
-   * （书级 getUseReplaceRule 在处理器内部按设置默认值套用），chineseConvert = false，reSegment = false。
-   */
+  /** txt 组装（旧 API）：委托 canonical ExportBookService.exportTxtDoc。 */
   async assembleTxt(book: Book, settings: BookExportSettings, rules: ReplaceRule[]): Promise<Uint8Array> {
-    const chapters: BookChapter[] = await this.chapters.getChapterList(book.bookUrl);
-    const includeTitle: boolean = !settings.exportNoChapterName;
-    const parts: string[] = [];
-    parts.push(book.name);
-    parts.push('\n作者：' + book.getRealAuthor());
-    const intro: string = formatIntroHtml(book.getDisplayIntro());
-    parts.push('\n简介：' + '\n' + intro);
-    for (const chapter of chapters) {
-      const raw: string = chapter.isVolume ? '' : await this.parserOf(book).loadChapterContent(book, chapter);
-      const processor: ContentProcessor = createContentProcessor(book, chapter, rules);
-      const content: BookContent = processor.getContent(raw, includeTitle, settings.exportUseReplace, false, false);
-      parts.push('\n\n' + content.contents.join('\n'));
+    if (settings.exportCharset !== 'UTF-8') {
+      Logger.warn('BookExportService.encodeText 编码 ' + settings.exportCharset +
+        ' 不受支持（util.TextEncoder 仅 UTF-8），按 UTF-8 写出');
     }
-    return BookExportService.encodeText(parts.join(''), settings.exportCharset);
+    const files: AdapterFilePort = new AdapterFilePort();
+    const epub: AdapterEpubPort = new AdapterEpubPort((): string => this.tempRoot);
+    const service: ExportBookService = new ExportBookService(
+      this.buildPorts(settings, rules, files, epub));
+    service.configureCurrent(settings, 'zh', true, 0);
+    await service.exportTxtDoc(files.fromDir('/export'), book, ContentSource.Original);
+    return files.firstFileBytes();
   }
 
-  /**
-   * epub 组装（上游 exportEpub，ExportBookService.kt:477-509 的最小等价面）：
-   * container.xml + content.opf（metadata/manifest/spine）+ toc.ncx + 每章 xhtml，zlib 打包。
-   * 章节顺序 = getChapterList 顺序（spine/itemref 同序）；正文组装链与 assembleTxt 同参。
-   */
+  /** epub 组装（旧 API）：委托 canonical ExportBookService.exportEpubFileDoc。 */
   async assembleEpub(book: Book, settings: BookExportSettings, rules: ReplaceRule[]): Promise<Uint8Array> {
-    const chapters: BookChapter[] = await this.chapters.getChapterList(book.bookUrl);
-    const uuid: string = BookExportService.randomUuid();
-    const includeTitle: boolean = !settings.exportNoChapterName;
-    const files: ExportFile[] = [];
-    const manifestItems: string[] = [];
-    const spineRefs: string[] = [];
-    const navPoints: string[] = [];
-    for (let i: number = 0; i < chapters.length; i++) {
-      const chapter: BookChapter = chapters[i];
-      const id: string = BookExportService.pad5(i + 1);
-      const href: string = 'ch' + id + '.xhtml';
-      const raw: string = chapter.isVolume ? '' : await this.parserOf(book).loadChapterContent(book, chapter);
-      const processor: ContentProcessor = createContentProcessor(book, chapter, rules);
-      const content: BookContent = processor.getContent(raw, includeTitle, settings.exportUseReplace, false, false);
-      files.push(new ExportFile('OEBPS/' + href,
-        BookExportService.chapterXhtml(chapter.title, content.contents)));
-      manifestItems.push('<item id="ch' + id + '" href="' + href + '" media-type="application/xhtml+xml"/>');
-      spineRefs.push('<itemref idref="ch' + id + '"/>');
-      navPoints.push(BookExportService.navPoint(i + 1, chapter.title, href));
-    }
-    files.push(new ExportFile('mimetype', 'application/epub+zip'));
-    files.push(new ExportFile('META-INF/container.xml', BookExportService.containerXml()));
-    files.push(new ExportFile('OEBPS/content.opf',
-      BookExportService.contentOpf(book, uuid, manifestItems, spineRefs)));
-    files.push(new ExportFile('OEBPS/toc.ncx', BookExportService.tocNcx(book, uuid, navPoints)));
-    return await this.zipFiles(files);
-  }
-
-  /** container.xml：rootfile 指向 OEBPS/content.opf（与上游 epublib 读取面解析的布局一致） */
-  private static containerXml(): string {
-    return '<?xml version="1.0" encoding="utf-8"?>\n'
-      + '<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">\n'
-      + '  <rootfiles>\n'
-      + '    <rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/>\n'
-      + '  </rootfiles>\n'
-      + '</container>\n';
-  }
-
-  /** content.opf：EPUB 2.0 metadata（dc:title/creator/identifier/language）+ manifest + spine */
-  private static contentOpf(book: Book, uuid: string, manifestItems: string[], spineRefs: string[]): string {
-    return '<?xml version="1.0" encoding="utf-8"?>\n'
-      + '<package xmlns="http://www.idpf.org/2007/opf" unique-identifier="bookid" version="2.0">\n'
-      + '  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:opf="http://www.idpf.org/2007/opf">\n'
-      + '    <dc:title>' + BookExportService.escapeXml(book.name) + '</dc:title>\n'
-      + '    <dc:creator opf:role="aut">' + BookExportService.escapeXml(book.getRealAuthor()) + '</dc:creator>\n'
-      + '    <dc:identifier id="bookid">urn:uuid:' + uuid + '</dc:identifier>\n'
-      + '    <dc:language>zh</dc:language>\n'
-      + '  </metadata>\n'
-      + '  <manifest>\n'
-      + '    <item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>\n'
-      + manifestItems.map((line: string): string => '    ' + line).join('\n') + '\n'
-      + '  </manifest>\n'
-      + '  <spine toc="ncx">\n'
-      + spineRefs.map((line: string): string => '    ' + line).join('\n') + '\n'
-      + '  </spine>\n'
-      + '</package>\n';
-  }
-
-  /** toc.ncx：按章节平铺 navPoint（上游按卷嵌套的偏差已登记） */
-  private static tocNcx(book: Book, uuid: string, navPoints: string[]): string {
-    return '<?xml version="1.0" encoding="utf-8"?>\n'
-      + '<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">\n'
-      + '  <head>\n'
-      + '    <meta name="dtb:uid" content="urn:uuid:' + uuid + '"/>\n'
-      + '    <meta name="dtb:depth" content="1"/>\n'
-      + '    <meta name="dtb:totalPageCount" content="0"/>\n'
-      + '    <meta name="dtb:maxPageNumber" content="0"/>\n'
-      + '  </head>\n'
-      + '  <docTitle><text>' + BookExportService.escapeXml(book.name) + '</text></docTitle>\n'
-      + '  <navMap>\n'
-      + navPoints.map((line: string): string => '    ' + line).join('\n') + '\n'
-      + '  </navMap>\n'
-      + '</ncx>\n';
-  }
-
-  private static navPoint(order: number, title: string, href: string): string {
-    return '<navPoint id="np' + order + '" playOrder="' + order + '">'
-      + '<navLabel><text>' + BookExportService.escapeXml(title) + '</text></navLabel>'
-      + '<content src="' + href + '"/>'
-      + '</navPoint>';
-  }
-
-  /** 章节页：XHTML 1.1 骨架 + 逐段 <p>（正文段来自 ContentProcessor，已是纯文本） */
-  private static chapterXhtml(title: string, paragraphs: string[]): string {
-    const body: string[] = [];
-    for (const paragraph of paragraphs) {
-      if (paragraph.trim().length === 0) {
-        continue;
-      }
-      body.push('    <p>' + BookExportService.escapeXml(paragraph) + '</p>');
-    }
-    return '<?xml version="1.0" encoding="utf-8"?>\n'
-      + '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">\n'
-      + '<html xmlns="http://www.w3.org/1999/xhtml">\n'
-      + '  <head><title>' + BookExportService.escapeXml(title) + '</title></head>\n'
-      + '  <body>\n'
-      + body.join('\n') + '\n'
-      + '  </body>\n'
-      + '</html>\n';
-  }
-
-  /** XML 五个保留字符转义（本端无现成 escapeXml，纯文本面；全局替换） */
-  private static escapeXml(text: string): string {
-    return text
-      .replace(new RegExp('&', 'g'), '&amp;')
-      .replace(new RegExp('<', 'g'), '&lt;')
-      .replace(new RegExp('>', 'g'), '&gt;')
-      .replace(new RegExp('"', 'g'), '&quot;')
-      .replace(new RegExp('\'', 'g'), '&apos;');
-  }
-
-  /**
-   * zlib 打包（MangaExportWriter.writeCbz 同一惯用法）：先落真实文件树，再对目录整体压缩，
-   * 成功/失败都删临时目录；zip 只读进内存随即删除。等级用上游 Deflater 默认。
-   */
-  private async zipFiles(files: ExportFile[]): Promise<Uint8Array> {
-    if (this.tempRoot.length === 0) {
-      throw new Error('BookExportService.tempRoot 未注入（AppModule.init）');
-    }
-    const workDir: string = this.tempRoot + '/book_export_' + BookExportService.randomUuid();
-    const zipPath: string = workDir + '.zip';
-    try {
-      fileIo.mkdirSync(workDir, true);
-      const encoder: util.TextEncoder = new util.TextEncoder();
-      for (const file of files) {
-        const target: string = workDir + '/' + file.path;
-        const slash: number = target.lastIndexOf('/');
-        if (slash > 0) {
-          fileIo.mkdirSync(target.substring(0, slash), true);
-        }
-        const out: fileIo.File = fileIo.openSync(target,
-          fileIo.OpenMode.READ_WRITE | fileIo.OpenMode.CREATE | fileIo.OpenMode.TRUNC);
-        try {
-          fileIo.writeSync(out.fd, encoder.encodeInto(file.text));
-        } finally {
-          fileIo.closeSync(out);
-        }
-      }
-      const options: zlib.Options = {
-        level: zlib.CompressLevel.COMPRESS_LEVEL_DEFAULT_COMPRESSION
-      };
-      await zlib.compressFile(workDir, zipPath, options);
-      return BookExportService.readAllBytes(zipPath);
-    } finally {
-      FileUtils.delete(workDir, true);
-      FileUtils.delete(zipPath, false);
-    }
-  }
-
-  private static readAllBytes(path: string): Uint8Array {
-    const stat: fileIo.Stat = fileIo.statSync(path);
-    const file: fileIo.File = fileIo.openSync(path, fileIo.OpenMode.READ_ONLY);
-    try {
-      const buffer: ArrayBuffer = new ArrayBuffer(stat.size);
-      const read: number = fileIo.readSync(file.fd, buffer);
-      return new Uint8Array(buffer.slice(0, read));
-    } finally {
-      fileIo.closeSync(file);
-    }
-  }
-
-  /**
-   * txt 用 exportCharset（上游 Charset.forName(exportCharset)）。util.TextEncoder 只有 UTF-8：
-   * 非 UTF-8（GBK 等）记日志后按 UTF-8 写出（失效范围登记：GBK 导出文件编码与上游不同）。
-   */
-  private static encodeText(text: string, charset: string): Uint8Array {
-    if (charset !== 'UTF-8') {
-      Logger.warn('BookExportService.encodeText 编码 ' + charset + ' 不受支持（util.TextEncoder 仅 UTF-8），按 UTF-8 写出');
-    }
-    const encoder: util.TextEncoder = new util.TextEncoder();
-    return encoder.encodeInto(text);
-  }
-
-  private static pad5(value: number): string {
-    let text: string = value.toString();
-    while (text.length < 5) {
-      text = '0' + text;
-    }
-    return text;
-  }
-
-  private static randomUuid(): string {
-    let out: string = '';
-    for (let i: number = 0; i < 32; i++) {
-      out += Math.floor(Math.random() * 16).toString(16);
-    }
-    return out;
+    const files: AdapterFilePort = new AdapterFilePort();
+    const epub: AdapterEpubPort = new AdapterEpubPort((): string => this.tempRoot);
+    const service: ExportBookService = new ExportBookService(
+      this.buildPorts(settings, rules, files, epub));
+    service.configureCurrent(settings, 'zh', true, 0);
+    await service.exportEpubFileDoc(files.fromDir('/export'), book, ContentSource.Original);
+    return files.firstFileBytes();
   }
 }

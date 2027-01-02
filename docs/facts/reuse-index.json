@@ -3913,6 +3913,29 @@
       ],
       "enforceTargetCmd": null,
       "note": "2027-01-02 其余逻辑根批 M-5b-1（#757）登记：唯一缓存书前台服务实现；平台侧经 CacheBookServiceHost / CacheBookServiceContext / CacheBookServiceDataPort 注入（B 档四档登记见 docs/known-deviations.md「其余逻辑根批 M-5b-1 四档登记」）；产品前台服务宿主待接线（AppModule 仅装配 CacheBook.install，serviceContext 传 null → startCacheBookService fail-closed）。"
+    },
+    {
+      "id": "exportBookService",
+      "capability": "导出书籍服务（导出队列编排 / 导出计划与文件名 / txt 组装 / epub 组装编排 / CustomExporter 范围分片与进度 / 失败回滚；平台边界走端口注入）",
+      "canonical": "entry/src/main/ets/service/ExportBookService.ets#ExportBookService",
+      "mergeTarget": "entry/src/main/ets/service/ExportBookService.ets",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/service/ExportBookService.kt（pin 2e2c63c3）+ help/book/BookExtensions.kt:635-707 getExportFileName；golden cases/misc-m5b2-export s01–s11（534 项）",
+      "deletePlan": "旧 service/bookexport/BookExportService.ets 为公开 API 薄适配（planExport/assembleTxt/assembleEpub/setTempRoot 委托 canonical，端口实现暂留），待接线卡改 AppModule/BookMethods/BookshelfManageController 调用点后删除；登记见 docs/facts/no-dup-migration.md 与 docs/known-deviations.md",
+      "aliases": [
+        "exportBookService",
+        "ExportBookService",
+        "BookExportService",
+        "bookExport",
+        "bookexport",
+        "CustomExporter",
+        "getExportFileName",
+        "getTranslatedFileName",
+        "导出书服务"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 其余逻辑根批 M-5b-2（#768）登记：canonical 按上游路径落位 service/ExportBookService.ets（纯逻辑子集 + ExportBookPorts 端口注入，未注入 fail-closed）；epub 写出只走端口不证字节；旧 service/bookexport/BookExportService.ets 同 PR 改薄适配委托 canonical 保留公开 API（AppModule 本卡不碰）。"
     }
   ],
   "exempt": [

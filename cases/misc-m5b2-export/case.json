@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "id": "misc-m5b2-export",
+  "title": "其余逻辑根批 M-5b-2：ExportBookService（纯逻辑子集 + 端口注入；上游 Kotlin 真身 golden + 产品 .ets 重放）",
+  "lang": "jvm",
+  "mode": "stages",
+  "layer": "logic",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/service/ExportBookService.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/constant/AppPattern.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/book/BookExtensions.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "上游 pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd。闭包 = service/ExportBookService.kt 真身 + constant/AppPattern.kt 真身 + 从 help/book/BookExtensions.kt 逐字抽取 getExportFileName 两个重载（635-707 行，生成 BookExtensionsExport.kt，sha256 钉住）+ harness/Main.kt；平台边界 stub 只经 manual-extractions.json 注入（stubs/ 下 54 文件），闭包自身不预置 stub；时间/并发集合替身经 replacements（System.currentTimeMillis()→TestScheduler.currentTime；ConcurrentHashMap→LinkedHashMap）。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "产品 sha 钉 + 上游闭包（pin commit 的 git blob）+ 产品 .ets→.ts 重放树（边界 import 映射到 __stubs）",
+      "argv": [
+        "node",
+        "cases/misc-m5b2-export/src/prepare.mjs",
+        "--refs",
+        "${refs}"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "重放 11 场景（534 项：队列 txt / 多书与模板 / 译文 txt / epub 内置模板 / epub 外部 Asset 与封面失败 / CustomExporter 范围分片与进度 WebDAV / 失败回滚与 refreshChapterList / 文件名矩阵 / 漫画导出 / txt 图片与 WebDAV / 译文 epub）",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/misc-m5b2-export/src/scenarios.ts"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（534/534 项、11/11 场景）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/misc-m5b2-export/golden.json",
+        "--actual",
+        "out/case/misc-m5b2-export/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "fidelityPct": 100,
+          "missingScenarios": 0,
+          "sameItems": 534,
+          "totalItems": 534
+        }
+      }
+    }
+  ],
+  "expected": {
+    "scenarios": 11,
+    "items": 534,
+    "note": "判据：verdict=PASS、fidelityPct=100、missingScenarios=0、totalItems=534；11 场景 / 534 项。"
+  }
+}
