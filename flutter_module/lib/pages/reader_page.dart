@@ -396,8 +396,8 @@ const int _kPaginateSliceBudgetMs = 6;
 /// 片间 await 一帧（SchedulerBinding.endOfFrame），保持输入/动画响应；请求仍走
 /// `_PaginateRequest`（标量 textScaleFactor），按同一因子重建 TextScaler.linear，
 /// 测量与切行口径不变。取消由 isCancelled 在片间检查，被取消返回 null。
-/// 性能取舍：片间让帧使整章总耗时随片数上升（较后台 isolate 略慢），换单次连续阻塞
-/// 不超过一片；isCancelled 命中后立即停止剩余排版。
+/// 性能取舍：片间按帧间隔等待（endOfFrame），长章节可能明显慢于后台 compute（未实测），
+/// 换单次连续阻塞不超过一片；isCancelled 命中后立即停止剩余排版。
 Future<List<_PagedPage>?> _paginateChapter(_PaginateRequest req,
     {bool Function()? isCancelled}) async {
   bool cancelled() => isCancelled?.call() ?? false;
