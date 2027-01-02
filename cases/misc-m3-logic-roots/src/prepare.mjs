@@ -36,7 +36,8 @@ function fail(message) {
 
 const PINS = [
   ['entry/src/main/ets/service/SystemTtsSpeechWindow.ets', 'f550ff36b187c4e802018b1df9ecc066c426465bc93c1528fdd0fb011685bd5a'],
-  ['entry/src/main/ets/constant/AppConst.ets', 'cfb489f3496c91b032266c06c4a95f2d3d61209f36682e821dd702d31c735447'],
+  ['entry/src/main/ets/constant/AppConst.ets', 'ece16d693acbde3647a59ef9587b3d77ac4f935bcfbd34e4521544097791797b'],
+  ['entry/src/main/ets/help/update/AppReleaseInfo.ets', 'ee4e94989c56d2453b84956cb2826a139c03a2fb16c535191e209302b34b1fae'],
   ['entry/src/main/ets/exception/NoBooksDirException.ets', 'a4971bcb04a6675abbf58a9c545133cd9f9bd0d318110fa0466bcfff4568a04a'],
   ['entry/src/main/ets/exception/NoStackTraceException.ets', '8e7ef9ea1b6b970d140c47842efc348fe3d2117e3af057c2965343ed8684a15b'],
   ['entry/src/main/ets/receiver/NetworkChangedListener.ets', 'c2cbf431c6d2df5b0e8b2886c1dd14f4d449e5e4bb3b8b297e386065b2322402'],
@@ -118,6 +119,13 @@ if (uaMatch[1] !== 'User-Agent') fail('UA_NAME 值与上游 AppConst.UA_NAME 不
 const stubsDir = resolve(tree, 'entry/src/main/ets/__stubs');
 mkdirSync(stubsDir, { recursive: true });
 writeFileSync(resolve(stubsDir, '__ua_name.ts'), 'export const UA_NAME: string = ' + JSON.stringify(uaMatch[1]) + ';\n', 'utf8');
+// help 批 H6：AppConst 改引 canonical help/update/AppReleaseInfo.ets#AppVariant → 重放树补其依赖的 deviceInfo 同形替身。
+writeFileSync(resolve(stubsDir, '__device_info.ts'), [
+  '// 重放边界替身：@ohos.deviceInfo（AppReleaseInfo 默认 supportedAbis 读 abiList）。',
+  "const deviceInfo = { abiList: 'arm64-v8a' };",
+  'export default deviceInfo;',
+  '',
+].join('\n'), 'utf8');
 writeFileSync(resolve(stubsDir, '__perf_stub.ts'), [
   '// 重放边界替身：@kit.PerformanceAnalysisKit 的 hilog（AppLog 只打日志，重放侧静默）。',
   'export const hilog = {',
@@ -138,6 +146,7 @@ const PRODUCT_FILES = [
   'entry/src/main/ets/receiver/TimeBatteryReceiver.ets',
   'entry/src/main/ets/utils/AppEventBus.ets',
   'entry/src/main/ets/utils/AppLog.ets',
+  'entry/src/main/ets/help/update/AppReleaseInfo.ets',
 ];
 for (const rel of PRODUCT_FILES) {
   const from = resolve(SELF_ROOT, rel);
@@ -145,6 +154,9 @@ for (const rel of PRODUCT_FILES) {
   let text = readFileSync(from, 'utf8');
   if (rel === 'entry/src/main/ets/constant/AppConst.ets') {
     text = text.replace("from '../help/http/HttpClientInterceptors'", "from '../__stubs/__ua_name'");
+  }
+  if (rel === 'entry/src/main/ets/help/update/AppReleaseInfo.ets') {
+    text = text.replace("from '@ohos.deviceInfo'", "from '../../__stubs/__device_info'");
   }
   if (rel === 'entry/src/main/ets/utils/AppLog.ets') {
     text = text.replace("from '@kit.PerformanceAnalysisKit'", "from '../__stubs/__perf_stub'");

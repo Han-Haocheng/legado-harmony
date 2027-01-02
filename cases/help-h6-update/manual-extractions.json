@@ -1,0 +1,202 @@
+{
+  "version": 1,
+  "boundarySymbols": [
+    "com.google.gson",
+    "com.google.gson.annotations.SerializedName",
+    "androidx.annotation.Keep",
+    "android.os.Build",
+    "io.legado.app.BuildConfig",
+    "io.legado.app.utils.GSON",
+    "io.legado.app.utils.fromJsonArray",
+    "io.legado.app.utils.fromJsonObject",
+    "io.legado.app.constant.AppConst",
+    "io.legado.app.domain.gateway.OtherSettingsGateway",
+    "org.koin.core.context.GlobalContext",
+    "kotlinx.coroutines",
+    "io.legado.app.help.coroutine.Coroutine",
+    "okhttp3",
+    "io.legado.app.help.http"
+  ],
+  "stubs": [
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/Gson.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/Gson.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/GsonBuilder.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/GsonBuilder.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonArray.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonArray.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonCodec.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonCodec.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonDeserializationContext.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonDeserializationContext.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonDeserializer.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonDeserializer.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonElement.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonElement.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonIOException.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonIOException.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonNull.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonNull.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonObject.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonObject.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonParseException.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonParseException.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonParser.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonParser.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonPrimitive.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonPrimitive.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonSerializationContext.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonSerializationContext.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonSerializer.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonSerializer.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/JsonSyntaxException.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/JsonSyntaxException.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/internal/LazilyParsedNumber.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/internal/LazilyParsedNumber.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/internal/LinkedTreeMap.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/internal/LinkedTreeMap.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/reflect/TypeToken.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/reflect/TypeToken.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/reflect/TypeTokens.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/reflect/TypeTokens.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/SerializedName.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/SerializedName.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/stream/JsonWriter.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/stream/JsonWriter.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/Strictness.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/Strictness.java"
+    },
+    {
+      "symbol": "com.google.gson",
+      "path": "stubs-gson/com/google/gson/ToNumberPolicy.java",
+      "stub": "../_shared-stubs/gson/com/google/gson/ToNumberPolicy.java"
+    },
+    {
+      "symbol": "com.google.gson.annotations.SerializedName",
+      "path": "stubs-gson/com/google/gson/annotations/SerializedName.java",
+      "content": "package com.google.gson.annotations;\n\nimport java.lang.annotation.ElementType;\nimport java.lang.annotation.Retention;\nimport java.lang.annotation.RetentionPolicy;\nimport java.lang.annotation.Target;\n\n/** 边界替身：@SerializedName（共享 Gson stub 的注解在 com.google.gson 包，上游用 annotations 子包）。 */\n@Retention(RetentionPolicy.RUNTIME)\n@Target({ElementType.FIELD, ElementType.METHOD})\npublic @interface SerializedName {\n    String value();\n    String[] alternate() default {};\n}\n"
+    },
+    {
+      "symbol": "androidx.annotation.Keep",
+      "path": "stubs/androidx/Keep.kt",
+      "content": "package androidx.annotation\n\nannotation class Keep\n"
+    },
+    {
+      "symbol": "android.os.Build",
+      "path": "stubs/android/os/Build.kt",
+      "content": "package android.os\n\n/** 边界替身：Build.SUPPORTED_ABIS（harness 默认单 ABI；需要多 ABI 的场景显式传 supportedAbis）。 */\nobject Build {\n    @JvmField\n    val SUPPORTED_ABIS: Array<String> = arrayOf(\"arm64-v8a\")\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.BuildConfig",
+      "path": "stubs/io/legado/app/BuildConfig.kt",
+      "content": "package io.legado.app\n\n/** 边界替身：BuildConfig.MANGA_LOCAL_ENGINE（core 构建 = false）。 */\nobject BuildConfig {\n    const val MANGA_LOCAL_ENGINE: Boolean = false\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.utils.GSON",
+      "path": "stubs/io/legado/app/utils/GsonStub.kt",
+      "content": "package io.legado.app.utils\n\nimport com.google.gson.Gson\nimport com.google.gson.GsonBuilder\nimport com.google.gson.JsonDeserializationContext\nimport com.google.gson.JsonDeserializer\nimport com.google.gson.JsonElement\nimport com.google.gson.JsonObject\nimport com.google.gson.JsonSyntaxException\nimport com.google.gson.ToNumberPolicy\nimport com.google.gson.reflect.TypeToken\nimport io.legado.app.help.update.Asset\nimport io.legado.app.help.update.GithubRelease\nimport java.lang.reflect.Type\n\n/**\n * 边界替身：上游 utils/GsonExtensions.kt 的 GSON + fromJsonObject / fromJsonArray。\n * GithubRelease/Asset 是无无参构造的 data class → 注册 JsonDeserializer（按 @SerializedName 的键名绑定）；\n * 缺字段：字符串 null（tagName 为 \"\"）、布尔 false、数值 0。\n */\nval GSON: Gson = GsonBuilder()\n    .setObjectToNumberStrategy(ToNumberPolicy.LONG_OR_DOUBLE)\n    .disableHtmlEscaping()\n    .setPrettyPrinting()\n    .registerTypeAdapter(GithubRelease::class.java, object : JsonDeserializer<GithubRelease> {\n        override fun deserialize(json: JsonElement, typeOfT: Type?, context: JsonDeserializationContext?): GithubRelease {\n            val o = json.asJsonObject\n            return GithubRelease(\n                parseAssets(o.get(\"assets\")),\n                strOrNull(o, \"body\"),\n                boolOr(o, \"prerelease\", false),\n                strOr(o, \"tag_name\", \"\"),\n                strOrNull(o, \"name\"),\n                strOrNull(o, \"created_at\")\n            )\n        }\n    })\n    .registerTypeAdapter(Asset::class.java, object : JsonDeserializer<Asset> {\n        override fun deserialize(json: JsonElement, typeOfT: Type?, context: JsonDeserializationContext?): Asset =\n            parseAsset(json.asJsonObject)\n    })\n    .create()\n\nprivate fun strOr(o: JsonObject, key: String, fallback: String): String {\n    val v = o.get(key)\n    return if (v == null || v.isJsonNull) fallback else v.asString\n}\n\nprivate fun strOrNull(o: JsonObject, key: String): String? {\n    val v = o.get(key)\n    return if (v == null || v.isJsonNull) null else v.asString\n}\n\nprivate fun boolOr(o: JsonObject, key: String, fallback: Boolean): Boolean {\n    val v = o.get(key)\n    return if (v == null || v.isJsonNull) fallback else v.asBoolean\n}\n\nprivate fun intOr(o: JsonObject, key: String, fallback: Int): Int {\n    val v = o.get(key)\n    return if (v == null || v.isJsonNull) fallback else v.asInt\n}\n\nprivate fun parseAsset(o: JsonObject): Asset = Asset(\n    apkUrl = strOr(o, \"browser_download_url\", \"\"),\n    contentType = strOr(o, \"content_type\", \"\"),\n    createdAt = strOr(o, \"created_at\", \"\"),\n    downloadCount = intOr(o, \"download_count\", 0),\n    id = intOr(o, \"id\", 0),\n    name = strOr(o, \"name\", \"\"),\n    state = strOr(o, \"state\", \"\"),\n    url = strOr(o, \"url\", \"\")\n)\n\nprivate fun parseAssets(value: JsonElement?): List<Asset>? {\n    if (value == null || value.isJsonNull) return null\n    val out = ArrayList<Asset>()\n    for (item in value.asJsonArray) {\n        if (item == null || item.isJsonNull) continue\n        out.add(parseAsset(item.asJsonObject))\n    }\n    return out\n}\n\ninline fun <reified T> genericType(): Type = object : TypeToken<T>() {}.type\n\ninline fun <reified T> Gson.fromJsonObject(json: String?): Result<T> {\n    return kotlin.runCatching {\n        if (json == null) throw JsonSyntaxException(\"解析字符串为空\")\n        fromJson(json, genericType<T>()) as T\n    }\n}\n\ninline fun <reified T> Gson.fromJsonArray(json: String?): Result<List<T>> {\n    return kotlin.runCatching {\n        if (json == null) throw JsonSyntaxException(\"解析字符串为空\")\n        val type = TypeToken.getParameterized(List::class.java, T::class.java).type\n        @Suppress(\"UNCHECKED_CAST\")\n        val list = fromJson(json, type) as List<T?>\n        list.filterNotNull()\n    }\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.constant.AppConst",
+      "path": "stubs/io/legado/app/constant/AppConstStub.kt",
+      "content": "package io.legado.app.constant\n\nimport io.legado.app.help.update.AppVariant\n\n/** 边界替身：AppConst.appInfo（versionName / appVariant 由 harness 脚本设置）。 */\nclass AppInfo(var versionCode: Long = 0L, var versionName: String = \"\", var appVariant: AppVariant = AppVariant.UNKNOWN)\n\nobject AppConst {\n    var appInfo: AppInfo = AppInfo(1L, \"1.0.0\", AppVariant.OFFICIAL)\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.domain.gateway.OtherSettingsGateway",
+      "path": "stubs/io/legado/app/domain/gateway/OtherSettingsGatewayStub.kt",
+      "content": "package io.legado.app.domain.gateway\n\n/** 边界替身：OtherSettingsGateway.currentSettings（updateToVariant / updateEndpoint 由 harness 脚本设置）。 */\nclass OtherSettings(var updateToVariant: String = \"official_version\", var updateEndpoint: String = \"auto\")\n\ninterface OtherSettingsGateway {\n    val currentSettings: OtherSettings\n}\n\nobject OtherSettingsStub : OtherSettingsGateway {\n    override var currentSettings: OtherSettings = OtherSettings()\n}\n"
+    },
+    {
+      "symbol": "org.koin.core.context.GlobalContext",
+      "path": "stubs/org/koin/core/context/GlobalContextStub.kt",
+      "content": "package org.koin.core.context\n\n/** 边界替身：Koin GlobalContext.get().get<T>()（实例表由 harness 注册）。 */\nclass Koin {\n    val instances = HashMap<Class<*>, Any>()\n    @Suppress(\"UNCHECKED_CAST\")\n    inline fun <reified T : Any> get(): T = instances[T::class.java] as T\n}\n\nobject GlobalContext {\n    val koin = Koin()\n    fun get(): Koin = koin\n}\n"
+    },
+    {
+      "symbol": "kotlinx.coroutines",
+      "path": "stubs/kotlinx/coroutines/CoroutinesStub.kt",
+      "content": "package kotlinx.coroutines\n\nimport kotlin.coroutines.Continuation\nimport kotlin.coroutines.EmptyCoroutineContext\nimport kotlin.coroutines.startCoroutine\n\n/** 边界替身：协程超时/作用域只保留同步面（本 case 所有 HTTP stub 同步返回，不走真实挂起/计时）。 */\nclass CoroutineScope\n\nopen class CancellationException(message: String? = null) : java.util.concurrent.CancellationException(message)\n\nclass TimeoutCancellationException(message: String? = null) : CancellationException(message)\n\nsuspend fun <T> withTimeoutOrNull(timeMillis: Long, block: suspend CoroutineScope.() -> T): T? {\n    var holder: Result<T>? = null\n    block.startCoroutine(CoroutineScope(), Continuation<T>(EmptyCoroutineContext) { holder = it })\n    val got = holder ?: error(\"stub withTimeoutOrNull: suspend 块未同步完成\")\n    return got.fold(onSuccess = { it }, onFailure = { e -> if (e is TimeoutCancellationException) null else throw e })\n}\n\nsuspend fun <T> withTimeout(timeMillis: Long, block: suspend CoroutineScope.() -> T): T {\n    var holder: Result<T>? = null\n    block.startCoroutine(CoroutineScope(), Continuation<T>(EmptyCoroutineContext) { holder = it })\n    val got = holder ?: error(\"stub withTimeout: suspend 块未同步完成\")\n    return got.getOrThrow()\n}\n"
+    },
+    {
+      "symbol": "io.legado.app.help.coroutine.Coroutine",
+      "path": "stubs/io/legado/app/help/coroutine/CoroutineStub.kt",
+      "content": "package io.legado.app.help.coroutine\n\nimport kotlinx.coroutines.CoroutineScope\nimport kotlin.coroutines.Continuation\nimport kotlin.coroutines.EmptyCoroutineContext\nimport kotlin.coroutines.startCoroutine\n\n/** 边界替身：Coroutine.async(scope) 同步执行块并保留结果（harness 通过 value 观察）。 */\nclass Coroutine<T> private constructor(val value: T) {\n    companion object {\n        fun <T> async(scope: CoroutineScope, block: suspend () -> T): Coroutine<T> {\n            var holder: Result<T>? = null\n            block.startCoroutine(Continuation<T>(EmptyCoroutineContext) { holder = it })\n            val got = holder ?: error(\"stub Coroutine.async: suspend 块未同步完成\")\n            return Coroutine(got.getOrThrow())\n        }\n    }\n}\n"
+    },
+    {
+      "symbol": "okhttp3",
+      "path": "stubs/okhttp3/OkHttp3Stub.kt",
+      "content": "package okhttp3\n\n/** 边界替身：okhttp3 只保留 AppUpdateGitHub/Http stub 用到的请求响应模型。 */\nclass Headers(private val pairs: List<Pair<String, String>>) {\n    operator fun get(name: String): String? = pairs.firstOrNull { it.first.equals(name, ignoreCase = true) }?.second\n    fun names(): Set<String> = pairs.map { it.first }.toSet()\n    override fun toString(): String = pairs.joinToString(\",\") { it.first + \"=\" + it.second }\n    companion object {\n        fun of(vararg pairsIn: Pair<String, String>): Headers = Headers(pairsIn.toList())\n    }\n}\n\nclass Request internal constructor(val urlText: String, val headers: Headers) {\n    class Builder {\n        private var urlValue: String = \"http://localhost/\"\n        private val headerPairs = ArrayList<Pair<String, String>>()\n        fun url(u: String): Builder { urlValue = u; return this }\n        fun header(name: String, value: String): Builder {\n            headerPairs.removeAll { it.first.equals(name, true) }\n            headerPairs.add(name to value)\n            return this\n        }\n        fun build(): Request = Request(urlValue, Headers(headerPairs.toList()))\n    }\n}\n\nclass ResponseBody(private val content: String) {\n    fun string(): String = content\n}\n\nclass Response(\n    val request: Request,\n    val code: Int,\n    val message: String,\n    val headers: Headers,\n    val body: ResponseBody\n) : java.io.Closeable {\n    val isSuccessful: Boolean get() = code in 200..299\n    override fun close() {}\n}\n\nclass Call\n\nclass OkHttpClient\n"
+    },
+    {
+      "symbol": "io.legado.app.help.http",
+      "path": "stubs/io/legado/app/help/http/HttpStub.kt",
+      "content": "package io.legado.app.help.http\n\nimport okhttp3.Call\nimport okhttp3.Headers\nimport okhttp3.OkHttpClient\nimport okhttp3.Request\nimport okhttp3.Response\nimport okhttp3.ResponseBody\n\n/** 边界替身：HTTP 传输脚本化（队列应答 + 请求记录；未入 golden 的网络本体不在对拍面）。 */\ndata class HttpReply(val code: Int, val headers: Headers, val body: String)\n\nobject HttpStubState {\n    val queue = ArrayList<HttpReply>()\n    val requests = ArrayList<Pair<String, Headers>>()\n    var failWith: Throwable? = null\n}\n\nval okHttpClient: OkHttpClient = OkHttpClient()\n\nfun ResponseBody.text(): String = this.string()\n\nsuspend fun OkHttpClient.newCallResponse(\n    retry: Int = 0,\n    onCall: ((Call) -> Unit)? = null,\n    builder: Request.Builder.() -> Unit\n): Response {\n    val requestBuilder = Request.Builder()\n    requestBuilder.builder()\n    val request = requestBuilder.build()\n    HttpStubState.requests.add(request.urlText to request.headers)\n    HttpStubState.failWith?.let { val failure = it; HttpStubState.failWith = null; throw failure }\n    val reply = HttpStubState.queue.removeAt(0)\n    return Response(request, reply.code, \"\", reply.headers, ResponseBody(reply.body))\n}\n"
+    }
+  ]
+}
