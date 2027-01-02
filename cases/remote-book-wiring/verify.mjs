@@ -59,6 +59,8 @@ const PRODUCTS = [
    '2406eb7678bc907144fffdf88897c01c62f0febb23dcd24553fc94943cc53c00'],
   ['entry/src/main/ets/model/remote/RemoteBook.ets',
    'd39449e724b0aebcd4a5cbbf9479107f62f878f265db19f36fd45f414286338f'],
+  ['entry/src/main/ets/model/localBook/LocalBook.ets',
+   '8ec28472de52baf5c51fffedeefed1e8c583fe50bb1b2897996ffd6e05ca5a24'],
   ['entry/src/main/ets/data/repository/RemoteBookRepository.ets',
    'e1e71a1c14350f3d7674b0a2eb7a8b978eceeb85b9cd7149930c338bae02105c'],
   ['entry/src/main/ets/ui/book/import/RemoteBookScreen.ets',

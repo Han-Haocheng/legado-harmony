@@ -37,14 +37,15 @@ node scripts/gate-harmony-slice.mjs --case remote-book-wiring --no-cache --json
 
 | 文件 | sha256 |
 |---|---|
-| `cases/remote-book-wiring/verify.mjs` | `e630aaeed5cac498e63cb46009eadc1760ea0b9e1e70220ca0f97c03fbc10b69` |
+| `cases/remote-book-wiring/verify.mjs` | `4bd765b3921b58ca43b8c4427cd3b9d2140a36d324860821aea2a3aa94456ac9` |
 | `cases/remote-book-wiring/case.json` | `d132f3af2799ad0c148379f495cbd4b44433ea0bfc8240159dd11e5ce17a68b4` |
-| `cases/remote-book-wiring/prepare.mjs` | `e49bf77d85eb4461678a3e8238912948cbd804011114ee1add5b6b8b751480cc` |
+| `cases/remote-book-wiring/prepare.mjs` | `92f0a957062809b237d6478a556e09c6ee8bbc73367f5286a81f40af4da1d9c5` |
 | `entry/src/main/ets/service/remote/RemoteBookPlatform.ets` | `3e0eddd5949aa7ec2ada5b7f115dad66b1fd752eab0681e34001071efa62afb8` |
 | `entry/src/main/ets/service/remote/RemoteBookImportBridge.ets` | `808e65f895d04f3f03d43541986d63403de5796bd94c2e93294507078e9b85ed` |
 | `entry/src/main/ets/di/AppModule.ets`（组合根装配：两端口安装/importFiles 真桥/启动 upConfig） | `e2026e416688d950110dd19d46c964ce1ecfcd0a71182813544b3cd0bf4a7283` |
 | `entry/src/main/ets/model/remote/RemoteBookWebDav.ets` | `2406eb7678bc907144fffdf88897c01c62f0febb23dcd24553fc94943cc53c00` |
 | `entry/src/main/ets/model/remote/RemoteBook.ets` | `d39449e724b0aebcd4a5cbbf9479107f62f878f265db19f36fd45f414286338f` |
+| `entry/src/main/ets/model/localBook/LocalBook.ets` | `8ec28472de52baf5c51fffedeefed1e8c583fe50bb1b2897996ffd6e05ca5a24` |
 | `entry/src/main/ets/data/repository/RemoteBookRepository.ets` | `e1e71a1c14350f3d7674b0a2eb7a8b978eceeb85b9cd7149930c338bae02105c` |
 | `entry/src/main/ets/ui/book/import/RemoteBookScreen.ets` | `b197fb3a2742ef4ca8f89aab76ca9b6b7d5a877f8480c2be8df145637d1956bc` |
 
