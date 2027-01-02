@@ -95,7 +95,7 @@ apk2hap verify-fidelity --golden cases/bookhelp-content/golden.json --actual out
 apk2hap gen-golden --lang jvm --src .tmp-work/refs/bookhelp-content/closure \
   --main .tmp-work/refs/bookhelp-content/closure/Main.kt \
   --manual-extractions cases/bookhelp-content/manual-extractions.json \
-  --out out/case/bookhelp-content/golden-out --logs out/logs/case-bookhelp-content-gen --json
+  --out out/case/bookhelp-content/golden-out --logs out/logs/bookhelp-content/gen --json
 ```
 
 ## 固定产物 sha256
