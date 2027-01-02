@@ -64,7 +64,7 @@ const PRODUCTS = [
   ['entry/src/main/ets/view/ReaderView.ets',
    '6259480120b5b8e4c2edd23ce876871b2f2e7191d938dbba4e27fd0e8f3cdf0e'],
   ['entry/src/main/ets/di/AppModule.ets',
-   'b23e99bafaab28e7339f8b9c91fd4be0219ae3c213f56759f377cb9bc613c076'],
+   'e2026e416688d950110dd19d46c964ce1ecfcd0a71182813544b3cd0bf4a7283'],
   ['entry/src/main/ets/data/BookDaoImpl.ets',
    'c2ad2f772c01f348460b60aa9002013e89a23fa0daed29a060659f24c34d3c11'],
 ];

@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "id": "remote-book-wiring",
+  "title": "远程书导入平台装配与落库桥（#796）：端口 7+1 方法 / 装配顺序 / importFiles 真桥 / 沙箱落盘替身 / 启动 upConfig 触发 / 旧文案清理（源级判据 + 平台替身行为重放；无 golden）",
+  "lang": "js-ts",
+  "mode": "stages",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/model/remote/RemoteBookWebDav.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/model/remote/RemoteBook.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/data/repository/RemoteBookRepository.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/book/LocalBook.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/App.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd；本机工作副本 /mnt/d/Project/legado-with-MD3。本 case 是装配接线卡（0 golden / 无 fidelity），只给源级判据与平台替身行为重放（见 README 证据边界）。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "产品依赖显式钉（#459）：产品 sha 漂移即 fail-closed 退 2",
+      "argv": ["node", "cases/remote-book-wiring/prepare.mjs"],
+      "optional": false,
+      "expect": { "exit": 0 }
+    },
+    {
+      "name": "verify",
+      "title": "源级判据（15 项）+ 平台替身与落库桥行为重放（13 项）",
+      "argv": ["node", "cases/remote-book-wiring/verify.mjs", "--stage", "all", "--json"],
+      "optional": false,
+      "expect": { "exit": 0 }
+    }
+  ],
+  "expected": {
+    "scenarios": 2,
+    "items": 28,
+    "note": "s1 = 15 项源级判据（接口 7+1 方法派生覆盖 / 装配顺序 / importFiles 真桥 / 沙箱落盘替身 / 启动 upConfig 触发 / 旧文案清理 / 模型 sha 未越界 / reuse-index 登记 / 无反向依赖）；s2 = 13 项行为重放（平台替身 11 项 + 落库桥调用序与回读 2 项）。无 golden / 无 fidelity：本卡不产等价性证据，只给装配接线与替身控制流的可断言读数（见 README 证据边界）。"
+  }
+}

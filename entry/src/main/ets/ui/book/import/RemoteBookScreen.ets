@@ -13,12 +13,13 @@
  *   [x] 3. 删除服务器（RemoteBookRepository.deleteServer）
  *   [x] 4. 记住当前服务器（ImportBookSettings.remoteServerId 落库）
  *   [x] 5. 返回宿主
- *   [ ] 6. 远程书列表（WebDAV 列目录 / 进入子目录）：不可用 —— model/remote/RemoteBookManager.kt 与
- *          RemoteBookWebDav.kt 未移植（grep RemoteBookManager → 0），端上只有服务器的表读写
- *   [ ] 7. 下载 / 导入远程压缩包（DownloadArchive / ImportArchiveConfirmed）：不可用 —— 依赖 6
- *   [ ] 8. 远程书搜索 / 排序 / 多选：不可用 —— 依赖 6，本页不摆无效控件
- *   [ ] 9. 文件夹选择导入（BookFolderPicked）：不可用 —— 依赖 6
- *   [ ] 10. 打开远程书（OpenBook / NavigateToBook）：不可用 —— 依赖 6
+ *   [ ] 6. 远程书列表（WebDAV 列目录 / 进入子目录）：未接线 —— 模型（RemoteBookManager / RemoteBookWebDav）
+ *          与平台端口已移植装配（#795/#796），本屏视图层未接，端上只做服务器的表读写
+ *   [ ] 7. 下载 / 导入远程压缩包（DownloadArchive / ImportArchiveConfirmed）：未接线 —— 底层下载落盘与
+ *          LocalBook.importFiles 落库桥已装配（#796），本屏未接按钮
+ *   [ ] 8. 远程书搜索 / 排序 / 多选：未接线 —— 依赖 6，本页不摆无效控件
+ *   [ ] 9. 文件夹选择导入（BookFolderPicked）：未接线 —— 依赖 6
+ *   [ ] 10. 打开远程书（OpenBook / NavigateToBook）：未接线 —— 依赖 6
  *
  * 数据：AppModule.remoteBookRepository（servers 表 CRUD，真实）、ImportBookSettingsRepository（记住服务器）。
  *   本页不新造数据层，也不伪造远程列表。
@@ -329,8 +330,8 @@ export struct RemoteBookScreen {
           .fontColor(HosColors.textPrimary)
           .margin({ top: HosSpacing.xxl })
           .width('100%')
-        Text('不可用：上游 book/import/remote 的远程书模型（RemoteBookManager / RemoteBookWebDav）未移植，'
-          + '端上只能读写 servers 表里的服务器配置，无法列 WebDAV 目录、下载或导入远程书。')
+        Text('暂未接线：远程书模型（RemoteBookManager / RemoteBookWebDav）、平台端口与下载落库桥已移植装配，'
+          + '但本屏的远程目录浏览 / 下载 / 导入视图尚未接入；当前可读写 servers 表里的服务器配置。')
           .fontSize(HosType.body3)
           .fontColor(HosColors.textSecondary)
           .margin({ top: HosSpacing.sm })

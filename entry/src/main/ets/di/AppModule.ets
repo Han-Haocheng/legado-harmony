@@ -106,6 +106,10 @@ import { BookmarkRepository } from '../data/repository/BookmarkRepository';
 import { BookmarkRepositoryImpl } from '../data/repository/BookmarkRepositoryImpl';
 import { RemoteBookRepository } from '../data/repository/RemoteBookRepository';
 import { AppWebDav } from '../help/AppWebDav';
+import { RemoteBook } from '../model/remote/RemoteBook';
+import { RemoteBookWebDav } from '../model/remote/RemoteBookWebDav';
+import { RemoteBookWebDavPlatformImpl, RemoteBookShelfPortImpl } from '../service/remote/RemoteBookPlatform';
+import { RemoteBookImportBridge } from '../service/remote/RemoteBookImportBridge';
 import { AppConfigStore } from '../help/config/AppConfigStore';
 import { PreferKey } from '../constant/PreferKey';
 import { BookContentProcessRepository } from '../data/repository/BookContentProcessRepository';
@@ -599,6 +603,11 @@ export class AppModule {
       const store: relationalStore.RdbStore = AppDatabase.getStore();
       AppModule.bookRepo = new BookRepositoryImpl(store);
       AppModule.chapterRepo = new BookChapterDaoImpl(store);
+      // #796：远程书平台端口必须在任何 AppWebDav.upConfig()/RemoteBookWebDav.create 之前安装
+      // （RemoteBookWebDav 构造时捕获 platformPort，晚装无效；shelf 端口供 RemoteBook.fromWebDavFile 同步查询书架）
+      RemoteBookWebDav.installPlatform(new RemoteBookWebDavPlatformImpl(context.filesDir,
+        (book: Book): Promise<void> => AppModule.books.update(book)));
+      RemoteBook.installShelfPort(new RemoteBookShelfPortImpl(store));
       // 装饰一层：load / save 都把「当前阅读设置」同步到内存快照（正文管线的同步读取口）
       AppModule.settingsRepo = new ReadConfigTrackingStore(new AppConfigStoreDaoImpl(context));
       AppModule.replaceRuleRepo = new ReplaceRuleDaoImpl(store);
@@ -692,6 +701,8 @@ export class AppModule {
       AppModule.homepageSettingsRepositoryInstance = new HomepageSettingsRepository();
       AppModule.importBookSettingsRepositoryInstance = new ImportBookSettingsRepository();
       // #795：RemoteBookRepository 依赖 AppWebDav（defaultBookWebDav）+ 设置/导入/落库端口；须在 backupSettingsRepository 之后装配
+      // #796：LocalBook.importFiles 落库桥（prepare 预解压 → 规划落库 → getBook 回读持久行）
+      const remoteImportBridge: RemoteBookImportBridge = new RemoteBookImportBridge(context, AppModule.books);
       AppModule.remoteBookRepositoryInstance = new RemoteBookRepository({
         serverDao: AppModule.server,
         appWebDav: AppWebDav.of(AppModule.backupSettingsRepository),
@@ -699,10 +710,7 @@ export class AppModule {
           const value: number = compatDsLong(AppConfigStore.preferences, PreferKey.remoteServerId, Number.NaN);
           return Number.isNaN(value) ? null : value;
         },
-        // 落库桥（LocalBook.importFiles）装配属 #796；此处 fail-closed，不伪造导入结果
-        importFiles: (_uri: string): Book[] => {
-          throw new Error('RemoteBookRepository: importFiles 端口未装配（#796 落库桥）');
-        },
+        importFiles: (uri: string): Promise<Book[]> => remoteImportBridge.importFiles(uri),
         saveBook: async (book: Book): Promise<void> => {
           await AppModule.books.update(book);
         },
@@ -915,6 +923,17 @@ export class AppModule {
       // ④ CookieStore（上游 appDb.cookieDao）：未注入时用 MemoryCookieDao，重启丢登录态。
       CookieStore.installCookieDao(AppModule.cookie);
 
+      // #796：上游 App.kt:193-201 在 onCreate 订阅备份设置变化并调 AppWebDav.upConfig()；
+      // 本端等价装配点放组合根末尾（fire-and-forget，不阻塞启动）。
+      const appWebDav: AppWebDav = AppWebDav.of(AppModule.backupSettingsRepository);
+      appWebDav.upConfig().catch((err: Error): void => {
+        Logger.warn('AppModule init: WebDAV 配置刷新失败：' + err.message);
+      });
+      AppModule.backupSettingsRepository.subscribe((): void => {
+        appWebDav.upConfig().catch((err: Error): void => {
+          Logger.warn('AppModule init: WebDAV 配置变更刷新失败：' + err.message);
+        });
+      });
       AppModule.initialized = true;
       Logger.info('AppModule initialized');
     } catch (err) {
