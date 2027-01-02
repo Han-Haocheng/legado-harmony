@@ -22,6 +22,6 @@ assertProductPins({
     ['entry/src/main/ets/help/audio/TtsEnginePort.ets',
      '02f6aab8313c3ef1c80bbc30e775cb71c56d87d0b8d24a60976ee61d1558b7c7'],
     ['entry/src/main/ets/entryability/EntryAbility.ets',
-     '321cd0cc33600a5e6c1a6d528493d90df7624c0eee068d5a9a348ece83b70b0e'],
+     '2c959780bbb75228a742ad5b963efffae7ef4f798bb659dd4767f81cdb7a1ea6'],
   ],
 });

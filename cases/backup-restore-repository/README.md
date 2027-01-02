@@ -73,7 +73,7 @@ node cases/_shared/runner.mjs --case backup-restore-repository
 ```text
 50a8596fa6267c52469066e66807c095cebc401693fd3ad689677aea060e29a9  entry/src/main/ets/data/repository/BackupRestoreRepository.ets
 3bde76dfb01c3f81be9c00fd8ef76c7a83d5b234189bf618061da749bd0d78c0  entry/src/main/ets/help/storage/Restore.ets
-d1183c027a868ffa455dbe118bd930ff97f63fd4dda3f56d64272c3141c1fd78  entry/src/main/ets/di/AppModule.ets
+b23e99bafaab28e7339f8b9c91fd4be0219ae3c213f56759f377cb9bc613c076  entry/src/main/ets/di/AppModule.ets
 18cb9573aecea2d3292ddee0bcf9c25734612b6028c1875f7bc030bd53ee84d7  cases/backup-restore-repository/check.ts
 929608be0fd8823dba3fabbf3ab1f5d6c4f88e29b1ac5baee75a935b82c12007  cases/backup-restore-repository/replay-plan.json
 bc23b061ff9f2b4d73b4c3ea474f67a38d46c28f3344d0631ba9871b2cca6ebf  cases/backup-restore-repository/golden.json

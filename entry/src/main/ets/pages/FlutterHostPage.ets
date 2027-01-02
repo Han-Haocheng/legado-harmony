@@ -36,6 +36,8 @@ struct FlutterHostPage {
     AppConfigBootstrap.ready(host)
       .then((): Promise<void> => AppModule.init(host))
       .then((): void => {
+        // 卡 A（issue #773）：投递 AppModule.init 之前排队的缓存书通知动作
+        AppModule.cacheBookServiceHost.drainPending();
         BusBootState.markReady();
         this.bootPhase = 'ready';
         this.detail = 'bus ready';
