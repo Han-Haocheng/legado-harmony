@@ -21,7 +21,8 @@ class _PendingItem {
 const List<_PendingItem> _kPendingItems = <_PendingItem>[
   _PendingItem('书源管理与编辑', 'source/book/edit',
       '编辑页已迁 Flutter /source/book/edit（source.get/save + source.delete/source.import，仅契约投影字段）；'
-      '规则字段 66 项 + 3 开关与发现页书源管理（列表/分组/批量）仍走 ArkTS 侧；调试已迁 Flutter /source/book/debug'),
+      '规则字段 66 项 + 3 开关与发现页书源管理（列表/分组/批量）仍走 ArkTS 侧；调试已迁 Flutter /source/book/debug；'
+      '自动补全/复制书源/粘贴书源 3 项禁用（ArkTS 已实现；Flutter 因仅 7 字段投影 / 整源 JSON 无契约无法接）'),
   _PendingItem('RSS 订阅源管理', 'source/rss/manage · source/rss/edit',
       '订阅源增删改仍走 ArkTS 侧'),
   _PendingItem('RSS 源调试', 'rss/source/debug', '源规则调试仍走 ArkTS 侧'),
