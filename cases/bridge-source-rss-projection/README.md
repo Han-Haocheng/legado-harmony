@@ -56,7 +56,7 @@
 | case | prepare / replay / fidelity 三 stage PASS |
 | 产品依赖钉 | `prepare.mjs` 16 条（SourceMethods / RssMethods / BusSpec / BusPage / BookSource / RssSource / RssArticle / BaseRssArticle / 规则实体 8 文件） |
 | 契约文档 | `docs/flutter-contract-requirements.md` 对应 5 行（source.list/get、rssSource.list/get、rss.article.listByOrigin）已写明字段口径 |
-| registry | 不变（139）：仅投影字段扩展，无新增/改名方法，`gen-flutter-bus.mjs --check` 通过 |
+| registry | 仅投影字段扩展、无新增/改名方法；registry 数由 `gen-flutter-bus.mjs --check` 校验一致（不写死数字） |
 
 ## 复现
 
