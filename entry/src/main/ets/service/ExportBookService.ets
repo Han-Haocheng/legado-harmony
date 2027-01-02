@@ -223,9 +223,11 @@ export interface ExportBookContentPort {
   nameExcludeExtension(path: string): string;
 }
 
-/** 文件输出流端口（txt 走 bufferedWriter；epub 写侧经 epub 端口消费） */
+/** 文件输出流端口（txt 走 bufferedWriter；epub 写侧经 epub 端口消费，二进制走 writeBytes） */
 export interface ExportOutputStream {
   bufferedWriter(charset: string): ExportTextWriter;
+  /** 上游 java.io.OutputStream.write(byte[])：epub 打包字节直写（zip 二进制，不经文本 writer） */
+  writeBytes(bytes: Uint8Array): void;
   close(): void;
 }
 
@@ -520,10 +522,11 @@ export class ExportBookService {
   private groupKey: string = '';
   private readonly waitExportBooks: Map<string, ExportConfig> = new Map<string, ExportConfig>();
   private exportJobActive: boolean = false;
-  private currentExportSettings: BookExportSettings = new BookExportSettings();
+  /** 上游 inner class CustomExporter 需读取当前导出配置；ArkTS 无 inner class，同文件顶层类共享公开（同 #766 口径） */
+  currentExportSettings: BookExportSettings = new BookExportSettings();
   private currentTargetLanguage: string = 'zh';
-  private currentDefaultReplaceEnabled: boolean = true;
-  private currentChineseConverterType: number = 0;
+  currentDefaultReplaceEnabled: boolean = true;
+  currentChineseConverterType: number = 0;
   private notificationContentText: string = '';
 
   constructor(ports: ExportBookPorts | null = null) {
