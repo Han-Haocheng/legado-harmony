@@ -14,6 +14,19 @@
 //   7. bus 读数行：phase / caps / 书本数 / 当前视图 / drift / subscribed / received（句柄 busReadout）；
 //   8. 加书入口（#527 批④）：AppBar 加号 → 命名路由 /book（哨兵参数 '__add__'）→
 //      book_page 的 addBook 表单；pop 携带新 bookUrl 时接着落到详情页，取消原样回书架。
+//   9. 卡片角标三件（#377）：
+//      - 未读角标：max(totalChapterNum - durChapterIndex - 1, 0) > 0 时显示数字
+//        （语义对齐 BookshelfModels.ets:68-69 getUnreadChapterNum() / 上游 BookShelfItem.kt:52）；
+//      - 更新圆点：lastCheckCount > 0 时显示（BookshelfModels.ets:63-65 isNew() / 上游 BookShelfItem.kt:50）；
+//      - 类型标签：按上游 BookItem.kt:767-779 when 顺序取位（视频→音频→漫画→网页文件→本地→小说），
+//        位定义见 constant/BookType.ets；
+//      - 位置：未读角标/更新圆点贴封面左上角（避让右上角 PopupMenuButton ⋯），类型标签贴封面左下角带半透明底；
+//      - 字段均以 (book[key] as num?) 容错，缺失/null 保守不渲染；键 Key('shelfUnreadBadge') /
+//        Key('shelfUpdateDot') / Key('shelfTypeLabel') 供设备点检。
+//      - 与上游差异登记：上游受设置门控（showUnread / showUnreadNew / showTip，默认 true/true/false，
+//        见 BookItem.kt:766-778：未读需 showUnread、更新圆点需 showUnread && showUnreadNew、类型标签需 showTip）；
+//        Flutter 书架当前不读这些设置键，三件默认渲染（按 #377 卡片判据要求可见可断言）；因此默认状态
+//        下类型标签与上游默认（showTip=false 不显示）不同，后续接设置键时再对齐门控。
 
 import 'dart:async';
 
@@ -472,6 +485,26 @@ class _ShelfPageState extends State<ShelfPage> {
   }
 }
 
+// #377 类型标签：按上游 BookItem.kt:767-779 when 顺序取位（位定义见 constant/BookType.ets）。
+String _bookTypeLabel(int type) {
+  if ((type & 0x4) != 0) {
+    return '视频';
+  }
+  if ((type & 0x20) != 0) {
+    return '音频';
+  }
+  if ((type & 0x40) != 0) {
+    return '漫画';
+  }
+  if ((type & 0x80) != 0) {
+    return '网页文件';
+  }
+  if ((type & 0x100) != 0) {
+    return '本地';
+  }
+  return '小说';
+}
+
 class _BookCard extends StatelessWidget {
   const _BookCard({
     required this.book,
@@ -491,7 +524,21 @@ class _BookCard extends StatelessWidget {
     final String author = (book['author'] as String?) ?? '';
     final String latest = (book['latestChapterTitle'] as String?) ?? '';
     final String cover = (book['coverUrl'] as String?) ?? '';
-    final int durIndex = ((book['durChapterIndex'] as num?) ?? 0).toInt();
+    final num? durRaw = book['durChapterIndex'] as num?;
+    final int durIndex = (durRaw ?? 0).toInt();
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+    // #377 角标数据：全部 as num? 容错，缺失/null 保守不渲染。
+    final num? totalRaw = book['totalChapterNum'] as num?;
+    final num? lastCheckRaw = book['lastCheckCount'] as num?;
+    final num? typeRaw = book['type'] as num?;
+    final int diff = (totalRaw == null || durRaw == null)
+        ? 0
+        : totalRaw.toInt() - durRaw.toInt() - 1;
+    final int unread = diff > 0 ? diff : 0;
+    final bool showUnread = unread > 0;
+    final bool showUpdateDot = lastCheckRaw != null && lastCheckRaw.toInt() > 0;
+    final String? typeLabel = typeRaw == null ? null : _bookTypeLabel(typeRaw.toInt());
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -518,6 +565,67 @@ class _BookCard extends StatelessWidget {
                             child: Icon(Icons.menu_book_outlined, size: 40),
                           ),
                         ),
+                  if (showUnread || showUpdateDot)
+                    Positioned(
+                      left: 4,
+                      top: 4,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          if (showUnread)
+                            Container(
+                              key: const Key('shelfUnreadBadge'),
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                              constraints: const BoxConstraints(minWidth: 20),
+                              decoration: BoxDecoration(
+                                color: scheme.error,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                '$unread',
+                                textAlign: TextAlign.center,
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: scheme.onError,
+                                  fontWeight: FontWeight.w600,
+                                  height: 1.2,
+                                ),
+                              ),
+                            ),
+                          if (showUnread && showUpdateDot) const SizedBox(width: 4),
+                          if (showUpdateDot)
+                            Container(
+                              key: const Key('shelfUpdateDot'),
+                              width: 8,
+                              height: 8,
+                              decoration: BoxDecoration(
+                                color: scheme.primary,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  if (typeLabel != null)
+                    Positioned(
+                      left: 0,
+                      bottom: 0,
+                      child: Container(
+                        key: const Key('shelfTypeLabel'),
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: scheme.inverseSurface.withValues(alpha: 0.78),
+                          borderRadius: const BorderRadius.only(
+                            topRight: Radius.circular(6),
+                          ),
+                        ),
+                        child: Text(
+                          typeLabel,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: scheme.onInverseSurface,
+                          ),
+                        ),
+                      ),
+                    ),
                   Positioned(
                     right: 4,
                     top: 4,

@@ -283,6 +283,8 @@ struct Index {
       // 设置系统就绪先于任何设置读取（上游 App.onCreate 首行的等价物）
       await AppConfigBootstrap.ready(host as common.UIAbilityContext);
       await AppModule.init(host as common.UIAbilityContext);
+      // 卡 A（issue #773）：投递 AppModule.init 之前排队的缓存书通知动作
+      AppModule.cacheBookServiceHost.drainPending();
       const config = await AppModule.settings.loadReadConfig();
       MainNavigator.publishReadTheme(config.theme);
       MainNavigator.applyPersistedFontScale();

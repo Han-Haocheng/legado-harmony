@@ -1,0 +1,1055 @@
+[
+  {
+    "scenario": "source.get 全字段书源",
+    "pages": [
+      {
+        "text": "keys=bookSourceComment,bookSourceGroup,bookSourceName,bookSourceType,bookSourceUrl,bookUrlPattern,concurrentRate,coverDecodeJs,customButton,customOrder,enabled,enabledCookieJar,enabledExplore,eventListener,exploreScreen,exploreUrl,group,header,homepageModules,jsLib,lastUpdateTime,loginCheckJs,loginUi,loginUrl,name,respondTime,ruleBookInfo,ruleContent,ruleExplore,ruleReview,ruleSearch,ruleToc,searchUrl,sourceUrl,type,variableComment,weight"
+      },
+      {
+        "text": "bookSourceComment=\"书源注释\""
+      },
+      {
+        "text": "bookSourceGroup=\"分组一,分组二\""
+      },
+      {
+        "text": "bookSourceName=\"书源甲\""
+      },
+      {
+        "text": "bookSourceType=2"
+      },
+      {
+        "text": "bookSourceUrl=\"https://book.example/source-a\""
+      },
+      {
+        "text": "bookUrlPattern=\"https://book.example/book/\\\\d+\""
+      },
+      {
+        "text": "concurrentRate=\"5/100\""
+      },
+      {
+        "text": "coverDecodeJs=\"coverDecodeJs-value\""
+      },
+      {
+        "text": "customButton=true"
+      },
+      {
+        "text": "customOrder=17"
+      },
+      {
+        "text": "enabled=false"
+      },
+      {
+        "text": "enabledCookieJar=false"
+      },
+      {
+        "text": "enabledExplore=false"
+      },
+      {
+        "text": "eventListener=true"
+      },
+      {
+        "text": "exploreScreen=\"exploreScreen-value\""
+      },
+      {
+        "text": "exploreUrl=\"exploreUrl-value\""
+      },
+      {
+        "text": "group=\"分组一,分组二\""
+      },
+      {
+        "text": "header=\"{\\\"User-Agent\\\":\\\"case-ua\\\"}\""
+      },
+      {
+        "text": "homepageModules=\"[{\\\"title\\\":\\\"模块\\\"}]\""
+      },
+      {
+        "text": "jsLib=\"jsLib-value\""
+      },
+      {
+        "text": "lastUpdateTime=1700000000123"
+      },
+      {
+        "text": "loginCheckJs=\"loginCheckJs-value\""
+      },
+      {
+        "text": "loginUi=\"[{\\\"name\\\":\\\"user\\\"}]\""
+      },
+      {
+        "text": "loginUrl=\"https://book.example/login\""
+      },
+      {
+        "text": "name=\"书源甲\""
+      },
+      {
+        "text": "respondTime=4321"
+      },
+      {
+        "text": "ruleBookInfo.author=\"info-author\""
+      },
+      {
+        "text": "ruleBookInfo.canReName=\"info-canReName\""
+      },
+      {
+        "text": "ruleBookInfo.coverUrl=\"info-coverUrl\""
+      },
+      {
+        "text": "ruleBookInfo.downloadUrls=\"info-downloadUrls\""
+      },
+      {
+        "text": "ruleBookInfo.init=\"info-init\""
+      },
+      {
+        "text": "ruleBookInfo.intro=\"info-intro\""
+      },
+      {
+        "text": "ruleBookInfo.kind=\"info-kind\""
+      },
+      {
+        "text": "ruleBookInfo.lastChapter=\"info-lastChapter\""
+      },
+      {
+        "text": "ruleBookInfo.name=\"info-name\""
+      },
+      {
+        "text": "ruleBookInfo.relatedBooks=\"info-relatedBooks\""
+      },
+      {
+        "text": "ruleBookInfo.tocUrl=\"info-tocUrl\""
+      },
+      {
+        "text": "ruleBookInfo.updateTime=\"info-updateTime\""
+      },
+      {
+        "text": "ruleBookInfo.wordCount=\"info-wordCount\""
+      },
+      {
+        "text": "ruleContent.callBackJs=\"content-callBackJs\""
+      },
+      {
+        "text": "ruleContent.content=\"content-content\""
+      },
+      {
+        "text": "ruleContent.imageDecode=\"content-imageDecode\""
+      },
+      {
+        "text": "ruleContent.imageStyle=\"content-imageStyle\""
+      },
+      {
+        "text": "ruleContent.nextContentUrl=\"content-nextContentUrl\""
+      },
+      {
+        "text": "ruleContent.payAction=\"content-payAction\""
+      },
+      {
+        "text": "ruleContent.replaceRegex=\"content-replaceRegex\""
+      },
+      {
+        "text": "ruleContent.sourceRegex=\"content-sourceRegex\""
+      },
+      {
+        "text": "ruleContent.subContent=\"content-subContent\""
+      },
+      {
+        "text": "ruleContent.title=\"content-title\""
+      },
+      {
+        "text": "ruleContent.webJs=\"content-webJs\""
+      },
+      {
+        "text": "ruleExplore.author=\"explore-author\""
+      },
+      {
+        "text": "ruleExplore.bookList=\"explore-bookList\""
+      },
+      {
+        "text": "ruleExplore.bookUrl=\"explore-bookUrl\""
+      },
+      {
+        "text": "ruleExplore.coverUrl=\"explore-coverUrl\""
+      },
+      {
+        "text": "ruleExplore.intro=\"explore-intro\""
+      },
+      {
+        "text": "ruleExplore.kind=\"explore-kind\""
+      },
+      {
+        "text": "ruleExplore.lastChapter=\"explore-lastChapter\""
+      },
+      {
+        "text": "ruleExplore.name=\"explore-name\""
+      },
+      {
+        "text": "ruleExplore.pageParam=\"explore-pageParam\""
+      },
+      {
+        "text": "ruleExplore.updateTime=\"explore-updateTime\""
+      },
+      {
+        "text": "ruleExplore.wordCount=\"explore-wordCount\""
+      },
+      {
+        "text": "ruleReview.avatarRule=\"review-avatarRule\""
+      },
+      {
+        "text": "ruleReview.contentRule=\"review-contentRule\""
+      },
+      {
+        "text": "ruleReview.deleteUrl=\"review-deleteUrl\""
+      },
+      {
+        "text": "ruleReview.postQuoteUrl=\"review-postQuoteUrl\""
+      },
+      {
+        "text": "ruleReview.postReviewUrl=\"review-postReviewUrl\""
+      },
+      {
+        "text": "ruleReview.postTimeRule=\"review-postTimeRule\""
+      },
+      {
+        "text": "ruleReview.reviewQuoteUrl=\"review-reviewQuoteUrl\""
+      },
+      {
+        "text": "ruleReview.reviewUrl=\"review-reviewUrl\""
+      },
+      {
+        "text": "ruleReview.voteDownUrl=\"review-voteDownUrl\""
+      },
+      {
+        "text": "ruleReview.voteUpUrl=\"review-voteUpUrl\""
+      },
+      {
+        "text": "ruleSearch.author=\"search-author\""
+      },
+      {
+        "text": "ruleSearch.bookList=\"search-bookList\""
+      },
+      {
+        "text": "ruleSearch.bookUrl=\"search-bookUrl\""
+      },
+      {
+        "text": "ruleSearch.checkKeyWord=\"search-checkKeyWord\""
+      },
+      {
+        "text": "ruleSearch.coverUrl=\"search-coverUrl\""
+      },
+      {
+        "text": "ruleSearch.intro=\"search-intro\""
+      },
+      {
+        "text": "ruleSearch.kind=\"search-kind\""
+      },
+      {
+        "text": "ruleSearch.lastChapter=\"search-lastChapter\""
+      },
+      {
+        "text": "ruleSearch.name=\"search-name\""
+      },
+      {
+        "text": "ruleSearch.updateTime=\"search-updateTime\""
+      },
+      {
+        "text": "ruleSearch.wordCount=\"search-wordCount\""
+      },
+      {
+        "text": "ruleToc.chapterList=\"toc-chapterList\""
+      },
+      {
+        "text": "ruleToc.chapterName=\"toc-chapterName\""
+      },
+      {
+        "text": "ruleToc.chapterUrl=\"toc-chapterUrl\""
+      },
+      {
+        "text": "ruleToc.formatJs=\"toc-formatJs\""
+      },
+      {
+        "text": "ruleToc.isPay=\"toc-isPay\""
+      },
+      {
+        "text": "ruleToc.isVip=\"toc-isVip\""
+      },
+      {
+        "text": "ruleToc.isVolume=\"toc-isVolume\""
+      },
+      {
+        "text": "ruleToc.nextTocUrl=\"toc-nextTocUrl\""
+      },
+      {
+        "text": "ruleToc.preUpdateJs=\"toc-preUpdateJs\""
+      },
+      {
+        "text": "ruleToc.updateTime=\"toc-updateTime\""
+      },
+      {
+        "text": "searchUrl=\"searchUrl-value\""
+      },
+      {
+        "text": "sourceUrl=\"https://book.example/source-a\""
+      },
+      {
+        "text": "type=2"
+      },
+      {
+        "text": "variableComment=\"变量说明\""
+      },
+      {
+        "text": "weight=23"
+      }
+    ]
+  },
+  {
+    "scenario": "source.get 未知书源返回 null",
+    "pages": [
+      {
+        "text": "result=null"
+      }
+    ]
+  },
+  {
+    "scenario": "source.list 全量与最小书源",
+    "pages": [
+      {
+        "text": "total=2"
+      },
+      {
+        "text": "nextCursor=null"
+      },
+      {
+        "text": "items=2"
+      },
+      {
+        "text": "item0.sourceUrl=\"https://book.example/source-a\""
+      },
+      {
+        "text": "item0.name=\"书源甲\""
+      },
+      {
+        "text": "item0.bookSourceUrl=\"https://book.example/source-a\""
+      },
+      {
+        "text": "item0.ruleExplore.bookList=\"explore-bookList\""
+      },
+      {
+        "text": "item1.keys=bookSourceComment,bookSourceGroup,bookSourceName,bookSourceType,bookSourceUrl,bookUrlPattern,concurrentRate,coverDecodeJs,customButton,customOrder,enabled,enabledCookieJar,enabledExplore,eventListener,exploreScreen,exploreUrl,group,header,homepageModules,jsLib,lastUpdateTime,loginCheckJs,loginUi,loginUrl,name,respondTime,ruleBookInfo,ruleContent,ruleExplore,ruleReview,ruleSearch,ruleToc,searchUrl,sourceUrl,type,variableComment,weight"
+      },
+      {
+        "text": "item1.bookSourceComment=null"
+      },
+      {
+        "text": "item1.bookSourceGroup=\"分组二\""
+      },
+      {
+        "text": "item1.bookSourceName=\"书源乙\""
+      },
+      {
+        "text": "item1.bookSourceType=0"
+      },
+      {
+        "text": "item1.bookSourceUrl=\"https://book.example/source-b\""
+      },
+      {
+        "text": "item1.bookUrlPattern=null"
+      },
+      {
+        "text": "item1.concurrentRate=null"
+      },
+      {
+        "text": "item1.coverDecodeJs=null"
+      },
+      {
+        "text": "item1.customButton=false"
+      },
+      {
+        "text": "item1.customOrder=0"
+      },
+      {
+        "text": "item1.enabled=true"
+      },
+      {
+        "text": "item1.enabledCookieJar=true"
+      },
+      {
+        "text": "item1.enabledExplore=true"
+      },
+      {
+        "text": "item1.eventListener=false"
+      },
+      {
+        "text": "item1.exploreScreen=null"
+      },
+      {
+        "text": "item1.exploreUrl=null"
+      },
+      {
+        "text": "item1.group=\"分组二\""
+      },
+      {
+        "text": "item1.header=null"
+      },
+      {
+        "text": "item1.homepageModules=null"
+      },
+      {
+        "text": "item1.jsLib=null"
+      },
+      {
+        "text": "item1.lastUpdateTime=0"
+      },
+      {
+        "text": "item1.loginCheckJs=null"
+      },
+      {
+        "text": "item1.loginUi=null"
+      },
+      {
+        "text": "item1.loginUrl=null"
+      },
+      {
+        "text": "item1.name=\"书源乙\""
+      },
+      {
+        "text": "item1.respondTime=180000"
+      },
+      {
+        "text": "item1.ruleBookInfo=null"
+      },
+      {
+        "text": "item1.ruleContent=null"
+      },
+      {
+        "text": "item1.ruleExplore=null"
+      },
+      {
+        "text": "item1.ruleReview=null"
+      },
+      {
+        "text": "item1.ruleSearch=null"
+      },
+      {
+        "text": "item1.ruleToc=null"
+      },
+      {
+        "text": "item1.searchUrl=null"
+      },
+      {
+        "text": "item1.sourceUrl=\"https://book.example/source-b\""
+      },
+      {
+        "text": "item1.type=0"
+      },
+      {
+        "text": "item1.variableComment=null"
+      },
+      {
+        "text": "item1.weight=0"
+      }
+    ]
+  },
+  {
+    "scenario": "source.list 过滤与分页",
+    "pages": [
+      {
+        "text": "enabledTrue.total=1"
+      },
+      {
+        "text": "enabledTrue.nextCursor=null"
+      },
+      {
+        "text": "enabledTrue.urls=https://book.example/source-b"
+      },
+      {
+        "text": "groupOne.total=1"
+      },
+      {
+        "text": "groupOne.nextCursor=null"
+      },
+      {
+        "text": "groupOne.urls=https://book.example/source-a"
+      },
+      {
+        "text": "page1.total=2"
+      },
+      {
+        "text": "page1.nextCursor=\"offset:1\""
+      },
+      {
+        "text": "page1.urls=https://book.example/source-a"
+      },
+      {
+        "text": "page2.total=2"
+      },
+      {
+        "text": "page2.nextCursor=null"
+      },
+      {
+        "text": "page2.urls=https://book.example/source-b"
+      }
+    ]
+  },
+  {
+    "scenario": "rssSource.get 全字段订阅源",
+    "pages": [
+      {
+        "text": "keys=articleStyle,cacheFirst,concurrentRate,contentBlacklist,contentWhitelist,coverDecodeJs,customOrder,enableJs,enabled,enabledCookieJar,group,header,injectJs,jsLib,lastUpdateTime,loadWithBaseUrl,loginCheckJs,loginUi,loginUrl,name,preload,preloadJs,redirectPolicy,ruleArticles,ruleContent,ruleDescription,ruleImage,ruleLink,ruleNextPage,rulePubDate,ruleTitle,searchUrl,shouldOverrideUrlLoading,showWebLog,singleUrl,sortUrl,sourceComment,sourceGroup,sourceIcon,sourceName,sourceUrl,startHtml,startJs,startStyle,style,type,variableComment"
+      },
+      {
+        "text": "articleStyle=2"
+      },
+      {
+        "text": "cacheFirst=true"
+      },
+      {
+        "text": "concurrentRate=\"rss-concurrentRate\""
+      },
+      {
+        "text": "contentBlacklist=\"rss-contentBlacklist\""
+      },
+      {
+        "text": "contentWhitelist=\"rss-contentWhitelist\""
+      },
+      {
+        "text": "coverDecodeJs=\"rss-coverDecodeJs\""
+      },
+      {
+        "text": "customOrder=29"
+      },
+      {
+        "text": "enableJs=false"
+      },
+      {
+        "text": "enabled=false"
+      },
+      {
+        "text": "enabledCookieJar=false"
+      },
+      {
+        "text": "group=\"订阅分组\""
+      },
+      {
+        "text": "header=\"rss-header\""
+      },
+      {
+        "text": "injectJs=\"rss-injectJs\""
+      },
+      {
+        "text": "jsLib=\"rss-jsLib\""
+      },
+      {
+        "text": "lastUpdateTime=1700000000456"
+      },
+      {
+        "text": "loadWithBaseUrl=false"
+      },
+      {
+        "text": "loginCheckJs=\"rss-loginCheckJs\""
+      },
+      {
+        "text": "loginUi=\"rss-loginUi\""
+      },
+      {
+        "text": "loginUrl=\"rss-loginUrl\""
+      },
+      {
+        "text": "name=\"订阅源甲\""
+      },
+      {
+        "text": "preload=true"
+      },
+      {
+        "text": "preloadJs=\"rss-preloadJs\""
+      },
+      {
+        "text": "redirectPolicy=\"NEVER\""
+      },
+      {
+        "text": "ruleArticles=\"rss-ruleArticles\""
+      },
+      {
+        "text": "ruleContent=\"rss-ruleContent\""
+      },
+      {
+        "text": "ruleDescription=\"rss-ruleDescription\""
+      },
+      {
+        "text": "ruleImage=\"rss-ruleImage\""
+      },
+      {
+        "text": "ruleLink=\"rss-ruleLink\""
+      },
+      {
+        "text": "ruleNextPage=\"rss-ruleNextPage\""
+      },
+      {
+        "text": "rulePubDate=\"rss-rulePubDate\""
+      },
+      {
+        "text": "ruleTitle=\"rss-ruleTitle\""
+      },
+      {
+        "text": "searchUrl=\"rss-searchUrl\""
+      },
+      {
+        "text": "shouldOverrideUrlLoading=\"rss-shouldOverrideUrlLoading\""
+      },
+      {
+        "text": "showWebLog=true"
+      },
+      {
+        "text": "singleUrl=true"
+      },
+      {
+        "text": "sortUrl=\"rss-sortUrl\""
+      },
+      {
+        "text": "sourceComment=\"订阅注释\""
+      },
+      {
+        "text": "sourceGroup=\"订阅分组\""
+      },
+      {
+        "text": "sourceIcon=\"https://rss.example/icon.png\""
+      },
+      {
+        "text": "sourceName=\"订阅源甲\""
+      },
+      {
+        "text": "sourceUrl=\"https://rss.example/source-a\""
+      },
+      {
+        "text": "startHtml=\"rss-startHtml\""
+      },
+      {
+        "text": "startJs=\"rss-startJs\""
+      },
+      {
+        "text": "startStyle=\"rss-startStyle\""
+      },
+      {
+        "text": "style=\"rss-style\""
+      },
+      {
+        "text": "type=1"
+      },
+      {
+        "text": "variableComment=\"订阅变量说明\""
+      }
+    ]
+  },
+  {
+    "scenario": "rssSource.get 未知订阅源返回 null",
+    "pages": [
+      {
+        "text": "result=null"
+      }
+    ]
+  },
+  {
+    "scenario": "rssSource.list 全量与最小订阅源",
+    "pages": [
+      {
+        "text": "total=2"
+      },
+      {
+        "text": "nextCursor=null"
+      },
+      {
+        "text": "items=2"
+      },
+      {
+        "text": "item0.name=\"订阅源甲\""
+      },
+      {
+        "text": "item0.sourceName=\"订阅源甲\""
+      },
+      {
+        "text": "item0.group=\"订阅分组\""
+      },
+      {
+        "text": "item0.sourceGroup=\"订阅分组\""
+      },
+      {
+        "text": "item1.keys=articleStyle,cacheFirst,concurrentRate,contentBlacklist,contentWhitelist,coverDecodeJs,customOrder,enableJs,enabled,enabledCookieJar,group,header,injectJs,jsLib,lastUpdateTime,loadWithBaseUrl,loginCheckJs,loginUi,loginUrl,name,preload,preloadJs,redirectPolicy,ruleArticles,ruleContent,ruleDescription,ruleImage,ruleLink,ruleNextPage,rulePubDate,ruleTitle,searchUrl,shouldOverrideUrlLoading,showWebLog,singleUrl,sortUrl,sourceComment,sourceGroup,sourceIcon,sourceName,sourceUrl,startHtml,startJs,startStyle,style,type,variableComment"
+      },
+      {
+        "text": "item1.articleStyle=0"
+      },
+      {
+        "text": "item1.cacheFirst=false"
+      },
+      {
+        "text": "item1.concurrentRate=null"
+      },
+      {
+        "text": "item1.contentBlacklist=null"
+      },
+      {
+        "text": "item1.contentWhitelist=null"
+      },
+      {
+        "text": "item1.coverDecodeJs=null"
+      },
+      {
+        "text": "item1.customOrder=0"
+      },
+      {
+        "text": "item1.enableJs=true"
+      },
+      {
+        "text": "item1.enabled=true"
+      },
+      {
+        "text": "item1.enabledCookieJar=true"
+      },
+      {
+        "text": "item1.group=null"
+      },
+      {
+        "text": "item1.header=null"
+      },
+      {
+        "text": "item1.injectJs=null"
+      },
+      {
+        "text": "item1.jsLib=null"
+      },
+      {
+        "text": "item1.lastUpdateTime=0"
+      },
+      {
+        "text": "item1.loadWithBaseUrl=true"
+      },
+      {
+        "text": "item1.loginCheckJs=null"
+      },
+      {
+        "text": "item1.loginUi=null"
+      },
+      {
+        "text": "item1.loginUrl=null"
+      },
+      {
+        "text": "item1.name=\"订阅源乙\""
+      },
+      {
+        "text": "item1.preload=false"
+      },
+      {
+        "text": "item1.preloadJs=null"
+      },
+      {
+        "text": "item1.redirectPolicy=\"ASK_CROSS_ORIGIN\""
+      },
+      {
+        "text": "item1.ruleArticles=null"
+      },
+      {
+        "text": "item1.ruleContent=null"
+      },
+      {
+        "text": "item1.ruleDescription=null"
+      },
+      {
+        "text": "item1.ruleImage=null"
+      },
+      {
+        "text": "item1.ruleLink=null"
+      },
+      {
+        "text": "item1.ruleNextPage=null"
+      },
+      {
+        "text": "item1.rulePubDate=null"
+      },
+      {
+        "text": "item1.ruleTitle=null"
+      },
+      {
+        "text": "item1.searchUrl=null"
+      },
+      {
+        "text": "item1.shouldOverrideUrlLoading=null"
+      },
+      {
+        "text": "item1.showWebLog=false"
+      },
+      {
+        "text": "item1.singleUrl=false"
+      },
+      {
+        "text": "item1.sortUrl=null"
+      },
+      {
+        "text": "item1.sourceComment=null"
+      },
+      {
+        "text": "item1.sourceGroup=null"
+      },
+      {
+        "text": "item1.sourceIcon=\"\""
+      },
+      {
+        "text": "item1.sourceName=\"订阅源乙\""
+      },
+      {
+        "text": "item1.sourceUrl=\"https://rss.example/source-b\""
+      },
+      {
+        "text": "item1.startHtml=null"
+      },
+      {
+        "text": "item1.startJs=null"
+      },
+      {
+        "text": "item1.startStyle=null"
+      },
+      {
+        "text": "item1.style=null"
+      },
+      {
+        "text": "item1.type=0"
+      },
+      {
+        "text": "item1.variableComment=null"
+      }
+    ]
+  },
+  {
+    "scenario": "rssSource.list 过滤与分页",
+    "pages": [
+      {
+        "text": "enabledTrue.total=1"
+      },
+      {
+        "text": "enabledTrue.nextCursor=null"
+      },
+      {
+        "text": "enabledTrue.urls=https://rss.example/source-b"
+      },
+      {
+        "text": "searchKey.total=1"
+      },
+      {
+        "text": "searchKey.nextCursor=null"
+      },
+      {
+        "text": "searchKey.urls=https://rss.example/source-a"
+      },
+      {
+        "text": "group.total=1"
+      },
+      {
+        "text": "group.nextCursor=null"
+      },
+      {
+        "text": "group.urls=https://rss.example/source-a"
+      },
+      {
+        "text": "page1.total=2"
+      },
+      {
+        "text": "page1.nextCursor=\"offset:1\""
+      },
+      {
+        "text": "page1.urls=https://rss.example/source-a"
+      },
+      {
+        "text": "page2.total=2"
+      },
+      {
+        "text": "page2.nextCursor=null"
+      },
+      {
+        "text": "page2.urls=https://rss.example/source-b"
+      }
+    ]
+  },
+  {
+    "scenario": "rss.article.listByOrigin 全字段文章",
+    "pages": [
+      {
+        "text": "keys=content,description,durPos,group,image,link,order,origin,pubDate,read,sort,title,type,variable"
+      },
+      {
+        "text": "content=\"<p>文章正文甲</p>\""
+      },
+      {
+        "text": "description=\"文章摘要甲\""
+      },
+      {
+        "text": "durPos=45"
+      },
+      {
+        "text": "group=\"默认分组\""
+      },
+      {
+        "text": "image=\"https://rss.example/img-a.png\""
+      },
+      {
+        "text": "link=\"https://rss.example/article-a1\""
+      },
+      {
+        "text": "order=99"
+      },
+      {
+        "text": "origin=\"https://rss.example/source-a\""
+      },
+      {
+        "text": "pubDate=\"2027-01-03 10:00:00\""
+      },
+      {
+        "text": "read=true"
+      },
+      {
+        "text": "sort=\"分类甲\""
+      },
+      {
+        "text": "title=\"文章标题甲\""
+      },
+      {
+        "text": "type=2"
+      },
+      {
+        "text": "variable=\"{\\\"token\\\":\\\"v1\\\"}\""
+      }
+    ]
+  },
+  {
+    "scenario": "rss.article.listByOrigin 排序分页与默认值",
+    "pages": [
+      {
+        "text": "sortArg=time"
+      },
+      {
+        "text": "page1.total=2"
+      },
+      {
+        "text": "page1.nextCursor=\"offset:1\""
+      },
+      {
+        "text": "page1.titles=文章标题甲"
+      },
+      {
+        "text": "page1.content=\"<p>文章正文甲</p>\""
+      },
+      {
+        "text": "page1.type=2"
+      },
+      {
+        "text": "page1.variable=\"{\\\"token\\\":\\\"v1\\\"}\""
+      },
+      {
+        "text": "page1.durPos=45"
+      },
+      {
+        "text": "page2.total=2"
+      },
+      {
+        "text": "page2.nextCursor=null"
+      },
+      {
+        "text": "page2.titles=文章标题乙"
+      },
+      {
+        "text": "page2.content=null"
+      },
+      {
+        "text": "page2.type=0"
+      },
+      {
+        "text": "page2.variable=null"
+      },
+      {
+        "text": "page2.durPos=0"
+      }
+    ]
+  },
+  {
+    "scenario": "兼容别名与既有键保持",
+    "pages": [
+      {
+        "text": "book.sourceUrl==bookSourceUrl=true"
+      },
+      {
+        "text": "book.name==bookSourceName=true"
+      },
+      {
+        "text": "book.group==bookSourceGroup=true"
+      },
+      {
+        "text": "book.type==bookSourceType=true"
+      },
+      {
+        "text": "book.has.sourceUrl=true"
+      },
+      {
+        "text": "book.has.name=true"
+      },
+      {
+        "text": "book.has.group=true"
+      },
+      {
+        "text": "book.has.type=true"
+      },
+      {
+        "text": "book.has.enabled=true"
+      },
+      {
+        "text": "book.has.customOrder=true"
+      },
+      {
+        "text": "book.has.enabledExplore=true"
+      },
+      {
+        "text": "rss.name==sourceName=true"
+      },
+      {
+        "text": "rss.group==sourceGroup=true"
+      },
+      {
+        "text": "rss.has.sourceUrl=true"
+      },
+      {
+        "text": "rss.has.name=true"
+      },
+      {
+        "text": "rss.has.group=true"
+      },
+      {
+        "text": "rss.has.enabled=true"
+      }
+    ]
+  },
+  {
+    "scenario": "键数（契约字段计数）",
+    "pages": [
+      {
+        "text": "book.keys=37"
+      },
+      {
+        "text": "book.ruleExplore.keys=11"
+      },
+      {
+        "text": "book.ruleSearch.keys=11"
+      },
+      {
+        "text": "book.ruleBookInfo.keys=13"
+      },
+      {
+        "text": "book.ruleToc.keys=10"
+      },
+      {
+        "text": "book.ruleContent.keys=11"
+      },
+      {
+        "text": "book.ruleReview.keys=10"
+      },
+      {
+        "text": "rss.keys=47"
+      },
+      {
+        "text": "article.keys=14"
+      }
+    ]
+  }
+]

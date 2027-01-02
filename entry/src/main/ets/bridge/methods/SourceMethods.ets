@@ -4,8 +4,15 @@
  * 契约表（上游 pin `UPSTREAM.lock` = `2e2c63c`；依据列取自 `docs/flutter-contract-requirements.md` §书源管理/编辑/调试）：
  * | 方法 | 入参 | 出参 | 本仓 canonical |
  * |---|---|---|---|
- * | `source.list` | `filter:object?{enabled?,group?}, limit?, cursor?` | `{items:[{sourceUrl,name,group,type,enabled,customOrder,enabledExplore}],total,nextCursor}` | `AppModule.bookSourceDao`（`groupSearch:31`/`all:141`/`allEnabled:147`/`allDisabled:153`，`data/dao/BookSourceDao.ets`；getter `di/AppModule.ets:1891`） |
- * | `source.get` | `sourceUrl:string` | `{sourceUrl,name,group,type,enabled,customOrder,enabledExplore}` 或 `null` | `AppModule.bookSourceDao.getBookSource`（`data/dao/BookSourceDao.ets:98`） |
+ * | `source.list` | `filter:object?{enabled?,group?}, limit?, cursor?` | `{items:[BookSource row],total,nextCursor}`；行 = 实体 33 字段 + 契约文档兼容别名（37 键，规则子对象全字段，见下） | `AppModule.bookSourceDao`（`groupSearch:31`/`all:141`/`allEnabled:147`/`allDisabled:153`，`data/dao/BookSourceDao.ets`；getter `di/AppModule.ets:1891`） |
+ * | `source.get` | `sourceUrl:string` | BookSource row（同上）或 `null` | `AppModule.bookSourceDao.getBookSource`（`data/dao/BookSourceDao.ets:98`） |
+ *
+ * 行投影口径（issue #788 / #785-a；契约主源 `docs/flutter-contract-requirements.md` §书源管理/编辑/调试）：
+ *  - `BookSource` 实体 33 个顶层字段全覆盖（键名照 `data/entities/BookSource.ets` / 上游 `BookSource.kt`）；
+ *  - 契约文档既有别名保留：`sourceUrl`/`name`/`group`/`type`（与实体键 `bookSourceUrl`/`bookSourceName`/`bookSourceGroup`/`bookSourceType`
+ *    同值；旧 Flutter 消费方 `explore_page.dart` / `book_source_edit_page.dart` / `book_source_debug_page.dart` 继续可用）；
+ *  - 规则子对象 `ruleExplore`/`ruleSearch`/`ruleBookInfo`/`ruleToc`/`ruleContent`/`ruleReview` 缺失时为 `null`，
+ *    存在时键名照各自实体全字段（11 / 11 / 13 / 10 / 11 / 10 字段）。纯投影：不写任何数据。
  *
  * 依据（上游）：`app/src/main/java/io/legado/app/data/dao/BookSourceDao.kt`（all/allEnabled/allDisabled/groupSearch/getBookSource）+ 本仓
  * `ui/debug/DebugInterfaceScreen.ets:236`（`AppModule.bookSourceDao.allCount`）、`ui/book/source/debug/BookSourceDebugScreen.ets:77`
@@ -25,14 +32,123 @@
 import { AppModule } from '../../di/AppModule';
 import { BookSource } from '../../data/entities/BookSource';
 import type { BookSourceJson } from '../../data/entities/BookSource';
+import type { ExploreRule } from '../../data/entities/rule/ExploreRule';
+import type { SearchRule } from '../../data/entities/rule/SearchRule';
+import type { BookInfoRule } from '../../data/entities/rule/BookInfoRule';
+import type { TocRule } from '../../data/entities/rule/TocRule';
+import type { ContentRule } from '../../data/entities/rule/ContentRule';
+import type { ReviewRule } from '../../data/entities/rule/ReviewRule';
 import { BookSourceImport, BookSourceImportResult } from '../../service/BookSourceImport';
 import { arktsCodeOf, asBusMap, asPlainValue, BusErrorFn, BusHandler, BusMap, BusMethodSpec, BusOkFn,
   errorMessageOf, paramString } from '../BusSpec';
 import { filterBool, filterString, pagePayload, pageQueryOf, pageSlice, PageQuery } from '../BusPage';
 
-/** 书源行投影（doc 口径的 name/sourceUrl/enabled + 同实体常用字段） */
+/** ExploreRule 全字段投影（11 字段，键名照实体） */
+function exploreRuleRow(rule: ExploreRule): BusMap {
+  const row: BusMap = new Map<string, Object | null>();
+  row.set('bookList', rule.bookList);
+  row.set('name', rule.name);
+  row.set('author', rule.author);
+  row.set('intro', rule.intro);
+  row.set('kind', rule.kind);
+  row.set('lastChapter', rule.lastChapter);
+  row.set('updateTime', rule.updateTime);
+  row.set('bookUrl', rule.bookUrl);
+  row.set('coverUrl', rule.coverUrl);
+  row.set('wordCount', rule.wordCount);
+  row.set('pageParam', rule.pageParam);
+  return row;
+}
+
+/** SearchRule 全字段投影（11 字段，键名照实体） */
+function searchRuleRow(rule: SearchRule): BusMap {
+  const row: BusMap = new Map<string, Object | null>();
+  row.set('checkKeyWord', rule.checkKeyWord);
+  row.set('bookList', rule.bookList);
+  row.set('name', rule.name);
+  row.set('author', rule.author);
+  row.set('intro', rule.intro);
+  row.set('kind', rule.kind);
+  row.set('lastChapter', rule.lastChapter);
+  row.set('updateTime', rule.updateTime);
+  row.set('bookUrl', rule.bookUrl);
+  row.set('coverUrl', rule.coverUrl);
+  row.set('wordCount', rule.wordCount);
+  return row;
+}
+
+/** BookInfoRule 全字段投影（13 字段，键名照实体） */
+function bookInfoRuleRow(rule: BookInfoRule): BusMap {
+  const row: BusMap = new Map<string, Object | null>();
+  row.set('init', rule.init);
+  row.set('name', rule.name);
+  row.set('author', rule.author);
+  row.set('intro', rule.intro);
+  row.set('kind', rule.kind);
+  row.set('lastChapter', rule.lastChapter);
+  row.set('updateTime', rule.updateTime);
+  row.set('coverUrl', rule.coverUrl);
+  row.set('tocUrl', rule.tocUrl);
+  row.set('wordCount', rule.wordCount);
+  row.set('canReName', rule.canReName);
+  row.set('downloadUrls', rule.downloadUrls);
+  row.set('relatedBooks', rule.relatedBooks);
+  return row;
+}
+
+/** TocRule 全字段投影（10 字段，键名照实体） */
+function tocRuleRow(rule: TocRule): BusMap {
+  const row: BusMap = new Map<string, Object | null>();
+  row.set('preUpdateJs', rule.preUpdateJs);
+  row.set('chapterList', rule.chapterList);
+  row.set('chapterName', rule.chapterName);
+  row.set('chapterUrl', rule.chapterUrl);
+  row.set('formatJs', rule.formatJs);
+  row.set('isVolume', rule.isVolume);
+  row.set('isVip', rule.isVip);
+  row.set('isPay', rule.isPay);
+  row.set('updateTime', rule.updateTime);
+  row.set('nextTocUrl', rule.nextTocUrl);
+  return row;
+}
+
+/** ContentRule 全字段投影（11 字段，键名照实体） */
+function contentRuleRow(rule: ContentRule): BusMap {
+  const row: BusMap = new Map<string, Object | null>();
+  row.set('content', rule.content);
+  row.set('subContent', rule.subContent);
+  row.set('title', rule.title);
+  row.set('nextContentUrl', rule.nextContentUrl);
+  row.set('webJs', rule.webJs);
+  row.set('sourceRegex', rule.sourceRegex);
+  row.set('replaceRegex', rule.replaceRegex);
+  row.set('imageStyle', rule.imageStyle);
+  row.set('imageDecode', rule.imageDecode);
+  row.set('payAction', rule.payAction);
+  row.set('callBackJs', rule.callBackJs);
+  return row;
+}
+
+/** ReviewRule 全字段投影（10 字段，键名照实体） */
+function reviewRuleRow(rule: ReviewRule): BusMap {
+  const row: BusMap = new Map<string, Object | null>();
+  row.set('reviewUrl', rule.reviewUrl);
+  row.set('avatarRule', rule.avatarRule);
+  row.set('contentRule', rule.contentRule);
+  row.set('postTimeRule', rule.postTimeRule);
+  row.set('reviewQuoteUrl', rule.reviewQuoteUrl);
+  row.set('voteUpUrl', rule.voteUpUrl);
+  row.set('voteDownUrl', rule.voteDownUrl);
+  row.set('postReviewUrl', rule.postReviewUrl);
+  row.set('postQuoteUrl', rule.postQuoteUrl);
+  row.set('deleteUrl', rule.deleteUrl);
+  return row;
+}
+
+/** 书源行投影（issue #788：实体 33 顶层字段 + 兼容别名 4 键 = 37 键；规则子对象全字段，缺失为 null） */
 function sourceRow(source: BookSource): BusMap {
   const row: BusMap = new Map<string, Object | null>();
+  // 契约文档既有 7 键（兼容旧消费方；enabled/customOrder/enabledExplore 与实体同名）
   row.set('sourceUrl', source.bookSourceUrl);
   row.set('name', source.bookSourceName);
   row.set('group', source.bookSourceGroup);
@@ -40,6 +156,37 @@ function sourceRow(source: BookSource): BusMap {
   row.set('enabled', source.enabled);
   row.set('customOrder', source.customOrder);
   row.set('enabledExplore', source.enabledExplore);
+  // 实体顶层字段（键名照 BookSource.ets；bookSourceUrl/Name/Group/Type 为上述别名的实体键副本）
+  row.set('bookSourceUrl', source.bookSourceUrl);
+  row.set('bookSourceName', source.bookSourceName);
+  row.set('bookSourceGroup', source.bookSourceGroup);
+  row.set('bookSourceType', source.bookSourceType);
+  row.set('bookUrlPattern', source.bookUrlPattern);
+  row.set('jsLib', source.jsLib);
+  row.set('enabledCookieJar', source.enabledCookieJar);
+  row.set('concurrentRate', source.concurrentRate);
+  row.set('header', source.header);
+  row.set('loginUrl', source.loginUrl);
+  row.set('loginUi', source.loginUi);
+  row.set('loginCheckJs', source.loginCheckJs);
+  row.set('coverDecodeJs', source.coverDecodeJs);
+  row.set('bookSourceComment', source.bookSourceComment);
+  row.set('variableComment', source.variableComment);
+  row.set('lastUpdateTime', source.lastUpdateTime);
+  row.set('respondTime', source.respondTime);
+  row.set('weight', source.weight);
+  row.set('exploreUrl', source.exploreUrl);
+  row.set('exploreScreen', source.exploreScreen);
+  row.set('ruleExplore', source.ruleExplore === null ? null : exploreRuleRow(source.ruleExplore));
+  row.set('searchUrl', source.searchUrl);
+  row.set('ruleSearch', source.ruleSearch === null ? null : searchRuleRow(source.ruleSearch));
+  row.set('ruleBookInfo', source.ruleBookInfo === null ? null : bookInfoRuleRow(source.ruleBookInfo));
+  row.set('ruleToc', source.ruleToc === null ? null : tocRuleRow(source.ruleToc));
+  row.set('ruleContent', source.ruleContent === null ? null : contentRuleRow(source.ruleContent));
+  row.set('ruleReview', source.ruleReview === null ? null : reviewRuleRow(source.ruleReview));
+  row.set('eventListener', source.eventListener);
+  row.set('customButton', source.customButton);
+  row.set('homepageModules', source.homepageModules);
   return row;
 }
 

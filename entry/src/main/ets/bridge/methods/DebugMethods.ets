@@ -27,6 +27,23 @@
  *     新 `debug.book.start` 替换旧会话时，旧 run 也会补发终帧（message='会话被新的调试替换'，error=null）后再启动新会话。
  *     本批不新增 stop 辅助方法（停止仍走既有 `debug.book.stop`）。
  *
+ * ===== #785-c（#599 剩余 B1；issue #790）：RSS 调试会话 3 点（复用 `debug.event`，不新增 topic）=====
+ * | 方法 | 入参 | 出参 | canonical | 上游依据（文件:行） |
+ * |---|---|---|---|---|
+ * | `debug.rss.start` | `sourceUrl:string, key:string?` | `{sessionId}`（RPC 快返；事件走 `debug.event`） | `key` 缺省/去空白为空 → `Debug.startDebugRss(scope, rssSource)`（列表页整页解析，同 `RssSourceDebugScreen.ets:99-124`）；`key` 非空 → `Debug.startDebugRssWithKey(scope, rssSource, key)`（按 key 解析，同 `RssSourceDebugScreen.ets:126-155`） | `model/Debug.kt:105`（startDebug(scope, rssSource)）+ `model/Debug.kt:139`（startDebug(scope, rssSource, key)）+ `ui/rss/source/debug/RssSourceDebugViewModel.kt:60-70`（start；Sort→`分类::query` 前缀由调用方拼 key） |
+ * | `debug.rss.stop` | `sessionId:string` | `{stopped:boolean}` | `Debug.cancelSession(session)`（同 `RssSourceDebugScreen.ets:177-191` 的 stop） | `ui/rss/source/debug/RssSourceDebugViewModel.kt:75-77`（stop → session?.cancel()）+ `model/Debug.kt:94-100`（cancel：非当前会话直接忽略）+ `model/Debug.kt:435`（`Session.cancel()`） |
+ * | `debug.rss.reset` | 无 | `{cleared:number}` | 取 `Debug.eventsSnapshot()` 条数后 `Debug.reset()`（同 `RssSourceDebugScreen.ets:193-197` 的 clear 缓冲半边） | `ui/book/source/debug/BookSourceDebugViewModel.kt:45`（Clear → entries 置空）+ `model/Debug.kt:85-91`（replaceSession 重置 startTime）；`Debug.reset()` 为平台补充（`model/Debug.ets:288-292`，上游无同名方法） |
+ *
+ * #790 口径（事件复用 `debug.event`）：
+ *   - 事件 topic 复用 `debug.event`，帧 payload 仍为 `{sessionId, kind, payload:{message,timestamp,elapsedMillis}}`。
+ *     `Debug` 全局同一时刻只有一个活跃会话（`replaceSession` 关闭旧会话），`start` 回包已带 `sessionId`，
+ *     Flutter 按 `sessionId` 过滤即可区分会话，不需要会话类型标签；book/rss 共用同一个下行桥
+ *     （初始快照补发 / backlog / stop 终帧 / 被新 start 替换终帧语义完全相同）。
+ *   - `debug.rss.start`：`sourceUrl` 走 `AppModule.rssSources.getByKey(sourceUrl)`（同屏幕 `:83`），不存在抛错；
+ *     `key` 去空白后为空 = 列表页整页解析，非空 = 按 key 解析（`@js:` / `分类::url` / 绝对地址 / 关键字分派全交给 `Debug`，桥不重写）。
+ *   - `debug.rss.stop` / `debug.rss.reset` 与 `debug.book.stop` / `debug.book.reset` 同语义（共享实现）：
+ *     stop 仅当前活跃会话 id 匹配才取消并补 Completed 终帧；reset 只清 `Debug` 环形缓冲并重置计时起点，不取消活跃会话。
+ *
  * 口径：
  *   - `debug.book.stop`：`sessionId` 是 `DebugSession.id` 的十进制整数串；仅当当前活跃会话 id 匹配才
  *     `Debug.cancelSession` 并返回 `stopped=true`；无活跃会话或 id 不匹配（含已终止）返回 `stopped=false`
@@ -41,20 +58,21 @@
 import { AppModule } from '../../di/AppModule';
 import { Book } from '../../data/entities/Book';
 import { BookSource } from '../../data/entities/BookSource';
+import { RssSource } from '../../data/entities/RssSource';
 import { CoroutineScope } from '../../model/webBook/WebBook';
 import { Debug, DebugEvent, DebugEventKind, DebugSession } from '../../model/Debug';
 import { arktsCodeOf, BusErrorFn, BusHandler, BusMap, BusMethodSpec, BusOkFn,
   errorMessageOf, paramString } from '../BusSpec';
 import { BusSubscriptions, DEBUG_EVENT_TOPIC } from '../BusSubscriptions';
 
-async function runDebugBookStop(params: BusMap): Promise<BusMap> {
+async function runDebugSessionStop(method: string, params: BusMap): Promise<BusMap> {
   const raw: string = paramString(params, 'sessionId') ?? '';
   if (raw === '') {
-    throw new Error('debug.book.stop 需要 sessionId');
+    throw new Error(method + ' 需要 sessionId');
   }
   const id: number = Number(raw);
   if (Number.isNaN(id) || Math.floor(id) !== id) {
-    throw new Error('debug.book.stop sessionId 非法（需十进制整数串）：' + raw);
+    throw new Error(method + ' sessionId 非法（需十进制整数串）：' + raw);
   }
   const active: DebugSession | null = Debug.session();
   const stopped: boolean = active !== null && active.id === id;
@@ -67,12 +85,28 @@ async function runDebugBookStop(params: BusMap): Promise<BusMap> {
   return payload;
 }
 
-async function runDebugBookReset(): Promise<BusMap> {
+async function runDebugBookStop(params: BusMap): Promise<BusMap> {
+  return runDebugSessionStop('debug.book.stop', params);
+}
+
+async function runDebugRssStop(params: BusMap): Promise<BusMap> {
+  return runDebugSessionStop('debug.rss.stop', params);
+}
+
+async function runDebugResetOutcome(): Promise<BusMap> {
   const cleared: number = Debug.eventsSnapshot().length;
   Debug.reset();
   const payload: BusMap = new Map<string, Object | null>();
   payload.set('cleared', cleared);
   return payload;
+}
+
+async function runDebugBookReset(): Promise<BusMap> {
+  return runDebugResetOutcome();
+}
+
+async function runDebugRssReset(): Promise<BusMap> {
+  return runDebugResetOutcome();
 }
 
 async function runDebugStats(): Promise<BusMap> {
@@ -258,12 +292,11 @@ function mapDebugKey(type: string, key: string): string {
   throw new Error('debug.book.start type 非法：' + type + '（允许 absUrl / :: / ++ / --，缺省为搜索）');
 }
 
-function startDebugRun(source: BookSource, key: string, type: string): DebugStartOutcome {
-  const mappedKey: string = mapDebugKey(type, key);
+/** 会话流通用启动：旧会话补终帧 → 起新会话 → 订阅 → 取初始事件快照（book / rss 共用） */
+function startDebugSessionRun(startSession: () => DebugSession): DebugStartOutcome {
   DebugEventBridge.terminatePrevious();
   const beforeCount: number = Debug.eventsSnapshot().length;
-  const scope: CoroutineScope = new CoroutineScope('busDebugBook');
-  const session: DebugSession = Debug.startDebugBook(scope, source, mappedKey);
+  const session: DebugSession = startSession();
   const startedAt: number = Date.now();
   DebugEventBridge.track(session.id, new DebugRunState(startedAt));
   session.subscribe((event: DebugEvent): void => {
@@ -274,6 +307,25 @@ function startDebugRun(source: BookSource, key: string, type: string): DebugStar
   const payload: BusMap = new Map<string, Object | null>();
   payload.set('sessionId', session.id.toString());
   return new DebugStartOutcome(payload, session.id, snapshot);
+}
+
+function startDebugRun(source: BookSource, key: string, type: string): DebugStartOutcome {
+  const mappedKey: string = mapDebugKey(type, key);
+  return startDebugSessionRun((): DebugSession => {
+    const scope: CoroutineScope = new CoroutineScope('busDebugBook');
+    return Debug.startDebugBook(scope, source, mappedKey);
+  });
+}
+
+/** RSS 调试会话启动：key 为空走列表页整页解析，非空走按 key 解析（分派交给 Debug） */
+function startDebugRssRun(source: RssSource, key: string): DebugStartOutcome {
+  return startDebugSessionRun((): DebugSession => {
+    const scope: CoroutineScope = new CoroutineScope('busDebugRss');
+    if (key === '') {
+      return Debug.startDebugRss(scope, source);
+    }
+    return Debug.startDebugRssWithKey(scope, source, key);
+  });
 }
 
 async function runDebugBookStart(params: BusMap): Promise<DebugStartOutcome> {
@@ -294,6 +346,19 @@ async function runDebugBookStart(params: BusMap): Promise<DebugStartOutcome> {
     throw new Error('找不到书源：' + sourceUrl);
   }
   return startDebugRun(source, key, type);
+}
+
+async function runDebugRssStart(params: BusMap): Promise<DebugStartOutcome> {
+  const sourceUrl: string = (paramString(params, 'sourceUrl') ?? '').trim();
+  if (sourceUrl === '') {
+    throw new Error('debug.rss.start 需要 sourceUrl');
+  }
+  const key: string = (paramString(params, 'key') ?? '').trim();
+  const source: RssSource | null = await AppModule.rssSources.getByKey(sourceUrl);
+  if (source === null) {
+    throw new Error('找不到 RSS 源：' + sourceUrl);
+  }
+  return startDebugRssRun(source, key);
 }
 
 class DebugBookStartHandler implements BusHandler {
@@ -322,6 +387,32 @@ class DebugBookResetHandler implements BusHandler {
   }
 }
 
+class DebugRssStartHandler implements BusHandler {
+  invoke(params: BusMap, ok: BusOkFn, err: BusErrorFn): void {
+    runDebugRssStart(params).then((outcome: DebugStartOutcome): void => {
+      ok(outcome.payload);
+      // RPC 回包先发，初始事件快照后补：保证 Dart 拿到 sessionId 再收该会话的事件
+      DebugEventBridge.flushInitial(outcome.sessionId, outcome.snapshot);
+    }).catch((error: Object): void => {
+      err(arktsCodeOf(error), errorMessageOf(error), null);
+    });
+  }
+}
+
+class DebugRssStopHandler implements BusHandler {
+  invoke(params: BusMap, ok: BusOkFn, err: BusErrorFn): void {
+    runDebugRssStop(params).then((payload: BusMap): void => { ok(payload); })
+      .catch((error: Object): void => { err(arktsCodeOf(error), errorMessageOf(error), null); });
+  }
+}
+
+class DebugRssResetHandler implements BusHandler {
+  invoke(params: BusMap, ok: BusOkFn, err: BusErrorFn): void {
+    runDebugRssReset().then((payload: BusMap): void => { ok(payload); })
+      .catch((error: Object): void => { err(arktsCodeOf(error), errorMessageOf(error), null); });
+  }
+}
+
 class DebugStatsHandler implements BusHandler {
   invoke(params: BusMap, ok: BusOkFn, err: BusErrorFn): void {
     runDebugStats().then((payload: BusMap): void => { ok(payload); })
@@ -335,6 +426,9 @@ export function debugMethodSpecs(): BusMethodSpec[] {
     { name: 'debug.book.start', params: 'sourceUrl:string, key:string, type:string?', returns: 'object(sessionId)', handler: new DebugBookStartHandler() },
     { name: 'debug.book.stop', params: 'sessionId:string', returns: 'object(stopped)', handler: new DebugBookStopHandler() },
     { name: 'debug.book.reset', params: '', returns: 'object(cleared)', handler: new DebugBookResetHandler() },
+    { name: 'debug.rss.start', params: 'sourceUrl:string, key:string?', returns: 'object(sessionId)', handler: new DebugRssStartHandler() },
+    { name: 'debug.rss.stop', params: 'sessionId:string', returns: 'object(stopped)', handler: new DebugRssStopHandler() },
+    { name: 'debug.rss.reset', params: '', returns: 'object(cleared)', handler: new DebugRssResetHandler() },
     { name: 'debug.stats', params: '', returns: 'object(books,bookSources,rssSources,bookmarks,markings,durChapterCount)', handler: new DebugStatsHandler() }
   ];
 }
