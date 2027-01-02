@@ -25,12 +25,8 @@
  */
 
 import { ExploreKind } from './rule/ExploreKind';
-import { FlexChildStyle } from './rule/FlexChildStyle';
 import { Cache } from './Cache';
-import { CacheManager } from '../../help/CacheManager';
-import { Logger } from '../../utils/AppLog';
-import { exploreKindsKey, extractExploreJsStr } from '../../service/jsengine/SourceScopeBindings';
-import { SourceScopeEvaluator } from '../../service/jsengine/SourceScopeEvaluator';
+import { clearExploreKindsCacheOf, exploreKindsOf } from '../../help/source/BookSourceExtensions';
 import type { CacheDao } from '../dao/CacheDao';
 import { SearchRule } from './rule/SearchRule';
 import type { SearchRuleJson } from './rule/SearchRule';
@@ -416,108 +412,15 @@ export class BookSource {
 
   /**
    * 上游 help/source/BookSourceExtensions.kt:52 suspend fun BookSource.exploreKinds(): List<ExploreKind>。
-   *
-   * 已落地：exploreUrl 为空 → 空列表；JSON 数组 → ExploreKind 列表；A::B 与换行分隔的文本 → 逐段构造；
-   * JSON 解析失败 → 上游的 ExploreKind("ERROR:…", 堆栈) 兜底项。
-   * 未落地（见 TODO）：
-   *  - exploreKindsMap / ACache / Mutex 三级缓存：本端没有 utils/ACache。不缓存只影响重复解析开销，
-   *    不影响返回内容（缓存键是 md5(bookSourceUrl + exploreUrl)，没有内容差异）。
-   *  - <js> / @js: 形态的发现规则：要 JsBridge 的 evalJS + infoMap 绑定，缺则显式抛错。
+   * canonical 实现在 help/source/BookSourceExtensions.ets（exploreKindsOf）；本方法仅保留调用点写法。
    */
-  /** 上游 exploreKindsMap（ConcurrentHashMap）的等价内存缓存；键 = SourceScopeBindings.exploreKindsKey。 */
-  private static exploreKindsMemory: Map<string, ExploreKind[]> = new Map<string, ExploreKind[]>();
-
-  /** 上游文本分支的逐段构造（A::B && C::D / 换行分隔）；JS 分支与文本分支共用，避免两份解析体。 */
-  private static parseTextRuleKinds(ruleStr: string): ExploreKind[] {
-    const kinds: ExploreKind[] = [];
-    const rawSegments: string[] = ruleStr.split(/(?:&&|\n)+/);
-    // Java/Kotlin 的 split(limit = 0) 丢尾部空串，JS 的 split 保留；按 Kotlin 口径截掉尾部空段。
-    let end: number = rawSegments.length;
-    while (end > 0 && rawSegments[end - 1].length === 0) {
-      end--;
-    }
-    for (let i = 0; i < end; i++) {
-      const kindCfg: string[] = rawSegments[i].split('::');
-      const kind: ExploreKind = new ExploreKind();
-      kind.title = kindCfg.length > 0 ? kindCfg[0] : '';
-      kind.url = kindCfg.length > 1 ? kindCfg[1] : null;
-      kinds.push(kind);
-    }
-    return kinds;
-  }
-
   async exploreKinds(): Promise<ExploreKind[]> {
-    const exploreUrl: string | null = this.exploreUrl;
-    if (exploreUrl === null || exploreUrl.trim().length === 0) {
-      return [];
-    }
-    if (isJsRuleText(exploreUrl)) {
-      // A2-A3 接线（Goal #183）：上游 BookSourceExtensions L70-96 —— exploreKindsMap 内存缓存 →
-      // aCache 等价（CacheManager 文件段）读取 → miss 时 evalJS(jsStr){put("infoMap", …)} 取 ruleStr
-      // 并回写缓存；失败 → ExploreKind("ERROR:…", 堆栈) 兜底（上游不抛）。
-      const cacheKey: string = exploreKindsKey(this.bookSourceUrl, exploreUrl);
-      const memoryHit: ExploreKind[] | undefined = BookSource.exploreKindsMemory.get(cacheKey);
-      if (memoryHit !== undefined) {
-        return memoryHit;
-      }
-      const cached: string | null = CacheManager.getFile(cacheKey);
-      let ruleStr: string = cached === null ? '' : cached;
-      if (ruleStr.length === 0) {
-        // 上游 infoMap = getExploreInfoMap(bookSourceUrl)（InfoMap(sourceUrl): MutableMap）；
-        // 本端 JSON 对象形态——put/get 方法面缺口见 cases/js-host-source-scope-a3/README §3。
-        const infoMapJson: string = '{"sourceUrl":' + JSON.stringify(this.bookSourceUrl) + '}';
-        const jsStr: string = extractExploreJsStr(exploreUrl);
-        try {
-          const evaluated: Object | null = SourceScopeEvaluator.evalSourceJs(this.jsLib, this.bookSourceUrl, infoMapJson, jsStr);
-          ruleStr = evaluated === null ? '' : String(evaluated).trim();
-        } catch (err) {
-          const errorKind = new ExploreKind();
-          errorKind.title = 'ERROR:' + (err instanceof Error ? err.message : String(err));
-          errorKind.url = err instanceof Error && err.stack !== undefined ? err.stack : String(err);
-          return [errorKind];
-        }
-        CacheManager.putFile(cacheKey, ruleStr, 0);
-      }
-      const jsKinds: ExploreKind[] = isJsonArrayText(ruleStr)
-        ? parseExploreKindsJson(ruleStr)
-        : BookSource.parseTextRuleKinds(ruleStr);
-      BookSource.exploreKindsMemory.set(cacheKey, jsKinds);
-      return jsKinds;
-    }
-    if (isJsonArrayText(exploreUrl)) {
-      try {
-        return parseExploreKindsJson(exploreUrl);
-      } catch (err) {
-        // P2（Goal #183）：坏 JSON 发现规则——按源名归因记日志（不打印整段原文，jscrash 证据：
-        // hcap2 21:06:53 Invalid URL format 时整段 JSON 进日志），回落上游 ERROR 项语义。
-        const msg: string = err instanceof Error ? err.message : String(err);
-        Logger.error('exploreKinds JSON 解析失败 [' + this.bookSourceName + ']: ' + msg.substring(0, 120));
-        const errorKind = new ExploreKind();
-        errorKind.title = 'ERROR:' + msg.substring(0, 120);
-        return [errorKind];
-      }
-    }
-    const kinds: ExploreKind[] = [];
-    const rawSegments: string[] = exploreUrl.split(/(?:&&|\n)+/);
-    // Java/Kotlin 的 split(limit = 0) 丢尾部空串，JS 的 split 保留；按 Kotlin 口径截掉尾部空段。
-    let end: number = rawSegments.length;
-    while (end > 0 && rawSegments[end - 1].length === 0) {
-      end--;
-    }
-    for (let i = 0; i < end; i++) {
-      const kindCfg: string[] = rawSegments[i].split('::');
-      const kind: ExploreKind = new ExploreKind();
-      kind.title = kindCfg.length > 0 ? kindCfg[0] : '';
-      kind.url = kindCfg.length > 1 ? kindCfg[1] : null;
-      kinds.push(kind);
-    }
-    return kinds;
+    return await exploreKindsOf(this);
   }
 
-  /** 上游 BookSourceExtensions clearExploreKindsCache：aCache 等价（CacheManager 文件段）+ 内存缓存清除。 */
+  /** 上游 BookSourceExtensions clearExploreKindsCache：canonical 在 help/source/BookSourceExtensions.ets。 */
   clearExploreKindsCache(): void {
-    CacheManager.delete(exploreKindsKey(this.bookSourceUrl, this.exploreUrl ?? ''));
-    BookSource.exploreKindsMemory.clear();
+    clearExploreKindsCacheOf(this);
   }
 
   /** 上游 SearchRule 等实体的默认值语义：URL 与名称是书源可用的最小条件 */
@@ -697,126 +600,4 @@ function joinGroupSet(groups: Set<string>): string {
     names.push(group);
   });
   return names.join(',');
-}
-
-/** 上游 utils/StringExtensions.kt:63 String?.isJsonArray()：trim 后以 [ 开头、] 结尾 */
-function isJsonArrayText(text: string): boolean {
-  const trimmed: string = text.trim();
-  return trimmed.startsWith('[') && trimmed.endsWith(']');
-}
-
-/** 上游 help/source/BookSourceExtensions.kt:57 的 startsWith("<js>", true) || startsWith("@js:", true) */
-function isJsRuleText(text: string): boolean {
-  const lower: string = text.toLowerCase();
-  return lower.startsWith('<js>') || lower.startsWith('@js:');
-}
-
-/** 取 JSON 对象里的字符串字段；缺失 / null → null（Gson 对缺失字段也是 null） */
-function textField(raw: Record<string, Object>, key: string): string | null {
-  const value: Object | undefined = raw[key];
-  return value === undefined || value === null ? null : String(value);
-}
-
-/** 取 JSON 对象里的数字字段；缺失 / 非数字 → fallback */
-function numberField(raw: Record<string, Object>, key: string, fallback: number): number {
-  const value: Object | undefined = raw[key];
-  if (value === undefined || value === null) {
-    return fallback;
-  }
-  const parsed: number = Number(value);
-  return Number.isNaN(parsed) ? fallback : parsed;
-}
-
-/**
- * 上游 exploreKinds 的 JSON 分支：GSON.fromJsonArray of ExploreKind。
- * 失败时按上游口径返回一个 ERROR 分类（title = "ERROR:" + 失败信息，url = 堆栈文本），不抛错 ——
- * 上游就是 runCatching 失败后把 ExploreKind("ERROR:" + localizedMessage, stackTraceToString()) 加进列表。
- */
-function parseExploreKindsJson(text: string): ExploreKind[] {
-  try {
-    const rawList: Object[] = JSON.parse(text) as Object[];
-    if (!Array.isArray(rawList)) {
-      throw new Error('不是 JSON 数组');
-    }
-    const kinds: ExploreKind[] = [];
-    for (const item of rawList) {
-      if (item === null || item === undefined) {
-        continue;
-      }
-      kinds.push(exploreKindFromJson(item as Record<string, Object>));
-    }
-    return kinds;
-  } catch (err) {
-    const detail: string = err instanceof Error ? err.message : String(err);
-    const stackText: string = err instanceof Error && err.stack !== undefined ? err.stack : '';
-    const fallback: ExploreKind = new ExploreKind();
-    fallback.title = 'ERROR:' + detail;
-    fallback.url = stackText;
-    return [fallback];
-  }
-}
-
-/**
- * 上游 ExploreKind 的 Gson 反序列化（字段名与 ExploreKind.kt 一致）。
- * 已知形态差异：ExploreKind.type 在本端是非空 string（上游 Gson 对缺失字段会给 null），
- * 这里回落 ExploreKindType.url（= Kotlin 默认值），不把 null 塞进非空字段。
- */
-function exploreKindFromJson(raw: Record<string, Object>): ExploreKind {
-  const kind: ExploreKind = new ExploreKind();
-  const title: string | null = textField(raw, 'title');
-  kind.title = title === null ? '' : title;
-  const url: string | null = textField(raw, 'url');
-  if (url !== null) {
-    kind.url = url;
-  }
-  const type: string | null = textField(raw, 'type');
-  if (type !== null) {
-    kind.type = type;
-  }
-  const action: string | null = textField(raw, 'action');
-  if (action !== null) {
-    kind.action = action;
-  }
-  const defaultText: string | null = textField(raw, 'default');
-  if (defaultText !== null) {
-    kind.default = defaultText;
-  }
-  const viewName: string | null = textField(raw, 'viewName');
-  if (viewName !== null) {
-    kind.viewName = viewName;
-  }
-  const charsValue: Object | undefined = raw['chars'];
-  if (charsValue !== undefined && charsValue !== null && Array.isArray(charsValue)) {
-    const chars: Array<string | null> = [];
-    for (const item of charsValue as Object[]) {
-      chars.push(item === null || item === undefined ? null : String(item));
-    }
-    kind.chars = chars;
-  }
-  const styleValue: Object | undefined = raw['style'];
-  if (styleValue !== undefined && styleValue !== null) {
-    kind.style = flexChildStyleFromJson(styleValue as Record<string, Object>);
-  }
-  return kind;
-}
-
-/** 上游 FlexChildStyle 的 Gson 反序列化（6 个字段，字段名就是 Gson 键名） */
-function flexChildStyleFromJson(raw: Record<string, Object>): FlexChildStyle {
-  const style: FlexChildStyle = new FlexChildStyle();
-  style.layout_flexGrow = numberField(raw, 'layout_flexGrow', style.layout_flexGrow);
-  style.layout_flexShrink = numberField(raw, 'layout_flexShrink', style.layout_flexShrink);
-  const alignSelf: string | null = textField(raw, 'layout_alignSelf');
-  if (alignSelf !== null) {
-    style.layout_alignSelf = alignSelf;
-  }
-  style.layout_flexBasisPercent = numberField(raw, 'layout_flexBasisPercent', style.layout_flexBasisPercent);
-  const wrapBefore: Object | undefined = raw['layout_wrapBefore'];
-  if (wrapBefore === true || wrapBefore === false) {
-    style.layout_wrapBefore = wrapBefore as boolean;
-  }
-  const justifySelf: string | null = textField(raw, 'layout_justifySelf');
-  if (justifySelf !== null) {
-    style.layout_justifySelf = justifySelf;
-  }
-  return style;
 }

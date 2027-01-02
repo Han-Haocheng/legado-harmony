@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "id": "help-h5-source-help",
+  "title": "help 批 H5：SourceHelp + SourceVerificationHelp（源管理与源验证；上游 Kotlin 真身 golden + 产品 .ets 重放）",
+  "lang": "jvm",
+  "mode": "stages",
+  "layer": "logic",
+  "upstream": {
+    "paths": [
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/source/SourceHelp.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/source/SourceVerificationHelp.kt",
+      "/mnt/d/Project/legado-with-MD3/app/src/main/java/io/legado/app/help/source/BaseSourceExtensions.kt"
+    ],
+    "license": "GPL-3.0",
+    "inRepo": false,
+    "note": "上游 pin 2e2c63c3a7d2786719919fd0b11a197af9cf29bd。闭包 = 2 目标文件 + BaseSourceExtensions（getSourceType 扩展），prepare.mjs 从 pin commit 用 git show 读 blob 就位到 ${refs}/help-h5-source-help/closure。边界 stub（appDb 同步 DAO / AppCacheManager / SourceConfig / Coroutine.async / ReadBook·AudioPlay / splitties appCtx / MainActivity·VerificationCodeActivity / Koin / OtherSettingsGateway / CacheManager / IntentData / isMainThread / NoStackTraceException / R·AppLog / EncoderUtils / NetworkUtils / splitNotBlank / SharedJsScope·Scriptable / SourceType / BookSource·RssSource·BookSourcePart / BaseSource）只经 manual-extractions.json 内联注入，闭包自身干净。"
+  },
+  "external": {
+    "refsEnv": "ARKTS_PORT_CASE_REFS",
+    "refsDefault": "refs"
+  },
+  "defaults": {
+    "sdkEnv": "OHOS_BASE_SDK_HOME",
+    "hvigorEnv": "HVIGOR_HOME"
+  },
+  "stages": [
+    {
+      "name": "prepare",
+      "title": "产品 sha 钉 + 上游闭包（pin commit git blob）+ 产品 .ets→.ts 重放树（AppModule/AppDatabase/CacheManager/SettingsGateways/实体等同形替身）",
+      "argv": [
+        "node",
+        "cases/help-h5-source-help/src/prepare.mjs",
+        "--refs",
+        "${refs}"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "replay",
+      "title": "重放 17 场景（38 项）",
+      "argv": [
+        "node",
+        "--experimental-strip-types",
+        "cases/help-h5-source-help/src/scenarios.ts"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "name": "fidelity",
+      "title": "保真 100%（38/38 项、17/17 场景）",
+      "argv": [
+        "apk2hap",
+        "verify-fidelity",
+        "--golden",
+        "cases/help-h5-source-help/golden.json",
+        "--actual",
+        "out/case/help-h5-source-help/actual.json",
+        "--json"
+      ],
+      "optional": false,
+      "expect": {
+        "exit": 0,
+        "report": {
+          "fidelityPct": 100,
+          "missingScenarios": 0,
+          "sameItems": 38,
+          "totalItems": 38
+        }
+      }
+    }
+  ],
+  "expected": {
+    "scenarios": 17,
+    "items": 38,
+    "note": "判据：verdict=PASS、fidelityPct=100、missingScenarios=0、totalItems=38；17 场景 / 38 项。"
+  }
+}

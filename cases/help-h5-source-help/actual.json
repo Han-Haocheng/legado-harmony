@@ -1,0 +1,201 @@
+[
+  {
+    "scenario": "s1_get_source",
+    "pages": [
+      {
+        "text": "aIsReadBook=true"
+      },
+      {
+        "text": "bIsAudio=true"
+      },
+      {
+        "text": "cIsBookDb=true"
+      },
+      {
+        "text": "dIsRssDb=true"
+      },
+      {
+        "text": "missingNull=true|nullKeyNull=true"
+      },
+      {
+        "text": "typeBook=true|typeRss=true|typeOtherNull=true|typeNullKeyNull=true"
+      }
+    ]
+  },
+  {
+    "scenario": "s2_delete_source",
+    "pages": [
+      {
+        "text": "book=bx|cache=bx|configRemoved=true|clear=1|tx=0"
+      },
+      {
+        "text": "rss=rx|article=rx|cache=rx|clear=1|tx=0"
+      },
+      {
+        "text": "other=0:0:0"
+      }
+    ]
+  },
+  {
+    "scenario": "s3_delete_parts",
+    "pages": [
+      {
+        "text": "book=p1,p2|cache=p1,p2|configRemoved=true|tx=1|clear=1"
+      }
+    ]
+  },
+  {
+    "scenario": "s4_delete_books",
+    "pages": [
+      {
+        "text": "book=b1,b2|configRemoved=true|tx=1|clear=1"
+      }
+    ]
+  },
+  {
+    "scenario": "s5_delete_book",
+    "pages": [
+      {
+        "text": "book=k1|cache=k1|configRemoved=true|tx=0|clear=1"
+      }
+    ]
+  },
+  {
+    "scenario": "s6_delete_rss_sources",
+    "pages": [
+      {
+        "text": "rss=r1,r2|article=r1,r2|cache=r1,r2|tx=1|clear=1"
+      }
+    ]
+  },
+  {
+    "scenario": "s7_delete_rss_source",
+    "pages": [
+      {
+        "text": "rss=r9|article=r9|cache=r9|tx=0|clear=1"
+      }
+    ]
+  },
+  {
+    "scenario": "s8_enable_source",
+    "pages": [
+      {
+        "text": "book=bx:true|rss=rx:false"
+      }
+    ]
+  },
+  {
+    "scenario": "s9_insert_rss",
+    "pages": [
+      {
+        "text": "inserted=https://ok.example.com/x"
+      },
+      {
+        "text": "toast=R1是18+网址,禁止导入."
+      }
+    ]
+  },
+  {
+    "scenario": "s10_insert_book",
+    "pages": [
+      {
+        "text": "inserted=https://good.net/x"
+      },
+      {
+        "text": "toast=B1是18+网址,禁止导入."
+      },
+      {
+        "text": "upOrder=p1:0,p2:1"
+      }
+    ]
+  },
+  {
+    "scenario": "s11_adjust_sort",
+    "pages": [
+      {
+        "text": "noTrigger=0"
+      },
+      {
+        "text": "dup=d1:0,d2:1"
+      },
+      {
+        "text": "min=m1:0,m2:1"
+      }
+    ]
+  },
+  {
+    "scenario": "s12_no_browser",
+    "pages": [
+      {
+        "text": "ret=http://img|CODE1"
+      },
+      {
+        "text": "extras=imageUrl=http://img|sourceOrigin=bookA|sourceName=源A|sourceType=0"
+      },
+      {
+        "text": "resultAfter=null"
+      }
+    ]
+  },
+  {
+    "scenario": "s13_browser",
+    "pages": [
+      {
+        "text": "ret=https://final|PAGE1"
+      },
+      {
+        "text": "getExtras=title=登录|url=https://login|sourceOrigin=bookA|sourceName=源A|sourceType=0|saveResult=true|refetch=false|html=<html>"
+      },
+      {
+        "text": "startExtras=title=T2|url=https://u2|sourceOrigin=bookA|sourceName=源A|sourceType=0|saveResult=false|refetch=true|html=null"
+      }
+    ]
+  },
+  {
+    "scenario": "s14_blocked",
+    "pages": [
+      {
+        "text": "blockedGet=true|msg=Blocked: sources are not allowed to open the built-in browser"
+      },
+      {
+        "text": "extrasCount=0|toast=Blocked: sources are not allowed to open the built-in browser|debug=已阻止书源「源A」打开内置浏览器"
+      },
+      {
+        "text": "blockedStart=true|toast=Blocked: sources are not allowed to open the built-in browser"
+      }
+    ]
+  },
+  {
+    "scenario": "s15_errors",
+    "pages": [
+      {
+        "text": "getNull=getVerificationResult parameter source cannot be null;startNull=startBrowser parameter source cannot be null;getLong=getVerificationResult parameter url too long;startLong=startBrowser parameter url too long;mainThread=getVerificationResult must be called on a background thread"
+      }
+    ]
+  },
+  {
+    "scenario": "s16_result_helpers",
+    "pages": [
+      {
+        "text": "get=http://u|v"
+      },
+      {
+        "text": "cleared=true"
+      },
+      {
+        "text": "defaultUrl=''|v2"
+      },
+      {
+        "text": "checkNoResult=''|''"
+      }
+    ]
+  },
+  {
+    "scenario": "s17_empty_result",
+    "pages": [
+      {
+        "text": "threw=true|msg=验证结果为空|resultAfter=true"
+      }
+    ]
+  }
+]
