@@ -211,7 +211,7 @@
         "book-source-import"
       ],
       "enforceTargetCmd": null,
-      "note": "2026-12-14 issue #296 登记：四路径导入入口（发现页 ⋮ → BookSourceImportSheet）唯一出口即本文件；Restore.ets / WebApi 既有调用点不变；导入预览与保留三开关不在最小链内（#295 裁决 b) 另立卡）"
+      "note": "2026-12-14 issue #296 登记：四路径导入入口（发现页 ⋮ → BookSourceImportSheet）唯一出口即本文件；Restore.ets 等既有调用点不变；导入预览与保留三开关不在最小链内（#295 裁决 b) 另立卡）"
     },
     {
       "id": "debugInterface",
@@ -2661,17 +2661,15 @@
       "capability": "HTTP API 返回信封（isSuccess / errorMsg / data + setErrorMsg/setData 链式 setter）：全仓唯一出口",
       "canonical": "entry/src/main/ets/api/ReturnData.ets#ReturnData",
       "mergeTarget": "entry/src/main/ets/api/ReturnData.ets#ReturnData",
-      "status": "migrating",
+      "status": "canonical",
       "callers": 1,
       "upstream": "app/src/main/java/io/legado/app/api/ReturnData.kt（pin 2e2c63c3）；golden cases/data-d1-api s01（4 项）",
-      "deletePlan": "entry/src/main/ets/service/web/WebApi.ets:75 ApiResult 与 :251-265 okJson/failJson 改走 api/ReturnData.ets#ReturnData（service/web 不在 #682 写域，另开卡同 PR 删除 ApiResult）",
+      "deletePlan": null,
       "aliases": [
-        "ReturnData",
-        "ApiResult",
-        "WebApi 返回信封"
+        "ReturnData"
       ],
       "enforceTargetCmd": null,
-      "note": "2027-01-02 issue #682 data 层批 D1 登记：api/ReturnData.ets 为上游 1:1 真源（golden cases/data-d1-api）；service/web/WebApi.ets:75 的 ApiResult 是既有异名等价物，本 PR 写域不含 service/web，按迁移期登记，后续同 PR 删除 ApiResult 并把 okJson/failJson 改走 ReturnData。"
+      "note": "2027-01-02 issue #682 data 层批 D1 登记 api/ReturnData.ets 为上游 1:1 真源（golden cases/data-d1-api）；2027-01-02 M-4（#741）同 PR 删除 service/web/WebApi.ets（含 ApiResult 与 okJson/failJson），返回信封唯一出口 = api/ReturnData.ets。"
     },
     {
       "id": "networkUtils",
@@ -3173,6 +3171,152 @@
       ],
       "enforceTargetCmd": "",
       "note": "2027-01-02 issue #727 其余逻辑根批 M-2 登记。同 PR 删除 help/ConcurrentRateLimiter.ets 内联 ConcurrentException 类，model/CacheBookModel.ets 的 error.name 判定改 instanceof 本类；help 批 H2 的 concurrentRateLimiter 族只保留 ConcurrentRateLimiter 本体。"
+    },
+    {
+      "id": "assetsWeb",
+      "capability": "静态资源路径规整（root + 路径折叠/前导斜杠剥离）+ MIME 映射（7 分支 + 默认 text/html）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/web/utils/AssetsWeb.ets#AssetsWeb",
+      "mergeTarget": "entry/src/main/ets/web/utils/AssetsWeb.ets",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/web/utils/AssetsWeb.kt（pin 2e2c63c3）；golden cases/misc-m4-web s01（24 项）",
+      "deletePlan": null,
+      "aliases": [
+        "assetsWeb",
+        "AssetsWeb",
+        "MIME 映射",
+        "静态资源 MIME",
+        "getMimeType"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 其余逻辑根批 M-4（#741）登记：旧 service/web/WebApi.ets#mimeOf 与 readRaw 同 PR 删除；KtorServer 静态兜底与 /cover 代理均走本类（MIME 唯一出口）。"
+    },
+    {
+      "id": "ktorServer",
+      "capability": "内嵌 Web 服务路由面（HTTP POST/GET 路由 → api controller + 静态兜底 + 3 个 WebSocket 路由注册）：全仓唯一出口",
+      "canonical": "entry/src/main/ets/web/KtorServer.ets#KtorServer",
+      "mergeTarget": "entry/src/main/ets/web/KtorServer.ets",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/web/KtorServer.kt（pin 2e2c63c3）；golden cases/misc-m4-web s08–s10（38 项）",
+      "deletePlan": null,
+      "aliases": [
+        "ktorServer",
+        "KtorServer",
+        "Web 路由",
+        "web 服务路由",
+        "/getBookshelf"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 其余逻辑根批 M-4（#741）登记：旧 service/web/WebApi.ets 同 PR 删除（含未消费的 /api/* 与旧路由/mimeOf/cover 代理）；/cover?path= 沙箱代理并入 KtorServer.serveCover；/addLocalBook 委托 BookController.addLocalBook。"
+    },
+    {
+      "id": "httpServer",
+      "capability": "极简 HTTP/1.1 服务端 + RFC 6455 WebSocket 升级（TCP 承载/请求解析/响应写回/WS 帧路由 registerWebSocket）",
+      "canonical": "entry/src/main/ets/web/HttpServer.ets#HttpServer",
+      "mergeTarget": "entry/src/main/ets/web/HttpServer.ets",
+      "status": "canonical",
+      "callers": 2,
+      "upstream": null,
+      "deletePlan": null,
+      "aliases": [
+        "httpServer",
+        "HttpServer",
+        "WebSocket 升级",
+        "TCPSocketServer"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 其余逻辑根批 M-4（#741）登记：鸿蒙侧 TCP 承载（上游 Ktor CIO 引擎的替身）；M-4 在写域内补 WebSocket 升级层（101 握手/帧编解码/分片/ping→pong），协议纯逻辑在 web/socket/WebSocketProtocol.ets；无上游对照，golden 由独立 RFC 参考对拍。"
+    },
+    {
+      "id": "webSocketProtocol",
+      "capability": "RFC 6455 WebSocket 协议层（Sec-WebSocket-Accept/101 响应/帧编解码/关闭负载/SHA-1）",
+      "canonical": "entry/src/main/ets/web/socket/WebSocketProtocol.ets",
+      "mergeTarget": "entry/src/main/ets/web/socket/WebSocketProtocol.ets",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": null,
+      "deletePlan": null,
+      "aliases": [
+        "webSocketProtocol",
+        "WebSocketProtocol",
+        "RFC6455",
+        "websocketAcceptKey",
+        "encodeWebSocketFrame"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 其余逻辑根批 M-4（#741）登记：Ktor WebSockets 插件的平台替身（本端自实现）；base64 复用 utils/EncoderUtils.ets、UTF-8 复用 utils/Charsets.ets，不另写；golden cases/misc-m4-web s11（15 项）对拍独立 RFC 参考。"
+    },
+    {
+      "id": "webSocketSession",
+      "capability": "WebSocket 服务端会话边界类型（CloseReason/Codes 1000·1011、WebSocketFrame、WebSocketIncoming、WebSocketServerSession）+ Gson Map 解析/资源串辅助",
+      "canonical": "entry/src/main/ets/web/socket/WebSocketSession.ets#WebSocketServerSession",
+      "mergeTarget": "entry/src/main/ets/web/socket/WebSocketSession.ets",
+      "status": "canonical",
+      "callers": 4,
+      "upstream": "Ktor DefaultWebSocketServerSession 在 app/src/main/java/io/legado/app/web/socket/*.kt 的使用面（pin 2e2c63c3）",
+      "deletePlan": null,
+      "aliases": [
+        "webSocketSession",
+        "WebSocketSession",
+        "WebSocketServerSession",
+        "CloseReason",
+        "asGsonStringMap"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 其余逻辑根批 M-4（#741）登记：三个 socket 与 HttpServer/KtorServer 共用的唯一会话边界；asGsonStringMap 复刻 Gson fromJsonObject<Map<String,String>> 语义。"
+    },
+    {
+      "id": "bookSourceDebugWebSocket",
+      "capability": "书源调试 WebSocket 帧处理（非 JSON/空字段错误串 + Debug.startDebugBook 事件流推送/关闭/取消）",
+      "canonical": "entry/src/main/ets/web/socket/BookSourceDebugWebSocket.ets#BookSourceDebugWebSocket",
+      "mergeTarget": "entry/src/main/ets/web/socket/BookSourceDebugWebSocket.ets",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/web/socket/BookSourceDebugWebSocket.kt（pin 2e2c63c3）；golden cases/misc-m4-web s02–s04（16 项）",
+      "deletePlan": null,
+      "aliases": [
+        "bookSourceDebugWebSocket",
+        "BookSourceDebugWebSocket",
+        "书源调试 WebSocket"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 其余逻辑根批 M-4（#741）登记：唯一书源调试 WS 处理面；KtorServer.startWebSocket 的 /bookSourceDebug 路由调用。"
+    },
+    {
+      "id": "rssSourceDebugWebSocket",
+      "capability": "订阅源调试 WebSocket 帧处理（非 JSON/空 tag 错误串 + Debug.startDebugRss 事件流推送/关闭/取消）",
+      "canonical": "entry/src/main/ets/web/socket/RssSourceDebugWebSocket.ets#RssSourceDebugWebSocket",
+      "mergeTarget": "entry/src/main/ets/web/socket/RssSourceDebugWebSocket.ets",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/web/socket/RssSourceDebugWebSocket.kt（pin 2e2c63c3）；golden cases/misc-m4-web s05（6 项）",
+      "deletePlan": null,
+      "aliases": [
+        "rssSourceDebugWebSocket",
+        "RssSourceDebugWebSocket",
+        "订阅源调试 WebSocket"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 其余逻辑根批 M-4（#741）登记：唯一订阅源调试 WS 处理面；KtorServer.startWebSocket 的 /rssSourceDebug 路由调用。"
+    },
+    {
+      "id": "bookSearchWebSocket",
+      "capability": "全局搜索 WebSocket 帧处理（JSON/key 校验 + SearchBooksUseCase 启动/取消/去重逐条推送/GSON 序列化/关闭）",
+      "canonical": "entry/src/main/ets/web/socket/BookSearchWebSocket.ets#BookSearchWebSocket",
+      "mergeTarget": "entry/src/main/ets/web/socket/BookSearchWebSocket.ets",
+      "status": "canonical",
+      "callers": 1,
+      "upstream": "app/src/main/java/io/legado/app/web/socket/BookSearchWebSocket.kt（pin 2e2c63c3）；golden cases/misc-m4-web s06–s07（14 项）",
+      "deletePlan": null,
+      "aliases": [
+        "bookSearchWebSocket",
+        "BookSearchWebSocket",
+        "搜索 WebSocket",
+        "Search finish"
+      ],
+      "enforceTargetCmd": null,
+      "note": "2027-01-02 其余逻辑根批 M-4（#741）登记：唯一全局搜索 WS 处理面；KtorServer.startWebSocket 的 /searchBook 路由调用；依赖经静态 configure(useCase, cacheGateway, prefs) 注入（Koin 替身）。"
     }
   ],
   "exempt": [
